@@ -510,6 +510,12 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
     #seekBar { flex:1; height:34px; accent-color:#000080; }
     #seekPlay { width:64px; height:52px; font-size:1.4rem; }
     #seekTime, #seekDur { font-family:ui-monospace,monospace; font-weight:700; min-width:3.2em; text-align:center; }
+      #forceFs { position:fixed !important; top:0 !important; left:0 !important; width:100dvw !important; height:100dvh !important; margin:0 !important; z-index:9999 !important; }
+    #forceFs .force-inner { position:absolute !important; top:50% !important; left:50% !important; }
+    #forceFs.rotated .force-inner { width:100dvh !important; height:100dvw !important; transform:translate(-50%,-50%) rotate(90deg) !important; }
+    #forceFs video, #forceFs iframe { width:100% !important; height:100% !important; object-fit:contain !important; }
+    body:has(#forceFs.open) { border:0 !important; }
+    body:has(#forceFs.open)::after { display:none !important; }
   </style>
 </head>
 <body>
@@ -857,7 +863,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v86</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v87</div>
   </aside>
 
   <!-- Player -->

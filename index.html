@@ -476,6 +476,20 @@
     #bottomNav .tab-btn.active { background:#dfdfdf !important; color:#000 !important; border:2px solid; border-color:var(--win-lo) var(--win-hi) var(--win-hi) var(--win-lo); box-shadow:none; background-image:radial-gradient(#fff 1px, transparent 1px); background-size:3px 3px; }
     #settingsDrawer, .modal-sheet, #playerSheet { background:var(--win-face) !important; color:#000 !important; border:2px solid; border-color:var(--win-hi) var(--win-lo) var(--win-lo) var(--win-hi); border-radius:0 !important; }
     .swatch { border-radius:0 !important; border:2px solid; border-color:var(--win-hi) var(--win-lo) var(--win-lo) var(--win-hi); }
+    /* Desktop icons + wallpaper themes */
+    body { image-rendering:pixelated; }
+    html[data-accent="sunset"] body { background:linear-gradient(180deg,#2e7cd6 0%,#7ec3f2 42%,#bfe6ff 55%,#79c93f 56%,#4da51f 78%,#2f7d12 100%) !important; }
+    html[data-accent="lagoon"] body { background:linear-gradient(180deg,#1c4f9c,#4a90d9 45%,#a8d4f0 70%,#3a6ea5 100%) !important; }
+    html[data-accent="forest"] body { background:linear-gradient(180deg,#d96a1e,#f2a541 40%,#8a4a1f 70%,#4a2a12 100%) !important; }
+    html[data-accent="deepsea"] body { background:repeating-linear-gradient(45deg,#0a3a6a 0 24px,#0d4a86 24px 48px) !important; }
+    html[data-accent="violet"] body { background:radial-gradient(circle at 30% 30%,#7a4dff,#2a1660 70%) !important; }
+    .home-actions { display:grid !important; grid-template-columns:repeat(3,1fr); gap:0.4rem; }
+    .home-action { background:transparent !important; border:0 !important; box-shadow:none !important; color:#fff !important; text-align:center; padding:0.6rem 0.2rem; }
+    .home-action .ha-icon { font-size:40px; display:block; filter:drop-shadow(2px 2px 0 rgba(0,0,0,0.55)); }
+    .home-action .ha-name { color:#fff !important; text-shadow:1px 1px 0 #000, -1px 0 0 rgba(0,0,0,0.6); font-size:0.85rem; }
+    .home-action .ha-desc { display:none; }
+    .home-action:active { background:rgba(0,0,128,0.45) !important; outline:1px dotted #fff; }
+    #homeWeather { position:relative; max-width:78%; margin-left:auto; background:linear-gradient(180deg,#fff8d6,#ffe98a) !important; border:2px solid; border-color:var(--win-hi) var(--win-lo) var(--win-lo) var(--win-hi); }
   </style>
 </head>
 <body>
@@ -823,7 +837,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v78</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v79</div>
   </aside>
 
   <!-- Player -->

@@ -873,7 +873,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v97</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v98</div>
   </aside>
 
   <!-- Player -->
@@ -1541,6 +1541,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       m.addEventListener("seeked", () => { savePos(m); updateMediaSessionState(); });
       m.addEventListener("ratechange", updateMediaSessionState);
       m.addEventListener("waiting", () => { if (!m.paused) setLcd("BUFFERING…"); });
+      m.addEventListener("playing", () => { autoSkipCount = 0; if (m._stallTimer) { clearTimeout(m._stallTimer); m._stallTimer = null; } });
       m.addEventListener("ended", () => {
         setPlaying(false);
         if (m._posKey) { try { localStorage.removeItem("AEpos::" + m._posKey); } catch {} m._posKey = null; }
@@ -1890,6 +1891,15 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
         $("modalDesc").innerHTML = radioDescHtml(st);
         rememberRadioRecent(st);
         if (currentTab === "radio") renderRadioStations();
+      }
+      if (file._radio && !file._tv) {
+        const el = getMediaEl("audio");
+        if (el._stallTimer) clearTimeout(el._stallTimer);
+        el._stallTimer = setTimeout(() => {
+          if (activeItem && activeItem._radio && el.paused === false && el.readyState < 3) {
+            setLcd("STATION STALLED — SURFING ON…"); shuffleRadio();
+          }
+        }, 15000);
       }
       mountMedia({
         kind: info.kind, src, label: file._radio ? file._radio.name : label,
@@ -3333,6 +3343,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       for (const raw of list || []) {
         const st = slimStation(raw);
         if (!st.uuid || !/^https:\/\//i.test(st.url) || seen.has(st.uuid)) continue;
+        if (raw.lastcheckok === 0 || raw.lastcheckok === "0") continue;
         seen.add(st.uuid); out.push(st);
       }
       return out;

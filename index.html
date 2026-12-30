@@ -452,6 +452,30 @@
     #chapterList { display:none; max-height:46vh; overflow-y:auto; border:1px solid var(--border, #333); border-radius:14px; margin:0.6rem 0; }
     #chapterList button { display:block; width:100%; text-align:left; padding:0.85rem 0.9rem; background:transparent; color:inherit; border:0; border-bottom:1px solid rgba(128,128,128,0.25); font-size:1rem; }
     #chapterList button.current { font-weight:800; background:rgba(127,127,127,0.18); }
+    /* ===== Handheld Windows 95/98/XP fever dream ===== */
+    :root { --win-face:#c0c0c0; --win-hi:#ffffff; --win-lo:#404040; --win-mid:#808080; --win-title:linear-gradient(90deg,#000080,#1084d0); --desktop:#008080; }
+    body { background:var(--desktop) !important; font-family:Tahoma,"MS Sans Serif",Verdana,sans-serif !important; }
+    body[data-accent="lagoon"] { --desktop:#3a6ea5; --win-title:linear-gradient(90deg,#0058e6,#3a93ff); }
+    body[data-accent="sunset"] { --desktop:#5a7d2a; --win-title:linear-gradient(90deg,#245edb,#3f8cf3); }
+    body[data-accent="violet"] { --desktop:#3b2a63; --win-title:linear-gradient(90deg,#3a1a7a,#8a4dff); }
+    body[data-accent="candy"] { --desktop:#ff9ecf; --win-title:linear-gradient(90deg,#ff2e9e,#ff8ad4); }
+    body[data-accent="synth"] { --desktop:#1a0b2e; --win-title:linear-gradient(90deg,#ff2e9e,#00c2ff); }
+    body[data-accent="noir"] { --desktop:#202020; --win-title:linear-gradient(90deg,#111,#8a6d1f); }
+    header { background:var(--win-face) !important; border-bottom:2px solid var(--win-lo); box-shadow:inset 0 1px 0 var(--win-hi); }
+    .brand { background:var(--win-title); color:#fff !important; padding:0.35rem 0.7rem; font-weight:800; letter-spacing:0.04em; }
+    .card, .banner, .home-action { background:var(--win-face) !important; color:#000 !important; border:2px solid; border-color:var(--win-hi) var(--win-lo) var(--win-lo) var(--win-hi) !important; border-radius:0 !important; box-shadow:2px 2px 0 rgba(0,0,0,0.45) !important; }
+    .card .title, .banner strong, .home-action .ha-name { color:#000 !important; }
+    .hint, .card .meta, .home-action .ha-desc { color:#333 !important; }
+    .section-title { background:var(--win-title); color:#fff !important; padding:0.4rem 0.7rem; font-weight:800; letter-spacing:0.03em; }
+    button, .btn, .chip, select, input[type="search"], input[type="text"] { border-radius:0 !important; }
+    button.secondary, .secondary, .chip, .home-action { background:var(--win-face) !important; color:#000 !important; border:2px solid; border-color:var(--win-hi) var(--win-lo) var(--win-lo) var(--win-hi) !important; box-shadow:none !important; }
+    button:active, .chip.active { border-color:var(--win-lo) var(--win-hi) var(--win-hi) var(--win-lo) !important; background:#dfdfdf !important; color:#000 !important; }
+    button.primary, .primary { background:var(--win-face) !important; color:#000 !important; border:2px solid; border-color:var(--win-hi) var(--win-lo) var(--win-lo) var(--win-hi) !important; outline:1px dotted #000; outline-offset:-5px; font-weight:800; }
+    #bottomNav { background:var(--win-face) !important; border-top:2px solid var(--win-hi); box-shadow:0 -1px 0 var(--win-mid); }
+    #bottomNav .tab-btn { color:#000 !important; border-radius:0; font-weight:700; }
+    #bottomNav .tab-btn.active { background:#dfdfdf !important; color:#000 !important; border:2px solid; border-color:var(--win-lo) var(--win-hi) var(--win-hi) var(--win-lo); box-shadow:none; background-image:radial-gradient(#fff 1px, transparent 1px); background-size:3px 3px; }
+    #settingsDrawer, .modal-sheet, #playerSheet { background:var(--win-face) !important; color:#000 !important; border:2px solid; border-color:var(--win-hi) var(--win-lo) var(--win-lo) var(--win-hi); border-radius:0 !important; }
+    .swatch { border-radius:0 !important; border:2px solid; border-color:var(--win-hi) var(--win-lo) var(--win-lo) var(--win-hi); }
   </style>
 </head>
 <body>
@@ -799,7 +823,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v76</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v77</div>
   </aside>
 
   <!-- Player -->

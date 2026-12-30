@@ -455,12 +455,12 @@
     /* ===== Handheld Windows 95/98/XP fever dream ===== */
     :root { --win-face:#c0c0c0; --win-hi:#ffffff; --win-lo:#404040; --win-mid:#808080; --win-title:linear-gradient(90deg,#000080,#1084d0); --desktop:#008080; }
     body { background:var(--desktop) !important; font-family:Tahoma,"MS Sans Serif",Verdana,sans-serif !important; }
-    body[data-accent="lagoon"] { --desktop:#3a6ea5; --win-title:linear-gradient(90deg,#0058e6,#3a93ff); }
-    body[data-accent="sunset"] { --desktop:#5a7d2a; --win-title:linear-gradient(90deg,#245edb,#3f8cf3); }
-    body[data-accent="violet"] { --desktop:#3b2a63; --win-title:linear-gradient(90deg,#3a1a7a,#8a4dff); }
-    body[data-accent="candy"] { --desktop:#ff9ecf; --win-title:linear-gradient(90deg,#ff2e9e,#ff8ad4); }
-    body[data-accent="synth"] { --desktop:#1a0b2e; --win-title:linear-gradient(90deg,#ff2e9e,#00c2ff); }
-    body[data-accent="noir"] { --desktop:#202020; --win-title:linear-gradient(90deg,#111,#8a6d1f); }
+    html[data-accent="lagoon"] { --desktop:#3a6ea5; --win-title:linear-gradient(90deg,#0058e6,#3a93ff); }
+    html[data-accent="sunset"] { --desktop:#5a7d2a; --win-title:linear-gradient(90deg,#245edb,#3f8cf3); }
+    html[data-accent="violet"] { --desktop:#3b2a63; --win-title:linear-gradient(90deg,#3a1a7a,#8a4dff); }
+    html[data-accent="candy"] { --desktop:#ff9ecf; --win-title:linear-gradient(90deg,#ff2e9e,#ff8ad4); }
+    html[data-accent="synth"] { --desktop:#1a0b2e; --win-title:linear-gradient(90deg,#ff2e9e,#00c2ff); }
+    html[data-accent="noir"] { --desktop:#202020; --win-title:linear-gradient(90deg,#111,#8a6d1f); }
     header { background:var(--win-face) !important; border-bottom:2px solid var(--win-lo); box-shadow:inset 0 1px 0 var(--win-hi); }
     .brand { background:var(--win-title); color:#fff !important; padding:0.35rem 0.7rem; font-weight:800; letter-spacing:0.04em; }
     .card, .banner, .home-action { background:var(--win-face) !important; color:#000 !important; border:2px solid; border-color:var(--win-hi) var(--win-lo) var(--win-lo) var(--win-hi) !important; border-radius:0 !important; box-shadow:2px 2px 0 rgba(0,0,0,0.45) !important; }
@@ -823,7 +823,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v77</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v78</div>
   </aside>
 
   <!-- Player -->

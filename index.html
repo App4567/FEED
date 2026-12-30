@@ -498,6 +498,11 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
     body::after { content:"FEEDTRON 98"; position:fixed; bottom:6px; left:0; right:0; text-align:center; font-family:Tahoma,sans-serif; font-weight:800; letter-spacing:0.35em; color:#6b6249; font-size:0.72rem; pointer-events:none; z-index:200; }
     #homeView .banner.always:first-of-type { display:none; }
     #homeView .section-title { background:transparent; color:#fff; text-shadow:1px 1px 0 #000; padding-left:0.2rem; }
+      /* Player cleanup */
+    .modal.is-radio .wm-buttons { display:flex; justify-content:center; }
+    .modal.is-radio #wmPrev, .modal.is-radio #wmRew, .modal.is-radio #wmFf, .modal.is-radio #wmNext,
+    .modal.is-radio #loopBtn, .modal.is-radio #fullscreenBtn, .modal.is-radio #aspectBtn, .modal.is-radio #shuffleTypeBtn { display:none !important; }
+    .modal.is-radio #wmPlay { width:84px; height:60px; font-size:1.7rem; }
   </style>
 </head>
 <body>
@@ -845,7 +850,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v81</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v83</div>
   </aside>
 
   <!-- Player -->
@@ -1397,7 +1402,17 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
     }
     function revokeCurrentBlobUrl() { if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl = null; } }
     function savePos(m) { if (m && m._posKey && m.currentTime > 0) { try { localStorage.setItem("AEpos::" + m._posKey, String(Math.floor(m.currentTime))); } catch {} } }
-    const setLcd = (t) => { $("wmLcd").textContent = t; };
+    const setLcd = (t) => {
+      let q = "";
+      try {
+        const f = activeFiles && activeFiles[Number($("fileSelect").value || 0)];
+        if (f && f.bitrate) q = ` • ${Math.round(f.bitrate)} kbps`;
+        else if (f && f._radio && f._radio.bitrate) q = ` • ${f._radio.bitrate} kbps`;
+        else if (activeItem && activeItem._radio && activeItem._radio.bitrate) q = ` • ${activeItem._radio.bitrate} kbps`;
+        else if (f && f.format) q = ` • ${f.format}`;
+      } catch {}
+      $("wmLcd").textContent = t + (q && !t.includes("kbps") ? q : "");
+    };
     function setModalMode(offline, pod, radio) { $("modal").classList.toggle("mode-offline", !!offline); $("modal").classList.toggle("is-pod", !!pod); $("modal").classList.toggle("is-radio", !!radio); }
 
     // ----- Mini player -----

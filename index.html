@@ -505,6 +505,11 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
     .modal.is-radio #wmPlay { width:84px; height:60px; font-size:1.7rem; }
     .modal.is-radio #chaptersBtn, .modal.is-radio #chapterList, .modal.is-radio #fileSelect { display:none !important; }
     body.radio-open { background:#0b2e2a !important; background-image:none !important; }
+      #seekRow { display:none; align-items:center; gap:0.6rem; padding:0.55rem 0.2rem 0; }
+    .modal.is-video #seekRow, .modal:not(.is-radio) #seekRow.has-media { display:flex; }
+    #seekBar { flex:1; height:34px; accent-color:#000080; }
+    #seekPlay { width:64px; height:52px; font-size:1.4rem; }
+    #seekTime, #seekDur { font-family:ui-monospace,monospace; font-weight:700; min-width:3.2em; text-align:center; }
   </style>
 </head>
 <body>
@@ -852,7 +857,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v85</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v86</div>
   </aside>
 
   <!-- Player -->
@@ -898,6 +903,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
         <div class="wm-top"><span class="wm-brand">POCKET<b>PLAYER</b></span><span class="wm-badge">CARBON • STEREO</span></div>
         <div class="wm-window"><div id="playerStage" class="stage"></div></div>
         <canvas id="vizCanvas" aria-hidden="true"></canvas>
+        <div id="seekRow"><button id="seekPlay" class="secondary" type="button" aria-label="Play / pause">▶</button><span id="seekTime">0:00</span><input id="seekBar" type="range" min="0" max="1000" value="0" aria-label="Seek" /><span id="seekDur">0:00</span></div>
         <div id="lcdScrubWrap"><div id="wmLcd" class="wm-lcd">— — —</div>
         <input id="lcdScrub" type="range" min="0" max="1000" value="0" aria-label="Scrub" /></div>
         <div class="wm-buttons">
@@ -3705,6 +3711,27 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       if (document.activeElement !== $("lcdScrub"))
         $("lcdScrub").value = Math.round((m.currentTime / m.duration) * 1000);
     }, 500);
+    let seeking = false;
+    $("seekPlay").addEventListener("click", () => { const m = currentMedia(); if (m) m.paused ? m.play().catch(() => {}) : m.pause(); });
+    $("seekBar").addEventListener("pointerdown", () => { seeking = true; });
+    $("seekBar").addEventListener("input", (e) => {
+      const m = currentMedia(); if (!m || !isFinite(m.duration)) return;
+      $("seekTime").textContent = fmtT((Number(e.target.value) / 1000) * m.duration);
+    });
+    $("seekBar").addEventListener("change", (e) => {
+      const m = currentMedia(); seeking = false;
+      if (!m || !isFinite(m.duration)) return;
+      m.currentTime = (Number(e.target.value) / 1000) * m.duration;
+    });
+    setInterval(() => {
+      const m = currentMedia();
+      $("seekRow").classList.toggle("has-media", !!(m && isFinite(m.duration) && m.duration > 0));
+      if (!m || !isFinite(m.duration) || !m.duration) return;
+      if (!seeking) $("seekBar").value = Math.round((m.currentTime / m.duration) * 1000);
+      if (!seeking) $("seekTime").textContent = fmtT(m.currentTime);
+      $("seekDur").textContent = fmtT(m.duration);
+      $("seekPlay").textContent = m.paused ? "▶" : "⏸";
+    }, 250);
     $("lcdScrub").addEventListener("input", (e) => {
       const m = currentMedia(); if (!m || !isFinite(m.duration)) return;
       m.currentTime = (Number(e.target.value) / 1000) * m.duration;

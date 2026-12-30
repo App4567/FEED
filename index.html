@@ -585,6 +585,16 @@ document.addEventListener('DOMContentLoaded',function(){
  [wxTitle,wx,radar,acts].forEach(function(el){if(el)hero.appendChild(el);});
 });
 </script>
+<style id="home105">
+.home-actions{grid-template-columns:repeat(3,1fr) !important}
+.home-action{text-align:center !important;justify-items:center}
+.home-action .ha-name,.home-action .ha-desc{display:block;text-align:center;width:100%}
+#homeRock{grid-column:3;grid-row:1}#homeShuffle{grid-column:3;grid-row:2}#homeSports{grid-column:3;grid-row:3}
+#homeNfl{grid-column:2;grid-row:2}#homeArchive{grid-column:2;grid-row:3}
+#homeNews{grid-column:1;grid-row:3}
+#homeHero{min-height:calc(100dvh - 245px)}
+html[data-accent="psp"] .ha-name,html[data-accent="psp"] .section-title,html[data-accent="psp"] .brand{font-family:"Helvetica Neue Condensed","Arial Narrow",Helvetica,sans-serif;font-style:italic;font-weight:300;letter-spacing:.12em;text-transform:uppercase}
+</style>
 </head>
 <body>
   <header>
@@ -945,7 +955,7 @@ document.addEventListener('DOMContentLoaded',function(){
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
     <div style="padding:0.4rem 0;"><button id="notifyBtn" class="secondary" type="button" style="width:100%;">🔔 Enable notifications</button></div>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v104</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v105</div>
   </aside>
 
   <!-- Player -->

@@ -601,6 +601,10 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
         <div class="section-title">🚀 Space</div>
         <div id="homeSpace"></div>
         <div class="section-title">🌐 OSINT / Live Maps</div>
+        <div id="osintGlobeWrap" style="display:none;border:2px solid;border-color:#fff #404040 #404040 #fff;margin-bottom:0.7rem;background:#000;">
+          <iframe id="osintGlobe" title="OSIRIS Globe" style="width:100%;height:480px;border:0;display:block;" loading="lazy" allow="fullscreen"></iframe>
+        </div>
+        <button id="osintGlobeBtn" class="secondary" type="button" style="width:100%;margin-bottom:0.7rem;">🌍 Open OSIRIS Globe in Feed</button>
         <div class="home-actions">
           <button class="home-action" type="button" onclick="window.open('https://osiris-ai.online/','_blank')"><span class="ha-icon">🌍</span><span class="ha-name">OSIRIS Globe</span></button>
           <button class="home-action" type="button" onclick="window.open('https://godseyes.io/osint-map','_blank')"><span class="ha-icon">👁</span><span class="ha-name">Gods Eyes</span></button>
@@ -891,7 +895,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v92</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v93</div>
   </aside>
 
   <!-- Player -->
@@ -2467,6 +2471,14 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       list.style.display = "block";
       const cur = list.querySelector(".current");
       if (cur) cur.scrollIntoView({ block: "center" });
+    });
+    $("osintGlobeBtn").addEventListener("click", () => {
+      const wrap = $("osintGlobeWrap"), frame = $("osintGlobe");
+      const open = wrap.style.display === "none";
+      wrap.style.display = open ? "block" : "none";
+      $("osintGlobeBtn").textContent = open ? "🌍 Close Globe" : "🌍 Open OSIRIS Globe in Feed";
+      if (open && !frame.src) frame.src = "https://osiris-ai.online/";
+      if (!open) frame.src = "";
     });
     let homeVideosLoaded = false;
     async function loadHomeVideos() {

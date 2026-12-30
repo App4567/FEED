@@ -794,7 +794,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v69</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v70</div>
   </aside>
 
   <!-- Player -->
@@ -2322,6 +2322,22 @@
       el.innerHTML = apod + launches + links;
       if (!apod && !launches) spaceLoaded = false;
     }
+    // Hidden survival kit: theme code Ember → Lagoon → Ember → Forest → Noir
+    const SURVIVAL_CODE = ["ember","lagoon","ember","forest","noir"];
+    let codeTrail = [];
+    document.addEventListener("click", (e) => {
+      const sw = e.target.closest(".swatch");
+      if (sw) {
+        codeTrail.push(sw.dataset.accent);
+        if (codeTrail.length > 5) codeTrail.shift();
+        if (JSON.stringify(codeTrail) === JSON.stringify(SURVIVAL_CODE)) {
+          codeTrail = [];
+          $("survivalKit").style.display = "block";
+          if (navigator.vibrate) navigator.vibrate([60,40,60]);
+        }
+      }
+      if (e.target.id === "survivalClose") $("survivalKit").style.display = "none";
+    });
     let homeVideosLoaded = false;
     async function loadHomeVideos() {
       if (homeVideosLoaded) return; homeVideosLoaded = true;
@@ -3904,5 +3920,21 @@
     // Wait for the database before showing the Offline tab (this was the airplane-mode bug).
     if (navigator.onLine) runSearch(1); else dbReady.catch(() => {}).then(() => switchTab("offline"));
   </script>
+  <div id="survivalKit" style="display:none;position:fixed;inset:0;z-index:999;background:#0a0f0a;color:#c8f7c5;overflow-y:auto;padding:1rem 1rem 3rem;font-family:ui-monospace,monospace;">
+    <button id="survivalClose" type="button" style="float:right;background:#1d331d;color:#c8f7c5;border:1px solid #4a7a4a;border-radius:10px;padding:0.5rem 0.9rem;font-weight:800;">✕ Close</button>
+    <h2 style="margin:0 0 0.2rem;">🆘 SURVIVAL KIT</h2>
+    <div style="opacity:0.7;margin-bottom:1rem;">Offline reference — works with no signal.</div>
+    <h3>🚨 First moves</h3><p>Stay calm. Shelter → Water → Food (rule of 3s: 3 min air, 3 hrs shelter in harsh weather, 3 days water, 3 weeks food). Signal: 3 of anything = distress (3 whistle blasts, 3 fires, 3 flashes).</p>
+    <h3>🌪 Tornado (KC)</h3><p>Interior room, lowest floor, away from windows. Cover head. Mobile home = leave for sturdy building/ditch. After: watch for gas leaks, downed lines (assume live), debris.</p>
+    <h3>💧 Water</h3><p>Boil 1 min (3 min at altitude). Bleach: 8 drops/gal clear water, wait 30 min. Solar still, rain catchment, water heater tank (40+ gal at home). Avoid floodwater.</p>
+    <h3>🩹 First aid</h3><p>Bleeding: direct pressure 10+ min, tourniquet 2–3" above wound if limb bleeding won't stop, note time. CPR: 100–120 compressions/min, center chest, hard &amp; fast. Choking: back blows + abdominal thrusts. Burns: cool water 10 min, no ice/butter. Hypothermia: dry clothes, blankets, warm core first.</p>
+    <h3>🔥 Fire</h3><p>Tinder → kindling → fuel. Ferro rod / 9V + steel wool / magnifier. Keep fire small, ring of rocks, water/dirt to kill it cold.</p>
+    <h3>🧭 Navigation</h3><p>Sun rises E sets W; noon sun = south (N hemisphere). North Star: follow Big Dipper pointer stars. Moss myth unreliable. Mark trail, walk straight lines between landmarks.</p>
+    <h3>📻 Frequencies</h3><p>NOAA Weather Radio KC: 162.550 MHz. Emergency: 911. FRS/GMRS Ch 1 (462.5625) common. AM 530/1610 emergency info.</p>
+    <h3>🎒 Go-bag checklist</h3><p>Water + filter, food 3 days, meds, cash small bills, copies of IDs, flashlight + batteries, radio, whistle, multi-tool, duct tape, paracord, tarp, blanket, phone charger/power bank, sanitation, paper map.</p>
+    <h3>🏠 Home prep</h3><p>1 gal/person/day water × 3 days min. Know gas/water shutoffs. Keep car ≥ half tank. Cash, because card readers die first.</p>
+    <h3>🪢 Knots</h3><p>Bowline (rescue loop), figure-8 (stopper), trucker's hitch (tight line), taut-line hitch (adjustable tent line).</p>
+    <h3>☀️ Heat / ❄️ Cold</h3><p>Heat: shade, sip water, electrolytes, wet cloth neck/wrists. Frostbite: warm (not hot) water, don't rub. Never run generator indoors — CO kills silently.</p>
+  </div>
 </body>
 </html>

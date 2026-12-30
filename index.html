@@ -87,49 +87,6 @@
     .tab-btn:hover { background: rgba(255,255,255,0.06); }
     .tab-btn.active { color: #fff; background: var(--grad); box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
     .tab-btn.active b { color: #fff; }
-    /* PSP XMB retro-future nav */
-    #bottomNav { background: linear-gradient(180deg, rgba(90,130,200,0.28), rgba(10,16,38,0.88) 45%, rgba(4,6,16,0.96)); border-top: 1px solid rgba(170,210,255,0.55); box-shadow: 0 -6px 28px rgba(40,110,255,0.35), inset 0 1px 0 rgba(255,255,255,0.4); backdrop-filter: blur(16px) saturate(1.4); }
-    #bottomNav .tab-btn { color: #b9d4ff; text-shadow: 0 1px 6px rgba(0,60,180,0.8); border-radius: 14px; }
-    #bottomNav .tab-btn i { font-size: 22px; filter: drop-shadow(0 2px 6px rgba(80,160,255,0.65)); }
-    #bottomNav .tab-btn.active { background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(120,190,255,0.55) 48%, rgba(30,90,220,0.75)); color: #04122e; text-shadow: 0 1px 0 rgba(255,255,255,0.7); box-shadow: 0 0 22px rgba(90,170,255,0.85), inset 0 1px 0 #fff, inset 0 -8px 14px rgba(0,40,140,0.35); }
-    #moreGrid .tab-btn { display:flex !important; flex-direction:column; align-items:center; gap:0.25rem; padding:0.7rem 0.2rem; background:linear-gradient(180deg,rgba(255,255,255,0.16),rgba(255,255,255,0.03)); border:1px solid rgba(170,210,255,0.35); border-radius:16px; color:#dbeaff; font-weight:700; }
-    #moreGrid .tab-btn i { font-size:24px; }
-    /* Spaceship dash mode */
-    body::before { content:""; position:fixed; inset:-50%; z-index:-2; pointer-events:none;
-      background-image: radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 130px 80px, #cfe6ff, transparent), radial-gradient(2px 2px at 70px 150px, #fff, transparent), radial-gradient(1px 1px at 200px 40px, #ffe9c9, transparent), radial-gradient(1.5px 1.5px at 260px 180px, #fff, transparent);
-      background-size: 300px 300px; animation: starDrift 90s linear infinite; opacity:0.75; }
-    body::after { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
-      background: radial-gradient(120% 60% at 50% 115%, rgba(30,80,180,0.35), transparent 60%), radial-gradient(80% 40% at 50% -10%, rgba(0,180,255,0.14), transparent 60%); }
-    @keyframes starDrift { from { transform: translate3d(0,0,0);} to { transform: translate3d(-300px,120px,0);} }
-    .card, .banner { border:1px solid rgba(140,190,255,0.28) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 10px 28px rgba(0,10,40,0.45); }
-    .section-title { letter-spacing:0.14em; text-transform:uppercase; font-size:0.78rem; color:#9fd0ff; text-shadow:0 0 12px rgba(60,160,255,0.8); }
-    /* Video = ship screen to the right */
-    #playerStage { border:2px solid rgba(140,200,255,0.55); border-radius:18px; box-shadow:0 0 0 4px rgba(10,20,45,0.9), 0 0 34px rgba(60,160,255,0.45), inset 0 0 40px rgba(0,60,160,0.25); transform-origin:right center; transition:transform 0.55s cubic-bezier(.2,.9,.25,1.15), opacity 0.4s; }
-    .modal.is-video #playerStage { animation: screenSwing 0.6s cubic-bezier(.2,.9,.25,1.15); }
-    @keyframes screenSwing { from { transform: perspective(900px) rotateY(-38deg) translateX(46px) scale(0.92); opacity:0.2;} to { transform: perspective(900px) rotateY(0) translateX(0) scale(1); opacity:1;} }
-    /* Cockpit frame + dash */
-    header { background: linear-gradient(180deg, rgba(70,110,190,0.35), rgba(8,14,34,0.75)); border-bottom:1px solid rgba(150,200,255,0.5); box-shadow:0 6px 24px rgba(30,100,255,0.25), inset 0 1px 0 rgba(255,255,255,0.35); backdrop-filter:blur(14px); }
-    button.primary, .primary { background: linear-gradient(180deg,#bfe3ff,#4d9bff 50%,#1663d9) !important; color:#03122e !important; border:1px solid rgba(200,230,255,0.8); box-shadow:0 0 16px rgba(80,170,255,0.55), inset 0 1px 0 #fff; font-weight:800; }
-    button.secondary, .secondary { background: linear-gradient(180deg, rgba(120,170,255,0.28), rgba(20,40,90,0.55)) !important; border:1px solid rgba(150,200,255,0.45) !important; color:#dbeaff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
-    .chip { border:1px solid rgba(150,200,255,0.4); background:rgba(16,32,72,0.65); color:#cfe6ff; }
-    .chip.active { background:linear-gradient(180deg,#dff2ff,#6db4ff); color:#04122e; box-shadow:0 0 14px rgba(90,170,255,0.8); }
-    body.warp::before { animation-duration: 2.2s; opacity:1; }
-    #hudClock { font-family:ui-monospace,monospace; color:#8fd8ff; text-shadow:0 0 10px rgba(0,180,255,0.9); font-size:0.8rem; letter-spacing:0.12em; }
-    /* Cockpit home */
-    #cockpit { border-radius:22px; overflow:hidden; margin-bottom:0.9rem; border:2px solid rgba(150,200,255,0.5); box-shadow:0 18px 44px rgba(0,10,50,0.6), inset 0 1px 0 rgba(255,255,255,0.4); }
-    #windshield { position:relative; height:210px; overflow:hidden; background:linear-gradient(180deg,#120a3d,#2a1660 55%,#0a1e52); }
-    #windshield .stars { position:absolute; inset:-60% -20%; background-image:radial-gradient(2px 2px at 30px 40px,#fff,transparent),radial-gradient(1.5px 1.5px at 150px 90px,#cfe6ff,transparent),radial-gradient(2.5px 2.5px at 90px 170px,#fff,transparent),radial-gradient(1px 1px at 230px 30px,#ffe9c9,transparent),radial-gradient(1.5px 1.5px at 300px 200px,#fff,transparent); background-size:340px 260px; animation:starDrift 55s linear infinite; }
-    #windshield .planet { position:absolute; right:-46px; bottom:-86px; width:190px; height:190px; border-radius:50%; background:radial-gradient(circle at 34% 30%, #ffc49a, #ff7a3c 46%, #b33a12 78%, #571a06); box-shadow:-18px -10px 44px rgba(255,140,70,0.45), inset -26px -18px 44px rgba(0,0,0,0.55); animation:planetBob 9s ease-in-out infinite; }
-    #windshield .moon { position:absolute; left:26px; top:26px; width:44px; height:44px; border-radius:50%; background:radial-gradient(circle at 36% 32%, #eaffea, #7fc98a 55%, #2d6a3f); box-shadow:0 0 22px rgba(140,255,170,0.5); animation:planetBob 12s ease-in-out infinite reverse; }
-    @keyframes planetBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-9px)} }
-    #windshield .frame { position:absolute; inset:0; pointer-events:none; background:linear-gradient(115deg, transparent 46%, rgba(20,28,48,0.95) 47%, rgba(90,110,150,0.95) 49%, rgba(20,28,48,0.95) 51%, transparent 52%), linear-gradient(-115deg, transparent 46%, rgba(20,28,48,0.95) 47%, rgba(90,110,150,0.95) 49%, rgba(20,28,48,0.95) 51%, transparent 52%); }
-    #windshield .glass { position:absolute; inset:0; pointer-events:none; background:linear-gradient(160deg, rgba(255,255,255,0.20), transparent 38%); }
-    #dash { background:linear-gradient(180deg,#5b6b84,#2c3648 38%,#141b29); padding:0.85rem 0.7rem 1rem; border-top:3px solid rgba(180,215,255,0.55); box-shadow:inset 0 2px 0 rgba(255,255,255,0.35); }
-    #dashGrid { display:grid; grid-template-columns:repeat(5,1fr); gap:0.55rem; }
-    .dash-btn { display:flex; flex-direction:column; align-items:center; gap:0.22rem; padding:0.65rem 0.1rem; border-radius:14px; border:1px solid rgba(170,215,255,0.55); background:linear-gradient(180deg,rgba(210,235,255,0.30),rgba(30,60,120,0.55) 52%,rgba(8,18,44,0.9)); color:#e6f3ff; font-weight:800; font-size:0.72rem; box-shadow:inset 0 1px 0 rgba(255,255,255,0.55), 0 6px 16px rgba(0,0,0,0.45); }
-    .dash-btn i { font-style:normal; font-size:24px; filter:drop-shadow(0 0 8px rgba(110,200,255,0.9)); }
-    .dash-btn:active { transform:translateY(2px); box-shadow:inset 0 3px 10px rgba(0,0,0,0.6); }
-    #dashReadout { font-family:ui-monospace,monospace; color:#7dffb0; text-shadow:0 0 10px rgba(60,255,140,0.8); background:rgba(2,20,10,0.85); border:1px solid rgba(90,255,160,0.4); border-radius:10px; padding:0.4rem 0.6rem; margin-bottom:0.65rem; font-size:0.78rem; letter-spacing:0.08em; text-align:center; }
 
     .container { max-width: 1200px; margin: 0 auto; width: 100%; }
     .brand-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem; }
@@ -490,6 +447,11 @@
     .live-card .card-meta { white-space: normal; }
     .live-card .thumb-wrap { aspect-ratio: 16 / 7; }
     .live-card .thumb-fallback { font-size: 2.6rem; opacity: 1; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.5)); }
+      /* Low-power flat mode */
+    *, *::before, *::after { animation: none !important; transition: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    #chapterList { display:none; max-height:46vh; overflow-y:auto; border:1px solid var(--border, #333); border-radius:14px; margin:0.6rem 0; }
+    #chapterList button { display:block; width:100%; text-align:left; padding:0.85rem 0.9rem; background:transparent; color:inherit; border:0; border-bottom:1px solid rgba(128,128,128,0.25); font-size:1rem; }
+    #chapterList button.current { font-weight:800; background:rgba(127,127,127,0.18); }
   </style>
 </head>
 <body>
@@ -539,24 +501,6 @@
       <!-- Search -->
       <!-- Home -->
       <section id="homeView">
-        <div id="cockpit">
-          <div id="windshield"><div class="stars"></div><div class="moon"></div><div class="planet"></div><div class="frame"></div><div class="glass"></div></div>
-          <div id="dash">
-            <div id="dashReadout">◉ FEED-1 // ALL SYSTEMS NOMINAL</div>
-            <div id="dashGrid">
-              <button class="dash-btn" data-go="live" type="button"><i>📺</i>Live</button>
-              <button class="dash-btn" data-go="radio" type="button"><i>📻</i>Radio</button>
-              <button class="dash-btn" data-go="video" type="button"><i>▶️</i>Video</button>
-              <button class="dash-btn" data-go="news" type="button"><i>📰</i>News</button>
-              <button class="dash-btn" data-go="sports" type="button"><i>🏟</i>Sports</button>
-              <button class="dash-btn" data-go="podcasts" type="button"><i>🎙️</i>Pods</button>
-              <button class="dash-btn" data-go="bookmarks" type="button"><i>⭐</i>Saved</button>
-              <button class="dash-btn" data-go="offline" type="button"><i>💾</i>Offline</button>
-              <button class="dash-btn" id="dashShuffle" type="button"><i>🎲</i>Shuffle</button>
-              <button class="dash-btn" id="dashArchive" type="button"><i>📼</i>Archive</button>
-            </div>
-          </div>
-        </div>
         <div class="banner always">
           <div>
             <strong>🏠 Home</strong>
@@ -803,19 +747,13 @@
     <button class="tab-btn active" data-tab="home" type="button"><i>🏠</i><span>Home</span></button>
     <button class="tab-btn" data-tab="live" type="button"><i>📺</i><span>Live</span></button>
     <button class="tab-btn" data-tab="radio" type="button"><i>📻</i><span>Radio</span></button>
-    <button class="tab-btn more-tab" data-tab="news" style="display:none" type="button"><i>📰</i><span>News</span></button>
-    <button class="tab-btn more-tab" data-tab="sports" style="display:none" type="button"><i>🏟</i><span>Sports</span></button>
-    <button class="tab-btn more-tab" data-tab="podcasts" style="display:none" type="button"><i>🎙️</i><span>Pods</span></button>
+    <button class="tab-btn" data-tab="news" type="button"><i>📰</i><span>News</span></button>
+    <button class="tab-btn" data-tab="sports" type="button"><i>🏟</i><span>Sports</span></button>
+    <button class="tab-btn" data-tab="podcasts" type="button"><i>🎙️</i><span>Pods</span></button>
     <button class="tab-btn" data-tab="video" type="button"><i>▶️</i><span>Video</span></button>
-    <button class="tab-btn more-tab" data-tab="bookmarks" style="display:none" type="button"><i>⭐</i><span>Saved <b id="bookmarkCount">0</b></span></button>
-    <button class="tab-btn more-tab" data-tab="offline" style="display:none" type="button"><i>💾</i><span>Offline <b id="offlineCount">0</b></span></button>
-    <button class="tab-btn" id="moreTabBtn" type="button"><i>✦</i><span>More</span></button>
+    <button class="tab-btn" data-tab="bookmarks" type="button"><i>⭐</i><span>Saved <b id="bookmarkCount">0</b></span></button>
+    <button class="tab-btn" data-tab="offline" type="button"><i>💾</i><span>Offline <b id="offlineCount">0</b></span></button>
   </nav>
-  <div id="moreSheet" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:120;padding:0 0.8rem calc(env(safe-area-inset-bottom) + 5.2rem);">
-    <div style="background:linear-gradient(180deg,rgba(40,60,110,0.92),rgba(8,12,28,0.96));border:1px solid rgba(160,200,255,0.45);border-radius:22px;padding:0.9rem;box-shadow:0 18px 50px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.35);backdrop-filter:blur(14px);">
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0.5rem;" id="moreGrid"></div>
-    </div>
-  </div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -861,7 +799,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v75</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v76</div>
   </aside>
 
   <!-- Player -->
@@ -940,6 +878,8 @@
           <button id="minimizeBtn" style="display:none;" class="secondary" type="button">▾ Keep playing</button>
           <button id="bookmarkItemBtn" class="bookmark-btn no-pod" type="button">☆ Bookmark</button>
         </div>
+        <button id="chaptersBtn" class="secondary" type="button" style="width:100%;margin-top:0.6rem;">📑 Chapters</button>
+        <div id="chapterList"></div>
         <div class="file-controls">
           <select id="fileSelect" aria-label="Select track / file"></select>
           <button id="saveOfflineBtn" class="success online-only" type="button">Save Offline</button>
@@ -2405,23 +2345,26 @@
       }
       if (e.target.id === "survivalClose") $("survivalKit").style.display = "none";
     });
-    // Spaceship HUD + warp on shuffle
-    (function(){
-      const hud=document.createElement("div"); hud.id="hudClock";
-      hud.style.cssText="position:fixed;top:calc(env(safe-area-inset-top) + 0.4rem);right:0.8rem;z-index:130;pointer-events:none;";
-      document.body.appendChild(hud);
-      const tick=()=>{ const d=new Date(); hud.textContent="◉ "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+"  SYS NOMINAL"; };
-      tick(); setInterval(tick,30000);
-      document.addEventListener("click",(e)=>{
-        if(e.target.closest("#shuffleBtn,#ytShuffleBtn")||/shuffle/i.test(e.target.textContent||"")){
-          document.body.classList.add("warp");
-          setTimeout(()=>document.body.classList.remove("warp"),2400);
-        }
+    $("chaptersBtn").addEventListener("click", () => {
+      const list = $("chapterList"), sel = $("fileSelect");
+      if (list.style.display === "block") { list.style.display = "none"; return; }
+      const opts = [...sel.options];
+      list.innerHTML = opts.length ? "" : "<button type='button'>No chapters</button>";
+      opts.forEach((o) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = o.textContent;
+        if (o.value === sel.value) b.className = "current";
+        b.addEventListener("click", () => {
+          sel.value = o.value;
+          sel.dispatchEvent(new Event("change"));
+          list.style.display = "none";
+        });
+        list.appendChild(b);
       });
-    })();
-    document.querySelectorAll(".dash-btn[data-go]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.go)));
-    $("dashShuffle").addEventListener("click", () => $("homeShuffle").click());
-    $("dashArchive").addEventListener("click", () => $("homeArchive").click());
+      list.style.display = "block";
+      const cur = list.querySelector(".current");
+      if (cur) cur.scrollIntoView({ block: "center" });
+    });
     let homeVideosLoaded = false;
     async function loadHomeVideos() {
       if (homeVideosLoaded) return; homeVideosLoaded = true;
@@ -3539,13 +3482,6 @@
 
     // ---------- Events ----------
     document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
-    // More sheet: move secondary tabs into PSP-style sheet
-    document.querySelectorAll("#bottomNav .more-tab").forEach(b => $("moreGrid").appendChild(b));
-    $("moreTabBtn").addEventListener("click", () => {
-      const sh = $("moreSheet");
-      sh.style.display = sh.style.display === "none" ? "block" : "none";
-    });
-    $("moreGrid").addEventListener("click", () => { $("moreSheet").style.display = "none"; });
     $("filtersBtn").addEventListener("click", () => $("filtersPanel").classList.toggle("open"));
     $("viewMode").addEventListener("change", (e) => { settings.view = e.target.value; saveSettings(); applyView(); if (currentTab === "live") renderCams(); });
     $("settingsBtn").addEventListener("click", openSettings);

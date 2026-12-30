@@ -503,6 +503,8 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
     .modal.is-radio #wmPrev, .modal.is-radio #wmRew, .modal.is-radio #wmFf, .modal.is-radio #wmNext,
     .modal.is-radio #loopBtn, .modal.is-radio #fullscreenBtn, .modal.is-radio #aspectBtn, .modal.is-radio #shuffleTypeBtn { display:none !important; }
     .modal.is-radio #wmPlay { width:84px; height:60px; font-size:1.7rem; }
+    .modal.is-radio #chaptersBtn, .modal.is-radio #chapterList, .modal.is-radio #fileSelect { display:none !important; }
+    body.radio-open { background:#0b2e2a !important; background-image:none !important; }
   </style>
 </head>
 <body>
@@ -850,7 +852,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v84</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v85</div>
   </aside>
 
   <!-- Player -->
@@ -1413,7 +1415,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       } catch {}
       $("wmLcd").textContent = t + (q && !t.includes("kbps") ? q : "");
     };
-    function setModalMode(offline, pod, radio) { $("modal").classList.toggle("mode-offline", !!offline); $("modal").classList.toggle("is-pod", !!pod); $("modal").classList.toggle("is-radio", !!radio); }
+    function setModalMode(offline, pod, radio) { $("modal").classList.toggle("mode-offline", !!offline); $("modal").classList.toggle("is-pod", !!pod); $("modal").classList.toggle("is-radio", !!radio); document.body.classList.toggle("radio-open", !!radio); }
 
     // ----- Mini player -----
     function updateMini() {

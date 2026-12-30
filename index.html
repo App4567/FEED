@@ -670,6 +670,16 @@ html[data-accent="night"] img{filter:brightness(.75)}
         <div style="padding:0.55rem 0.8rem 0;"><button id="browseTeamsBtn" class="secondary" type="button" style="width:100%;min-height:52px;">👥 Browse all teams — tap ☆ Follow to add favorites</button></div>
         <div id="teamsList" style="display:none;"></div>
         <div id="sportsGames"></div>
+        <div class="section-title">🐴 Horse Racing</div>
+        <div class="game-card"><a href="https://www.equibase.com/" target="_blank" rel="noopener">Equibase — entries &amp; results</a> • <a href="https://www.tvg.com/" target="_blank" rel="noopener">TVG live racing</a></div>
+        <div class="section-title">🎳 Bowling — tap to roll</div>
+        <div class="game-card" style="text-align:center">
+          <div id="bowlPins" style="font-size:34px;line-height:1.2">🎳 🎳 🎳 🎳<br>🎳 🎳 🎳<br>🎳 🎳<br>🎳</div>
+          <div id="bowlMsg" class="hint">Tap ROLL when the marker is centered.</div>
+          <div style="height:14px;background:#222;position:relative;margin:8px 0"><div id="bowlMark" style="position:absolute;top:0;width:14px;height:14px;background:#2fd68a;left:0"></div></div>
+          <button id="bowlBtn" type="button" style="min-height:56px;width:100%">🎳 ROLL</button>
+          <div id="bowlScore" class="hint"></div>
+        </div>
         <div id="teamSchedule" style="display:none;"></div>
       </section>
 
@@ -920,7 +930,7 @@ html[data-accent="night"] img{filter:brightness(.75)}
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
     <div style="padding:0.4rem 0;"><button id="notifyBtn" class="secondary" type="button" style="width:100%;">🔔 Enable notifications</button></div>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v101</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v102</div>
   </aside>
 
   <!-- Player -->
@@ -2752,7 +2762,12 @@ html[data-accent="night"] img{filter:brightness(.75)}
       { id: "mlb", label: "⚾ MLB", path: "baseball/mlb" },
       { id: "nhl", label: "🏒 NHL", path: "hockey/nhl" },
       { id: "epl", label: "⚽ Premier League", path: "soccer/eng.1" },
-      { id: "mls", label: "⚽ MLS", path: "soccer/usa.1" }
+      { id: "mls", label: "⚽ MLS", path: "soccer/usa.1" },
+      { id: "f1", label: "🏎 F1", path: "racing/f1" },
+      { id: "nascar", label: "🏁 NASCAR", path: "racing/nascar-premier" },
+      { id: "ufc", label: "🥊 UFC", path: "mma/ufc" },
+      { id: "golf", label: "⛳ Golf", path: "golf/pga" },
+      { id: "tennis", label: "🎾 Tennis", path: "tennis/atp" }
     ];
     let sportsLeague = "nfl", sportsDay = new Date(), sportsLoadedOnce = false;
     const leagueOf = (id) => LEAGUES.find(l => l.id === id) || LEAGUES[0];
@@ -2838,7 +2853,7 @@ html[data-accent="night"] img{filter:brightness(.75)}
         const events = d.events || [];
         const box = $("sportsGames"); box.innerHTML = "";
         if (!events.length) box.innerHTML = `<div class="game-card">No ${escapeHtml(lg.label)} games on this date. Try ◀ ▶ to browse other days.</div>`;
-        events.forEach(ev => box.appendChild(gameCard(ev, lg.id)));
+        events.slice().sort((a,b)=>{const r=e=>e.status?.type?.state==="in"?0:e.status?.type?.state==="pre"?1:2;return r(a)-r(b);}).forEach(ev => box.appendChild(gameCard(ev, lg.id)));
         $("sportsStatus").textContent = `${lg.label} • ${events.length} games`;
       } catch (e) {
         console.warn("Sports load failed", e);
@@ -4161,5 +4176,19 @@ html[data-accent="night"] img{filter:brightness(.75)}
       }); }
     })();
   </script>
+<script>
+(function(){var pos=0,dir=1,raf=null,frame=1,total=0,rolling=false;
+function tick(){var m=document.getElementById('bowlMark');if(!m)return;pos+=dir*2.2;if(pos>92||pos<0)dir*=-1;m.style.left=pos+'%';raf=requestAnimationFrame(tick);}
+function start(){if(raf)cancelAnimationFrame(raf);tick();}
+document.addEventListener('click',function(e){if(e.target.id!=='bowlBtn'||rolling)return;rolling=true;
+var off=Math.abs(pos-46);var pins=off<4?10:off<10?9:off<18?7:off<28?5:off<38?3:0;
+total+=pins;document.getElementById('bowlMsg').textContent=pins===10?'STRIKE! 🎉':pins+' pins down';
+document.getElementById('bowlPins').textContent=pins===10?'💥 STRIKE 💥':'🎳'.repeat(Math.max(0,10-pins))||'—';
+document.getElementById('bowlScore').textContent='Frame '+frame+' • Total pins: '+total;
+frame++;if(frame>10){document.getElementById('bowlMsg').textContent='Game over! Total '+total+' — tap ROLL to play again';frame=1;total=0;}
+setTimeout(function(){rolling=false;document.getElementById('bowlPins').innerHTML='🎳 🎳 🎳 🎳<br>🎳 🎳 🎳<br>🎳 🎳<br>🎳';},1400);});
+new MutationObserver(function(){var v=document.getElementById('sportsView');if(v&&v.style.display!=='none')start();else if(raf)cancelAnimationFrame(raf);}).observe(document.body,{attributes:true,subtree:true,attributeFilter:['style']});
+})();
+</script>
 </body>
 </html>

@@ -873,7 +873,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v95</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v96</div>
   </aside>
 
   <!-- Player -->
@@ -3715,7 +3715,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
     $("shuffleExit").addEventListener("click", closeShuffleWin);
     const fmtT = (t) => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
     setInterval(() => {
-      if (!$("shuffleWin").classList.contains("open")) return;
+      if (document.hidden || !$("shuffleWin").classList.contains("open")) return;
       const m = currentMedia(); if (!m || !isFinite(m.duration) || !m.duration) return;
       if (document.activeElement !== $("shuffleScrub"))
         $("shuffleScrub").value = Math.round((m.currentTime / m.duration) * 1000);
@@ -3723,6 +3723,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       $("shuffleDur").textContent = fmtT(m.duration);
     }, 500);
     setInterval(() => {
+      if (document.hidden || !$("modalBackdrop").classList.contains("open")) return;
       const m = currentMedia(); if (!m || !isFinite(m.duration) || !m.duration) return;
       if (document.activeElement !== $("lcdScrub"))
         $("lcdScrub").value = Math.round((m.currentTime / m.duration) * 1000);
@@ -3740,6 +3741,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       m.currentTime = (Number(e.target.value) / 1000) * m.duration;
     });
     setInterval(() => {
+      if (document.hidden || !$("modalBackdrop").classList.contains("open")) return;
       const m = currentMedia();
       $("seekRow").classList.toggle("has-media", !!(m && isFinite(m.duration) && m.duration > 0));
       if (!m || !isFinite(m.duration) || !m.duration) return;
@@ -3747,7 +3749,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       if (!seeking) $("seekTime").textContent = fmtT(m.currentTime);
       $("seekDur").textContent = fmtT(m.duration);
       $("seekPlay").textContent = m.paused ? "▶" : "⏸";
-    }, 250);
+    }, 500);
     $("lcdScrub").addEventListener("input", (e) => {
       const m = currentMedia(); if (!m || !isFinite(m.duration)) return;
       m.currentTime = (Number(e.target.value) / 1000) * m.duration;

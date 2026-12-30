@@ -850,7 +850,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v83</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v84</div>
   </aside>
 
   <!-- Player -->
@@ -1840,7 +1840,7 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
         $("zipLink").href = `https://archive.org/compress/${encodeURIComponent(activeItem.identifier)}/formats=${encodeURIComponent(file.format)}&file=/${encodeURIComponent(activeItem.identifier)}.zip`;
         $("zipLink").style.display = "inline-flex";
       } else $("zipLink").style.display = "none";
-      setLcd(file._tv ? `📺 LIVE • ${file._tv.name}` : file._radio ? `📻 LIVE • ${file._radio.name}` : `TRK ${index + 1}/${activeFiles.length} • ${file.name}`);
+      setLcd(file._tv ? `📺 LIVE • ${file._tv.name}` : file._radio ? `${file._radio.bitrate ? file._radio.bitrate + " kbps" : "LIVE"}${file._radio.nowPlaying ? " • " + file._radio.nowPlaying : ""}` : `TRK ${index + 1}/${activeFiles.length} • ${file.name}`);
       syncRadioFavBtn(file._radio && !file._tv ? file._radio : null);
       if (usingEmbed) { renderEmbed(); return; }
       const info = file._tv ? { kind: "video", mime: "application/vnd.apple.mpegurl", playable: true } : file._radio ? { kind: "audio", mime: "audio/mpeg", playable: true } : detectKindAndMime(file.name);

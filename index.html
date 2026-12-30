@@ -476,7 +476,7 @@
     .live-card .thumb-wrap { aspect-ratio: 16 / 7; }
     .live-card .thumb-fallback { font-size: 2.6rem; opacity: 1; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.5)); }
   </style>
-</head>
+<style>#bottomNav{display:flex !important}#bottomNav .tab-btn{flex:1 1 0;min-width:0;padding:4px 0}#bottomNav .tab-btn span{font-size:10px}#bottomNav .tab-btn i{font-size:18px}</style></head>
 <body>
   <header>
     <div class="container">
@@ -735,7 +735,7 @@
             <select id="bookmarkSort" aria-label="Sort bookmarks"><option value="new">Newest</option><option value="title">A → Z</option></select>
             <button id="exportBtn" class="secondary small" type="button">Export</button>
             <button id="importBtn" class="secondary small" type="button">Import</button>
-            <input id="importFile" type="file" accept="application/json" style="display:none" />
+            <input id="importFile" type="file" accept="application/json" />
             <button id="clearBookmarksBtn" class="danger small" type="button">Clear</button>
           </div>
         </div>
@@ -770,12 +770,12 @@
     <button class="tab-btn active" data-tab="home" type="button"><i>🏠</i><span>Home</span></button>
     <button class="tab-btn" data-tab="live" type="button"><i>📺</i><span>Live</span></button>
     <button class="tab-btn" data-tab="radio" type="button"><i>📻</i><span>Radio</span></button>
-    <button class="tab-btn more-tab" data-tab="news" style="display:none" type="button"><i>📰</i><span>News</span></button>
-    <button class="tab-btn more-tab" data-tab="sports" style="display:none" type="button"><i>🏟</i><span>Sports</span></button>
-    <button class="tab-btn more-tab" data-tab="podcasts" style="display:none" type="button"><i>🎙️</i><span>Pods</span></button>
+    <button class="tab-btn more-tab" data-tab="news" type="button"><i>📰</i><span>News</span></button>
+    <button class="tab-btn more-tab" data-tab="sports" type="button"><i>🏟</i><span>Sports</span></button>
+    <button class="tab-btn more-tab" data-tab="podcasts" type="button"><i>🎙️</i><span>Pods</span></button>
     <button class="tab-btn" data-tab="video" type="button"><i>▶️</i><span>Video</span></button>
-    <button class="tab-btn more-tab" data-tab="bookmarks" style="display:none" type="button"><i>⭐</i><span>Saved <b id="bookmarkCount">0</b></span></button>
-    <button class="tab-btn more-tab" data-tab="offline" style="display:none" type="button"><i>💾</i><span>Offline <b id="offlineCount">0</b></span></button>
+    <button class="tab-btn more-tab" data-tab="bookmarks" type="button"><i>⭐</i><span>Saved <b id="bookmarkCount">0</b></span></button>
+    <button class="tab-btn more-tab" data-tab="offline" type="button"><i>💾</i><span>Offline <b id="offlineCount">0</b></span></button>
     <button class="tab-btn" id="moreTabBtn" type="button"><i>✦</i><span>More</span></button>
   </nav>
   <div id="moreSheet" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:120;padding:0 0.8rem calc(env(safe-area-inset-bottom) + 5.2rem);">
@@ -828,7 +828,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v107</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v108</div>
   </aside>
 
   <!-- Player -->
@@ -3504,7 +3504,7 @@
     // ---------- Events ----------
     document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
     // More sheet: move secondary tabs into PSP-style sheet
-    document.querySelectorAll("#bottomNav .more-tab").forEach(b => $("moreGrid").appendChild(b));
+    /* all tabs in bottom nav */
     $("moreTabBtn").addEventListener("click", () => {
       const sh = $("moreSheet");
       sh.style.display = sh.style.display === "none" ? "block" : "none";

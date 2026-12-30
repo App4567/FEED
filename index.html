@@ -527,6 +527,14 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       #forceFs video, #forceFs iframe { object-fit:cover !important; }
     header { background:transparent !important; border:0 !important; box-shadow:none !important; padding-top:0.2rem !important; padding-bottom:0.2rem !important; }
   </style>
+<style id="v100fix">
+html{background:#7d7d7d !important}
+body{background-color:#008080}
+#homeWeather{margin-top:0.5rem}
+.home-actions{position:sticky;bottom:0;z-index:15;background:rgba(0,0,0,0.18);padding:0.35rem 0.5rem calc(env(safe-area-inset-bottom)*0.2 + 0.35rem)}
+#bottomNav{margin:0 !important;border-radius:0 !important;padding-bottom:calc(env(safe-area-inset-bottom)*0.35 + 4px)}
+#miniPlayer:not(.open){display:none !important}
+</style>
 </head>
 <body>
   <header>
@@ -581,14 +589,6 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
             <div class="hint">Live TV, radio, news and sports up front — the Archive is still here when you want it.</div>
           </div>
         </div>
-        <div class="home-actions">
-          <button class="home-action" id="homeShuffle" type="button"><span class="ha-icon">🎲</span><span class="ha-name">Shuffle radio</span><span class="ha-desc">Random music station, right now</span></button>
-          <button class="home-action" id="homeRock" type="button"><span class="ha-icon">🎸</span><span class="ha-name">98.9 The Rock</span><span class="ha-desc">KQRC, Kansas City</span></button>
-          <button class="home-action" id="homeSports" type="button"><span class="ha-icon">🏟</span><span class="ha-name">Sports</span><span class="ha-desc">Scores, schedules, my teams</span></button>
-          <button class="home-action" id="homeNfl" type="button"><span class="ha-icon">🏈</span><span class="ha-name">NFL news</span><span class="ha-desc">Headlines + scoreboard</span></button>
-          <button class="home-action" id="homeNews" type="button"><span class="ha-icon">📰</span><span class="ha-name">News</span><span class="ha-desc">Headlines, Reddit, X</span></button>
-          <button class="home-action" id="homeArchive" type="button"><span class="ha-icon">📼</span><span class="ha-name">Archive</span><span class="ha-desc">Search Archive.org</span></button>
-        </div>
         <div class="section-title">🌦 Kansas City Weather</div>
         <div id="homeWeather" class="banner always"><div><strong id="wxNow">Loading weather…</strong>
         <div class="hint" id="wxDetail"></div></div>
@@ -604,6 +604,14 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
         <div id="homeVideos" class="grid"></div>
         <div class="section-title">📺 Live TV</div>
         <div class="tv-grid" data-tv-grid></div>
+        <div class="home-actions">
+          <button class="home-action" id="homeShuffle" type="button"><span class="ha-icon">🎲</span><span class="ha-name">Shuffle radio</span><span class="ha-desc">Random music station, right now</span></button>
+          <button class="home-action" id="homeRock" type="button"><span class="ha-icon">🎸</span><span class="ha-name">98.9 The Rock</span><span class="ha-desc">KQRC, Kansas City</span></button>
+          <button class="home-action" id="homeSports" type="button"><span class="ha-icon">🏟</span><span class="ha-name">Sports</span><span class="ha-desc">Scores, schedules, my teams</span></button>
+          <button class="home-action" id="homeNfl" type="button"><span class="ha-icon">🏈</span><span class="ha-name">NFL news</span><span class="ha-desc">Headlines + scoreboard</span></button>
+          <button class="home-action" id="homeNews" type="button"><span class="ha-icon">📰</span><span class="ha-name">News</span><span class="ha-desc">Headlines, Reddit, X</span></button>
+          <button class="home-action" id="homeArchive" type="button"><span class="ha-icon">📼</span><span class="ha-name">Archive</span><span class="ha-desc">Search Archive.org</span></button>
+        </div>
       </section>
 
       <!-- Sports -->
@@ -873,7 +881,8 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v98</div>
+    <div style="padding:0.4rem 0;"><button id="notifyBtn" class="secondary" type="button" style="width:100%;">🔔 Enable notifications</button></div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v100</div>
   </aside>
 
   <!-- Player -->
@@ -4100,5 +4109,19 @@ body { background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4
     <h3>📍 Kansas City specifics</h3><p>NOAA KC 162.550 MHz. Tornado sirens tested Wed 11am (Mar–Oct). Jackson County Emergency Mgmt; Evergy outage line 1-888-544-4852; Spire gas emergency 1-800-582-1234; KC Water emergency 816-513-1313. Flood-prone: Brush Creek, Blue River, Missouri River bottoms. Cooling/warming centers via 211. Hospitals: Truman Medical, KU Med, Saint Luke's, Research. Union Station &amp; libraries = public shelter/info points in major events. Dial 211 for local assistance, 988 crisis line.</p>
     <h3>☀️ Heat / ❄️ Cold</h3><p>Heat: shade, sip water, electrolytes, wet cloth neck/wrists. Frostbite: warm (not hot) water, don't rub. Never run generator indoors — CO kills silently.</p>
   </div>
+  <script>
+    (function(){
+      var b=document.getElementById('notifyBtn');
+      function label(){ if(!b) return; b.textContent = !('Notification' in window) ? '🔔 Notifications not supported' : Notification.permission==='granted' ? '🔔 Notifications on ✓' : Notification.permission==='denied' ? '🔔 Notifications blocked (iPhone Settings)' : '🔔 Enable notifications'; }
+      if(b){ label(); b.addEventListener('click', async function(){
+        if(!('Notification' in window)) return;
+        var perm = await Notification.requestPermission(); label();
+        if(perm==='granted'){
+          try{ var reg = await navigator.serviceWorker.ready; reg.showNotification('Feed', {body:'Notifications are on. Chiefs, weather and new versions can ping you here.', icon:'icon-192.png'}); }
+          catch(e){ new Notification('Feed', {body:'Notifications are on.'}); }
+        }
+      }); }
+    })();
+  </script>
 </body>
 </html>

@@ -535,6 +535,41 @@ body{background-color:#008080}
 #bottomNav{margin:0 !important;border-radius:0 !important;padding-bottom:calc(env(safe-area-inset-bottom)*0.35 + 4px)}
 #miniPlayer:not(.open){display:none !important}
 </style>
+<style id="skins101">
+.swatch[data-accent="ipod"]{background:linear-gradient(180deg,#fff,#c9ccd1);color:#111}
+.swatch[data-accent="psp"]{background:linear-gradient(135deg,#0a0f2a,#3a6ea5)}
+.swatch[data-accent="night"]{background:#000;color:#8a8}
+/* iPod Video: white plastic, click-wheel blue selection, Helvetica, rounded */
+html[data-accent="ipod"] body{background:linear-gradient(180deg,#f7f7f8,#d9dade) !important;color:#111;font-family:Helvetica,Arial,sans-serif}
+html[data-accent="ipod"] header,html[data-accent="ipod"] #bottomNav{background:linear-gradient(180deg,#fff,#cfd1d6) !important;border-color:#9a9da3}
+html[data-accent="ipod"] .card,html[data-accent="ipod"] .banner,html[data-accent="ipod"] #settingsDrawer{background:#fff !important;color:#111 !important;border:1px solid #b9bcc2 !important;border-radius:14px !important;box-shadow:0 2px 8px rgba(0,0,0,.15) !important}
+html[data-accent="ipod"] .section-title{background:linear-gradient(180deg,#7aa7d9,#3d6fb4) !important;color:#fff !important;border-radius:8px}
+html[data-accent="ipod"] .home-action .ha-name{color:#111 !important;text-shadow:none}
+html[data-accent="ipod"] #bottomNav .tab-btn.active{background:linear-gradient(180deg,#5b93d6,#2f62a8) !important;color:#fff !important;border-radius:12px}
+html[data-accent="ipod"] #homeWeather{background:linear-gradient(180deg,#fff,#e8eef7) !important}
+/* PSP XMB: dark waves, translucent glass, glowing selection - static, no animation */
+html[data-accent="psp"] body{background:radial-gradient(900px 500px at 80% -10%,#2a5a9e,transparent),linear-gradient(180deg,#050a1e,#0d1b3d 60%,#050a1e) !important;color:#eaf2ff;font-family:"Segoe UI",system-ui,sans-serif}
+html[data-accent="psp"] header,html[data-accent="psp"] #bottomNav{background:rgba(8,16,40,.92) !important;border-color:rgba(120,180,255,.35)}
+html[data-accent="psp"] .card,html[data-accent="psp"] .banner,html[data-accent="psp"] #settingsDrawer{background:rgba(16,30,64,.88) !important;color:#eaf2ff !important;border:1px solid rgba(120,180,255,.35) !important;border-radius:18px !important;box-shadow:0 0 18px rgba(60,140,255,.25) !important}
+html[data-accent="psp"] .card .title,html[data-accent="psp"] .banner strong{color:#fff !important}
+html[data-accent="psp"] .hint{color:#a9c4e8 !important}
+html[data-accent="psp"] .section-title{background:transparent !important;color:#cfe6ff !important;letter-spacing:.14em;text-transform:uppercase}
+html[data-accent="psp"] #bottomNav .tab-btn{color:#a9c4e8 !important}
+html[data-accent="psp"] #bottomNav .tab-btn.active{background:rgba(70,150,255,.35) !important;color:#fff !important;border-radius:14px;box-shadow:0 0 14px rgba(80,160,255,.6)}
+html[data-accent="psp"] #homeWeather{background:rgba(16,30,64,.9) !important;color:#eaf2ff !important}
+/* Night low-power: pure black, dim, zero animation/blur/shadow */
+html[data-accent="night"] *,html[data-accent="night"] *::before,html[data-accent="night"] *::after{animation:none !important;transition:none !important;backdrop-filter:none !important;box-shadow:none !important;text-shadow:none !important}
+html[data-accent="night"] body{background:#000 !important;color:#9a9a9a}
+html[data-accent="night"] header,html[data-accent="night"] #bottomNav{background:#000 !important;border-color:#222}
+html[data-accent="night"] .card,html[data-accent="night"] .banner,html[data-accent="night"] #settingsDrawer{background:#0a0a0a !important;color:#9a9a9a !important;border:1px solid #222 !important;border-radius:0 !important}
+html[data-accent="night"] .card .title,html[data-accent="night"] .banner strong{color:#c8c8c8 !important}
+html[data-accent="night"] .hint{color:#666 !important}
+html[data-accent="night"] .section-title{background:#111 !important;color:#888 !important}
+html[data-accent="night"] #bottomNav .tab-btn{color:#666 !important}
+html[data-accent="night"] #bottomNav .tab-btn.active{background:#1a1a1a !important;color:#ddd !important}
+html[data-accent="night"] #homeWeather{background:#111 !important;color:#aaa !important}
+html[data-accent="night"] img{filter:brightness(.75)}
+</style>
 </head>
 <body>
   <header>
@@ -870,6 +905,9 @@ body{background-color:#008080}
         <button class="swatch" data-accent="forest" type="button">Forest</button>
         <button class="swatch" data-accent="noir" type="button">Noir Gold</button>
         <button class="swatch" data-accent="mono" type="button">Mono</button>
+        <button class="swatch" data-accent="ipod" type="button">iPod</button>
+        <button class="swatch" data-accent="psp" type="button">PSP</button>
+        <button class="swatch" data-accent="night" type="button">Night</button>
       </div>
     </div>
     <div class="setting">
@@ -882,7 +920,7 @@ body{background-color:#008080}
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
     <div style="padding:0.4rem 0;"><button id="notifyBtn" class="secondary" type="button" style="width:100%;">🔔 Enable notifications</button></div>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v100</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v101</div>
   </aside>
 
   <!-- Player -->

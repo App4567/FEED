@@ -519,6 +519,8 @@
         </div>
         <div class="section-title">⭐ My Teams</div>
         <div id="homeTeams"></div>
+        <div class="section-title">🚀 Space</div>
+        <div id="homeSpace"></div>
         <div class="section-title">🔥 Trending videos</div>
         <div id="homeVideos" class="grid"></div>
         <div class="section-title">📺 Live TV</div>
@@ -792,7 +794,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v68</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v69</div>
   </aside>
 
   <!-- Player -->
@@ -1171,7 +1173,7 @@
       if (tab === "bookmarks") renderBookmarks();
       if (tab === "offline") renderOfflineLibrary();
       if (tab === "live") { renderTv(); renderCams(); }
-      if (tab === "home") { renderTv(); renderMyTeams($("homeTeams")); loadHomeVideos(); loadWeather(); }
+      if (tab === "home") { renderTv(); renderMyTeams($("homeTeams")); loadHomeVideos(); loadWeather(); loadSpace(); }
       if (tab === "sports") initSports();
       if (tab === "video") initVideo();
       if (tab === "radio") initRadio();
@@ -2296,6 +2298,30 @@
       wrap.style.display = open ? "block" : "none";
       if (open && !frame.src) frame.src = "https://radar.weather.gov/?settings=v1_eyJhZ2VuZGEiOnsiaWQiOm51bGwsImNlbnRlciI6Wy05My42NTcsNDYuMjM5XSwibG9jYXRpb24iOm51bGwsInpvb20iOjN9LCJhbmltYXRpbmciOmZhbHNlLCJiYXNlIjoic3RhbmRhcmQiLCJhcnRjYyI6ZmFsc2UsImNvdW50eSI6ZmFsc2UsImN3YSI6ZmFsc2UsInJmYyI6ZmFsc2UsInN0YXRlIjpmYWxzZSwibWVudSI6dHJ1ZSwic2hvcnRGdXNlZE9ubHkiOmZhbHNlLCJvcGFjaXR5Ijp7ImFsZXJ0cyI6MC44LCJsb2NhbCI6MC42LCJsb2NhbFN0YXRpb25zIjowLjgsIm5hdGlvbmFsIjowLjZ9fQ%3D%3D";
     });
+    let spaceLoaded = false;
+    async function loadSpace() {
+      if (spaceLoaded) return; spaceLoaded = true;
+      const el = $("homeSpace");
+      let apod = "", launches = "";
+      try {
+        const r = await fetch("https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY");
+        const d = await r.json();
+        if (d.url) apod = `<div class="card" style="margin-bottom:0.6rem;"><img src="${d.media_type === "image" ? d.url : (d.thumbnail_url || "")}" alt="" style="width:100%;border-radius:12px;" loading="lazy"><div class="title">🌌 ${d.title || "Astronomy Picture of the Day"}</div><div class="hint">${(d.explanation || "").slice(0, 220)}…</div></div>`;
+      } catch {}
+      try {
+        const r = await fetch("https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=4&mode=list");
+        const d = await r.json();
+        launches = (d.results || []).map((l) => {
+          const when = new Date(l.net).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+          return `<div class="banner always" style="margin-bottom:0.4rem;"><div><strong>🚀 ${l.name}</strong><div class="hint">${when} • ${l.launch_service_provider?.name || ""}</div></div></div>`;
+        }).join("");
+      } catch {}
+      const links = `<div class="banner always"><div><strong>🛰 Live space</strong><div class="hint">ISS tracker, NASA TV &amp; more</div></div>
+        <button class="secondary small" type="button" onclick="window.open('https://www.nasa.gov/live/','_blank')">NASA Live</button>
+        <button class="secondary small" type="button" onclick="window.open('https://spotthestation.nasa.gov/','_blank')">ISS Passes</button></div>`;
+      el.innerHTML = apod + launches + links;
+      if (!apod && !launches) spaceLoaded = false;
+    }
     let homeVideosLoaded = false;
     async function loadHomeVideos() {
       if (homeVideosLoaded) return; homeVideosLoaded = true;

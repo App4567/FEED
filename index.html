@@ -115,6 +115,21 @@
     .chip.active { background:linear-gradient(180deg,#dff2ff,#6db4ff); color:#04122e; box-shadow:0 0 14px rgba(90,170,255,0.8); }
     body.warp::before { animation-duration: 2.2s; opacity:1; }
     #hudClock { font-family:ui-monospace,monospace; color:#8fd8ff; text-shadow:0 0 10px rgba(0,180,255,0.9); font-size:0.8rem; letter-spacing:0.12em; }
+    /* Cockpit home */
+    #cockpit { border-radius:22px; overflow:hidden; margin-bottom:0.9rem; border:2px solid rgba(150,200,255,0.5); box-shadow:0 18px 44px rgba(0,10,50,0.6), inset 0 1px 0 rgba(255,255,255,0.4); }
+    #windshield { position:relative; height:210px; overflow:hidden; background:linear-gradient(180deg,#120a3d,#2a1660 55%,#0a1e52); }
+    #windshield .stars { position:absolute; inset:-60% -20%; background-image:radial-gradient(2px 2px at 30px 40px,#fff,transparent),radial-gradient(1.5px 1.5px at 150px 90px,#cfe6ff,transparent),radial-gradient(2.5px 2.5px at 90px 170px,#fff,transparent),radial-gradient(1px 1px at 230px 30px,#ffe9c9,transparent),radial-gradient(1.5px 1.5px at 300px 200px,#fff,transparent); background-size:340px 260px; animation:starDrift 55s linear infinite; }
+    #windshield .planet { position:absolute; right:-46px; bottom:-86px; width:190px; height:190px; border-radius:50%; background:radial-gradient(circle at 34% 30%, #ffc49a, #ff7a3c 46%, #b33a12 78%, #571a06); box-shadow:-18px -10px 44px rgba(255,140,70,0.45), inset -26px -18px 44px rgba(0,0,0,0.55); animation:planetBob 9s ease-in-out infinite; }
+    #windshield .moon { position:absolute; left:26px; top:26px; width:44px; height:44px; border-radius:50%; background:radial-gradient(circle at 36% 32%, #eaffea, #7fc98a 55%, #2d6a3f); box-shadow:0 0 22px rgba(140,255,170,0.5); animation:planetBob 12s ease-in-out infinite reverse; }
+    @keyframes planetBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-9px)} }
+    #windshield .frame { position:absolute; inset:0; pointer-events:none; background:linear-gradient(115deg, transparent 46%, rgba(20,28,48,0.95) 47%, rgba(90,110,150,0.95) 49%, rgba(20,28,48,0.95) 51%, transparent 52%), linear-gradient(-115deg, transparent 46%, rgba(20,28,48,0.95) 47%, rgba(90,110,150,0.95) 49%, rgba(20,28,48,0.95) 51%, transparent 52%); }
+    #windshield .glass { position:absolute; inset:0; pointer-events:none; background:linear-gradient(160deg, rgba(255,255,255,0.20), transparent 38%); }
+    #dash { background:linear-gradient(180deg,#5b6b84,#2c3648 38%,#141b29); padding:0.85rem 0.7rem 1rem; border-top:3px solid rgba(180,215,255,0.55); box-shadow:inset 0 2px 0 rgba(255,255,255,0.35); }
+    #dashGrid { display:grid; grid-template-columns:repeat(5,1fr); gap:0.55rem; }
+    .dash-btn { display:flex; flex-direction:column; align-items:center; gap:0.22rem; padding:0.65rem 0.1rem; border-radius:14px; border:1px solid rgba(170,215,255,0.55); background:linear-gradient(180deg,rgba(210,235,255,0.30),rgba(30,60,120,0.55) 52%,rgba(8,18,44,0.9)); color:#e6f3ff; font-weight:800; font-size:0.72rem; box-shadow:inset 0 1px 0 rgba(255,255,255,0.55), 0 6px 16px rgba(0,0,0,0.45); }
+    .dash-btn i { font-style:normal; font-size:24px; filter:drop-shadow(0 0 8px rgba(110,200,255,0.9)); }
+    .dash-btn:active { transform:translateY(2px); box-shadow:inset 0 3px 10px rgba(0,0,0,0.6); }
+    #dashReadout { font-family:ui-monospace,monospace; color:#7dffb0; text-shadow:0 0 10px rgba(60,255,140,0.8); background:rgba(2,20,10,0.85); border:1px solid rgba(90,255,160,0.4); border-radius:10px; padding:0.4rem 0.6rem; margin-bottom:0.65rem; font-size:0.78rem; letter-spacing:0.08em; text-align:center; }
 
     .container { max-width: 1200px; margin: 0 auto; width: 100%; }
     .brand-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem; }
@@ -524,6 +539,24 @@
       <!-- Search -->
       <!-- Home -->
       <section id="homeView">
+        <div id="cockpit">
+          <div id="windshield"><div class="stars"></div><div class="moon"></div><div class="planet"></div><div class="frame"></div><div class="glass"></div></div>
+          <div id="dash">
+            <div id="dashReadout">◉ FEED-1 // ALL SYSTEMS NOMINAL</div>
+            <div id="dashGrid">
+              <button class="dash-btn" data-go="live" type="button"><i>📺</i>Live</button>
+              <button class="dash-btn" data-go="radio" type="button"><i>📻</i>Radio</button>
+              <button class="dash-btn" data-go="video" type="button"><i>▶️</i>Video</button>
+              <button class="dash-btn" data-go="news" type="button"><i>📰</i>News</button>
+              <button class="dash-btn" data-go="sports" type="button"><i>🏟</i>Sports</button>
+              <button class="dash-btn" data-go="podcasts" type="button"><i>🎙️</i>Pods</button>
+              <button class="dash-btn" data-go="bookmarks" type="button"><i>⭐</i>Saved</button>
+              <button class="dash-btn" data-go="offline" type="button"><i>💾</i>Offline</button>
+              <button class="dash-btn" id="dashShuffle" type="button"><i>🎲</i>Shuffle</button>
+              <button class="dash-btn" id="dashArchive" type="button"><i>📼</i>Archive</button>
+            </div>
+          </div>
+        </div>
         <div class="banner always">
           <div>
             <strong>🏠 Home</strong>
@@ -828,7 +861,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v74</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v75</div>
   </aside>
 
   <!-- Player -->
@@ -2386,6 +2419,9 @@
         }
       });
     })();
+    document.querySelectorAll(".dash-btn[data-go]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.go)));
+    $("dashShuffle").addEventListener("click", () => $("homeShuffle").click());
+    $("dashArchive").addEventListener("click", () => $("homeArchive").click());
     let homeVideosLoaded = false;
     async function loadHomeVideos() {
       if (homeVideosLoaded) return; homeVideosLoaded = true;

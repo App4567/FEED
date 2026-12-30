@@ -87,6 +87,34 @@
     .tab-btn:hover { background: rgba(255,255,255,0.06); }
     .tab-btn.active { color: #fff; background: var(--grad); box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
     .tab-btn.active b { color: #fff; }
+    /* PSP XMB retro-future nav */
+    #bottomNav { background: linear-gradient(180deg, rgba(90,130,200,0.28), rgba(10,16,38,0.88) 45%, rgba(4,6,16,0.96)); border-top: 1px solid rgba(170,210,255,0.55); box-shadow: 0 -6px 28px rgba(40,110,255,0.35), inset 0 1px 0 rgba(255,255,255,0.4); backdrop-filter: blur(16px) saturate(1.4); }
+    #bottomNav .tab-btn { color: #b9d4ff; text-shadow: 0 1px 6px rgba(0,60,180,0.8); border-radius: 14px; }
+    #bottomNav .tab-btn i { font-size: 22px; filter: drop-shadow(0 2px 6px rgba(80,160,255,0.65)); }
+    #bottomNav .tab-btn.active { background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(120,190,255,0.55) 48%, rgba(30,90,220,0.75)); color: #04122e; text-shadow: 0 1px 0 rgba(255,255,255,0.7); box-shadow: 0 0 22px rgba(90,170,255,0.85), inset 0 1px 0 #fff, inset 0 -8px 14px rgba(0,40,140,0.35); }
+    #moreGrid .tab-btn { display:flex !important; flex-direction:column; align-items:center; gap:0.25rem; padding:0.7rem 0.2rem; background:linear-gradient(180deg,rgba(255,255,255,0.16),rgba(255,255,255,0.03)); border:1px solid rgba(170,210,255,0.35); border-radius:16px; color:#dbeaff; font-weight:700; }
+    #moreGrid .tab-btn i { font-size:24px; }
+    /* Spaceship dash mode */
+    body::before { content:""; position:fixed; inset:-50%; z-index:-2; pointer-events:none;
+      background-image: radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 130px 80px, #cfe6ff, transparent), radial-gradient(2px 2px at 70px 150px, #fff, transparent), radial-gradient(1px 1px at 200px 40px, #ffe9c9, transparent), radial-gradient(1.5px 1.5px at 260px 180px, #fff, transparent);
+      background-size: 300px 300px; animation: starDrift 90s linear infinite; opacity:0.75; }
+    body::after { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+      background: radial-gradient(120% 60% at 50% 115%, rgba(30,80,180,0.35), transparent 60%), radial-gradient(80% 40% at 50% -10%, rgba(0,180,255,0.14), transparent 60%); }
+    @keyframes starDrift { from { transform: translate3d(0,0,0);} to { transform: translate3d(-300px,120px,0);} }
+    .card, .banner { border:1px solid rgba(140,190,255,0.28) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 10px 28px rgba(0,10,40,0.45); }
+    .section-title { letter-spacing:0.14em; text-transform:uppercase; font-size:0.78rem; color:#9fd0ff; text-shadow:0 0 12px rgba(60,160,255,0.8); }
+    /* Video = ship screen to the right */
+    #playerStage { border:2px solid rgba(140,200,255,0.55); border-radius:18px; box-shadow:0 0 0 4px rgba(10,20,45,0.9), 0 0 34px rgba(60,160,255,0.45), inset 0 0 40px rgba(0,60,160,0.25); transform-origin:right center; transition:transform 0.55s cubic-bezier(.2,.9,.25,1.15), opacity 0.4s; }
+    .modal.is-video #playerStage { animation: screenSwing 0.6s cubic-bezier(.2,.9,.25,1.15); }
+    @keyframes screenSwing { from { transform: perspective(900px) rotateY(-38deg) translateX(46px) scale(0.92); opacity:0.2;} to { transform: perspective(900px) rotateY(0) translateX(0) scale(1); opacity:1;} }
+    /* Cockpit frame + dash */
+    header { background: linear-gradient(180deg, rgba(70,110,190,0.35), rgba(8,14,34,0.75)); border-bottom:1px solid rgba(150,200,255,0.5); box-shadow:0 6px 24px rgba(30,100,255,0.25), inset 0 1px 0 rgba(255,255,255,0.35); backdrop-filter:blur(14px); }
+    button.primary, .primary { background: linear-gradient(180deg,#bfe3ff,#4d9bff 50%,#1663d9) !important; color:#03122e !important; border:1px solid rgba(200,230,255,0.8); box-shadow:0 0 16px rgba(80,170,255,0.55), inset 0 1px 0 #fff; font-weight:800; }
+    button.secondary, .secondary { background: linear-gradient(180deg, rgba(120,170,255,0.28), rgba(20,40,90,0.55)) !important; border:1px solid rgba(150,200,255,0.45) !important; color:#dbeaff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
+    .chip { border:1px solid rgba(150,200,255,0.4); background:rgba(16,32,72,0.65); color:#cfe6ff; }
+    .chip.active { background:linear-gradient(180deg,#dff2ff,#6db4ff); color:#04122e; box-shadow:0 0 14px rgba(90,170,255,0.8); }
+    body.warp::before { animation-duration: 2.2s; opacity:1; }
+    #hudClock { font-family:ui-monospace,monospace; color:#8fd8ff; text-shadow:0 0 10px rgba(0,180,255,0.9); font-size:0.8rem; letter-spacing:0.12em; }
 
     .container { max-width: 1200px; margin: 0 auto; width: 100%; }
     .brand-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem; }
@@ -742,13 +770,19 @@
     <button class="tab-btn active" data-tab="home" type="button"><i>🏠</i><span>Home</span></button>
     <button class="tab-btn" data-tab="live" type="button"><i>📺</i><span>Live</span></button>
     <button class="tab-btn" data-tab="radio" type="button"><i>📻</i><span>Radio</span></button>
-    <button class="tab-btn" data-tab="news" type="button"><i>📰</i><span>News</span></button>
-    <button class="tab-btn" data-tab="sports" type="button"><i>🏟</i><span>Sports</span></button>
-    <button class="tab-btn" data-tab="podcasts" type="button"><i>🎙️</i><span>Pods</span></button>
+    <button class="tab-btn more-tab" data-tab="news" style="display:none" type="button"><i>📰</i><span>News</span></button>
+    <button class="tab-btn more-tab" data-tab="sports" style="display:none" type="button"><i>🏟</i><span>Sports</span></button>
+    <button class="tab-btn more-tab" data-tab="podcasts" style="display:none" type="button"><i>🎙️</i><span>Pods</span></button>
     <button class="tab-btn" data-tab="video" type="button"><i>▶️</i><span>Video</span></button>
-    <button class="tab-btn" data-tab="bookmarks" type="button"><i>⭐</i><span>Saved <b id="bookmarkCount">0</b></span></button>
-    <button class="tab-btn" data-tab="offline" type="button"><i>💾</i><span>Offline <b id="offlineCount">0</b></span></button>
+    <button class="tab-btn more-tab" data-tab="bookmarks" style="display:none" type="button"><i>⭐</i><span>Saved <b id="bookmarkCount">0</b></span></button>
+    <button class="tab-btn more-tab" data-tab="offline" style="display:none" type="button"><i>💾</i><span>Offline <b id="offlineCount">0</b></span></button>
+    <button class="tab-btn" id="moreTabBtn" type="button"><i>✦</i><span>More</span></button>
   </nav>
+  <div id="moreSheet" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:120;padding:0 0.8rem calc(env(safe-area-inset-bottom) + 5.2rem);">
+    <div style="background:linear-gradient(180deg,rgba(40,60,110,0.92),rgba(8,12,28,0.96));border:1px solid rgba(160,200,255,0.45);border-radius:22px;padding:0.9rem;box-shadow:0 18px 50px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.35);backdrop-filter:blur(14px);">
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0.5rem;" id="moreGrid"></div>
+    </div>
+  </div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -794,7 +828,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v71</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v74</div>
   </aside>
 
   <!-- Player -->
@@ -2338,6 +2372,20 @@
       }
       if (e.target.id === "survivalClose") $("survivalKit").style.display = "none";
     });
+    // Spaceship HUD + warp on shuffle
+    (function(){
+      const hud=document.createElement("div"); hud.id="hudClock";
+      hud.style.cssText="position:fixed;top:calc(env(safe-area-inset-top) + 0.4rem);right:0.8rem;z-index:130;pointer-events:none;";
+      document.body.appendChild(hud);
+      const tick=()=>{ const d=new Date(); hud.textContent="◉ "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+"  SYS NOMINAL"; };
+      tick(); setInterval(tick,30000);
+      document.addEventListener("click",(e)=>{
+        if(e.target.closest("#shuffleBtn,#ytShuffleBtn")||/shuffle/i.test(e.target.textContent||"")){
+          document.body.classList.add("warp");
+          setTimeout(()=>document.body.classList.remove("warp"),2400);
+        }
+      });
+    })();
     let homeVideosLoaded = false;
     async function loadHomeVideos() {
       if (homeVideosLoaded) return; homeVideosLoaded = true;
@@ -3455,6 +3503,13 @@
 
     // ---------- Events ----------
     document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    // More sheet: move secondary tabs into PSP-style sheet
+    document.querySelectorAll("#bottomNav .more-tab").forEach(b => $("moreGrid").appendChild(b));
+    $("moreTabBtn").addEventListener("click", () => {
+      const sh = $("moreSheet");
+      sh.style.display = sh.style.display === "none" ? "block" : "none";
+    });
+    $("moreGrid").addEventListener("click", () => { $("moreSheet").style.display = "none"; });
     $("filtersBtn").addEventListener("click", () => $("filtersPanel").classList.toggle("open"));
     $("viewMode").addEventListener("change", (e) => { settings.view = e.target.value; saveSettings(); applyView(); if (currentTab === "live") renderCams(); });
     $("settingsBtn").addEventListener("click", openSettings);

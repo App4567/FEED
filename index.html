@@ -682,7 +682,7 @@ document.addEventListener('DOMContentLoaded',function(){
           <button id="sportsNextDay" class="secondary" type="button" aria-label="Next day">▶</button>
         </div>
         <div class="status-bar"><span id="sportsStatus"></span><button id="sportsRefresh" class="secondary small" type="button">↻ Refresh</button></div>
-        <div style="padding:0.55rem 0.8rem 0;"><button id="browseTeamsBtn" class="secondary" type="button" style="width:100%;min-height:52px;">👥 Browse all teams — tap ☆ Follow to add favorites</button></div>
+        <div style="padding:0.55rem 0.8rem 0;"><input id="teamSearch" type="search" placeholder="🔎 Search teams to add…" style="width:100%;margin-bottom:0.4rem" /><button id="browseTeamsBtn" class="secondary" type="button" style="width:100%;min-height:52px;">👥 Browse all teams — tap ☆ Follow to add favorites</button></div>
         <div id="teamsList" style="display:none;"></div>
         <div id="sportsGames"></div>
         <div class="section-title">🐴 Horse Racing</div>
@@ -945,7 +945,7 @@ document.addEventListener('DOMContentLoaded',function(){
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
     <div style="padding:0.4rem 0;"><button id="notifyBtn" class="secondary" type="button" style="width:100%;">🔔 Enable notifications</button></div>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v103</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v104</div>
   </aside>
 
   <!-- Player -->
@@ -2943,6 +2943,7 @@ document.addEventListener('DOMContentLoaded',function(){
             return `<div class="hint" style="padding:0.15rem 0;">${label}: ${me.homeAway === "home" ? "vs" : "@"} ${escapeHtml(opp.name || "?")}${score} • ${when}</div>`;
           };
           const rec = d.team?.recordSummary || "";
+          if (box.id === "homeTeams") { const soon = next && new Date(next.date) - now < 21*86400e3; const recent = last && now - new Date(last.date) < 21*86400e3; if (!soon && !recent) { card.style.display = "none"; return; } }
           card.innerHTML = `<div class="game-status">${escapeHtml(leagueOf(fav.league).label)}${rec ? " • " + escapeHtml(rec) : ""}</div>` +
             `<div class="team-line" style="cursor:pointer;">${fav.logo ? `<img src="${escapeHtml(fav.logo)}" alt="">` : ""}` +
             `<span class="t-name">${escapeHtml(fav.name)}</span></div>` +
@@ -4204,6 +4205,23 @@ frame++;if(frame>10){document.getElementById('bowlMsg').textContent='Game over! 
 setTimeout(function(){rolling=false;document.getElementById('bowlPins').innerHTML='🎳 🎳 🎳 🎳<br>🎳 🎳 🎳<br>🎳 🎳<br>🎳';},1400);});
 new MutationObserver(function(){var v=document.getElementById('sportsView');if(v&&v.style.display!=='none')start();else if(raf)cancelAnimationFrame(raf);}).observe(document.body,{attributes:true,subtree:true,attributeFilter:['style']});
 })();
+</script>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+ try{var k='ArchiveExplorerSportsV1';var d=JSON.parse(localStorage.getItem(k)||'{"favs":[]}');d.favs=d.favs||[];
+ var add=function(f){if(!d.favs.some(function(x){return x.league===f.league&&String(x.teamId)===String(f.teamId)}))d.favs.push(f);};
+ add({league:'nfl',teamId:'12',name:'Kansas City Chiefs',abbr:'KC',logo:'https://a.espncdn.com/i/teamlogos/nfl/500/kc.png'});
+ add({league:'mlb',teamId:'7',name:'Kansas City Royals',abbr:'KC',logo:'https://a.espncdn.com/i/teamlogos/mlb/500/kc.png'});
+ localStorage.setItem(k,JSON.stringify(d));}catch(e){}
+ var hero=document.getElementById('homeHero'),hv=document.getElementById('homeView');
+ if(hero&&hv){var titles=[].slice.call(hv.querySelectorAll('.section-title'));var mt=titles.find(function(e){return e.textContent.includes('My Teams')});
+  var box=document.getElementById('homeTeams'),acts=hero.querySelector('.home-actions');
+  if(mt&&box&&acts){hero.insertBefore(mt,acts);hero.insertBefore(box,acts);}}
+ var inp=document.getElementById('teamSearch');
+ if(inp)inp.addEventListener('input',function(){var q=inp.value.toLowerCase();var list=document.getElementById('teamsList');
+  if(q&&list.style.display==='none')document.getElementById('browseTeamsBtn').click();
+  setTimeout(function(){[].slice.call(list.children).forEach(function(c){c.style.display=c.textContent.toLowerCase().includes(q)?'':'none';});},600);});
+});
 </script>
 </body>
 </html>

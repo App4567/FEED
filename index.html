@@ -570,6 +570,21 @@ html[data-accent="night"] #bottomNav .tab-btn.active{background:#1a1a1a !importa
 html[data-accent="night"] #homeWeather{background:#111 !important;color:#aaa !important}
 html[data-accent="night"] img{filter:brightness(.75)}
 </style>
+<style id="home103">
+.home-actions{position:static !important;background:transparent !important}
+#homeHero{display:flex;flex-direction:column;min-height:calc(100dvh - 215px)}
+#homeHero .home-actions{margin-top:auto}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+ var hv=document.getElementById('homeView'); if(!hv||document.getElementById('homeHero'))return;
+ var hero=document.createElement('div'); hero.id='homeHero';
+ var wxTitle=[].slice.call(hv.querySelectorAll('.section-title')).find(function(e){return e.textContent.includes('Kansas City Weather')});
+ var wx=document.getElementById('homeWeather'), radar=document.getElementById('wxRadarWrap'), acts=hv.querySelector('.home-actions');
+ hv.insertBefore(hero,hv.firstChild);
+ [wxTitle,wx,radar,acts].forEach(function(el){if(el)hero.appendChild(el);});
+});
+</script>
 </head>
 <body>
   <header>
@@ -640,12 +655,12 @@ html[data-accent="night"] img{filter:brightness(.75)}
         <div class="section-title">📺 Live TV</div>
         <div class="tv-grid" data-tv-grid></div>
         <div class="home-actions">
-          <button class="home-action" id="homeShuffle" type="button"><span class="ha-icon">🎲</span><span class="ha-name">Shuffle radio</span><span class="ha-desc">Random music station, right now</span></button>
           <button class="home-action" id="homeRock" type="button"><span class="ha-icon">🎸</span><span class="ha-name">98.9 The Rock</span><span class="ha-desc">KQRC, Kansas City</span></button>
-          <button class="home-action" id="homeSports" type="button"><span class="ha-icon">🏟</span><span class="ha-name">Sports</span><span class="ha-desc">Scores, schedules, my teams</span></button>
           <button class="home-action" id="homeNfl" type="button"><span class="ha-icon">🏈</span><span class="ha-name">NFL news</span><span class="ha-desc">Headlines + scoreboard</span></button>
+          <button class="home-action" id="homeShuffle" type="button"><span class="ha-icon">🎲</span><span class="ha-name">Shuffle radio</span><span class="ha-desc">Random music station, right now</span></button>
           <button class="home-action" id="homeNews" type="button"><span class="ha-icon">📰</span><span class="ha-name">News</span><span class="ha-desc">Headlines, Reddit, X</span></button>
           <button class="home-action" id="homeArchive" type="button"><span class="ha-icon">📼</span><span class="ha-name">Archive</span><span class="ha-desc">Search Archive.org</span></button>
+          <button class="home-action" id="homeSports" type="button"><span class="ha-icon">🏟</span><span class="ha-name">Sports</span><span class="ha-desc">Scores, schedules, my teams</span></button>
         </div>
       </section>
 
@@ -930,7 +945,7 @@ html[data-accent="night"] img{filter:brightness(.75)}
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
     <div style="padding:0.4rem 0;"><button id="notifyBtn" class="secondary" type="button" style="width:100%;">🔔 Enable notifications</button></div>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v102</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v103</div>
   </aside>
 
   <!-- Player -->

@@ -777,12 +777,7 @@
     <button class="tab-btn" data-tab="video" type="button"><i>▶️</i><span>Video</span></button>
     <button class="tab-btn more-tab" data-tab="bookmarks" type="button"><i>⭐</i><span>Saved <b id="bookmarkCount">0</b></span></button>
     <button class="tab-btn more-tab" data-tab="offline" type="button"><i>💾</i><span>Offline <b id="offlineCount">0</b></span></button>
-    <button class="tab-btn" id="moreTabBtn" type="button"><i>✦</i><span>More</span></button>
   </nav>
-  <div id="moreSheet" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:120;padding:0 0.8rem calc(env(safe-area-inset-bottom) + 5.2rem);">
-    <div style="background:linear-gradient(180deg,rgba(40,60,110,0.92),rgba(8,12,28,0.96));border:1px solid rgba(160,200,255,0.45);border-radius:22px;padding:0.9rem;box-shadow:0 18px 50px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.35);backdrop-filter:blur(14px);">
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0.5rem;" id="moreGrid"></div>
-    </div>
   </div>
 
   <!-- Settings -->
@@ -829,7 +824,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v109</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v110</div>
   </aside>
 
   <!-- Player -->
@@ -3505,13 +3500,6 @@
 
     // ---------- Events ----------
     document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
-    // More sheet: move secondary tabs into PSP-style sheet
-    /* all tabs in bottom nav */
-    $("moreTabBtn").addEventListener("click", () => {
-      const sh = $("moreSheet");
-      sh.style.display = sh.style.display === "none" ? "block" : "none";
-    });
-    $("moreGrid").addEventListener("click", () => { $("moreSheet").style.display = "none"; });
     $("filtersBtn").addEventListener("click", () => $("filtersPanel").classList.toggle("open"));
     $("viewMode").addEventListener("change", (e) => { settings.view = e.target.value; saveSettings(); applyView(); if (currentTab === "live") renderCams(); });
     $("settingsBtn").addEventListener("click", openSettings);

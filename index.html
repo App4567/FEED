@@ -415,6 +415,17 @@
       display: flex; gap: 0.6rem; }
     #forceFsBar button { min-height: 52px; padding: 0 1.1rem; border-radius: 999px; font-size: 1rem;
       background: rgba(0,0,0,0.55); color: #fff; border: 1px solid rgba(255,255,255,0.5); }
+    #forceFsSeekFlash { position:absolute; top:50%; transform:translateY(-50%); z-index:3; padding:.7rem 1.1rem;
+      border-radius:999px; background:rgba(0,0,0,.6); color:#fff; font-size:1.3rem; font-weight:700;
+      opacity:0; pointer-events:none; transition:opacity .18s; }
+    #forceFsSeekFlash.show { opacity:1; }
+    #forceFsScrubRow { position:absolute; left:16px; right:16px; bottom:calc(env(safe-area-inset-bottom) + 84px);
+      display:flex; align-items:center; gap:.7rem; color:#2fd68a; font-variant-numeric:tabular-nums; font-weight:700; }
+    #forceFsScrub { flex:1; height:52px; margin:0; -webkit-appearance:none; appearance:none; background:transparent; touch-action:none; }
+    #forceFsScrub::-webkit-slider-runnable-track { height:5px; background:rgba(47,214,138,.4); border-radius:3px; }
+    #forceFsScrub::-webkit-slider-thumb { -webkit-appearance:none; width:24px; height:36px; margin-top:-15.5px;
+      border-radius:6px; background:#2fd68a; }
+    #forceFs.show-controls #forceFsScrub { pointer-events:auto; }
     #forceFsExit { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 14px; z-index: 2;
       width: 52px; height: 52px; border-radius: 50%; font-size: 1.3rem; background: rgba(0,0,0,0.55);
       color: #fff; border: 1px solid rgba(255,255,255,0.5); }
@@ -479,6 +490,8 @@
 #vidControls button{min-height:62px;border:0;border-radius:14px;background:#222;color:#fff;font:inherit;font-weight:700;font-size:1rem;padding:.7rem 1rem;box-shadow:none;cursor:pointer}
 #vidControls button:active{opacity:.75}
 #vidPlay{grid-column:1/-1;background:#ff3b30 !important;font-size:1.3rem;min-height:72px}
+#vidControls button:disabled{opacity:.4;cursor:default}
+#lcdScrub:disabled{opacity:.35}
 .modal.is-video .wm-buttons{display:none}
 .modal.is-video #speedBtn,
 .modal.is-video #aspectBtn,.modal.is-video #fullscreenBtn,.modal.is-video #ytModeBtn,
@@ -848,13 +861,15 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v115</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v116</div>
   </aside>
 
   <!-- Player -->
   <div id="forceFs"><div class="force-inner" id="forceFsInner"></div>
     <div id="forceFsControls">
       <button id="forceFsExit" type="button" aria-label="Exit fullscreen">✕</button>
+      <div id="forceFsSeekFlash"></div>
+      <div id="forceFsScrubRow"><span id="forceFsCur">0:00</span><input id="forceFsScrub" type="range" min="0" max="1000" value="0" aria-label="Seek" /><span id="forceFsDur">0:00</span></div>
       <div id="forceFsBar">
         <button id="forceFsPlay" type="button">⏯</button>
         <button id="forceFsSpeed" type="button">⏩ 1×</button>
@@ -962,6 +977,49 @@
     let activeItem = null, activeCollection = null;
     let colStack = [], histDepth = 0;
     let usingEmbed = false, activeFiles = [];
+    // DASH (789 port): dash.js merges split avc1 video + mp4a audio tracks
+    // for ad-free YouTube Watch with working Feed controls. Lazy-loaded on
+    // first Watch tap only; killed on close/mode switch. ytPlayToken is a
+    // generation counter so a late async load can't resurrect playback
+    // after the player was closed or switched.
+    let dashPlayer = null, dashLibPromise = null, ytPlayToken = 0;
+    // 789-style back-out: opening the player pushes a history state so the
+    // browser/iOS back gesture closes the player (video fully stops via
+    // closeModal->stopMedia; audio minimises as before) instead of leaving
+    // playback orphaned. Manual close consumes the state silently.
+    let playerHist = false, suppressPop = false;
+    function pushPlayerHist() {
+      if (playerHist) return;
+      try { history.pushState({ feedPlayer: 1 }, ""); playerHist = true; } catch {}
+    }
+    function consumePlayerHist() {
+      if (!playerHist) return;
+      playerHist = false; suppressPop = true;
+      try { history.back(); } catch { suppressPop = false; }
+    }
+    function loadDashLib() {
+      if (window.dashjs) return Promise.resolve();
+      if (dashLibPromise) return dashLibPromise;
+      dashLibPromise = new Promise((res, rej) => {
+        const sc = document.createElement("script");
+        sc.src = "https://cdn.dashjs.org/v4.7.4/dash.all.min.js";
+        sc.onload = res; sc.onerror = rej;
+        document.head.appendChild(sc);
+      });
+      return dashLibPromise;
+    }
+    function killDash() { if (dashPlayer) { try { dashPlayer.reset(); } catch {} dashPlayer = null; } }
+    // Honest controls: an embed iframe (nocookie / Archive embed) can't be
+    // driven by our buttons, so disable them and say to tap the video.
+    // Native element playback (DASH, Archive file, Live TV) re-enables all.
+    function syncEmbedControls() {
+      const dead = usingEmbed;
+      for (const id of ["vidPlay", "vidBack", "vidFwd", "vidSpeed", "lcdScrub"]) {
+        const el = $(id); if (el) el.disabled = dead;
+      }
+      if (dead) $("vidPlay").textContent = "▶ Tap video to play / pause";
+      else { const m = currentMedia(); $("vidPlay").textContent = m && !m.paused ? "⏸ Pause" : "▶ Play"; }
+    }
     let currentObjectUrl = null, activeOfflineKey = null, offlineQueue = [];
     let bmFilter = "all", offFilter = "all";
     let bulk = { running: false, cancel: false, ctrl: null };
@@ -1245,7 +1303,11 @@
       updateCollectionBanner(); runSearch(top.prev.page || 1);
     }
     function goBackCollection() { if (!colStack.length) return; if (histDepth > 0) history.back(); else exitCollectionNow(); }
-    window.addEventListener("popstate", () => { if (histDepth > 0) histDepth--; if (colStack.length) exitCollectionNow(); });
+    window.addEventListener("popstate", () => {
+      if (suppressPop) { suppressPop = false; return; }
+      if (playerHist) { playerHist = false; if ($("modalBackdrop").classList.contains("open")) closeModal(); return; }
+      if (histDepth > 0) histDepth--; if (colStack.length) exitCollectionNow();
+    });
     let tsX = 0, tsY = 0, tsT = 0;
     document.addEventListener("touchstart", (e) => { const t = e.touches[0]; tsX = t.clientX; tsY = t.clientY; tsT = Date.now(); }, { passive: true });
     document.addEventListener("touchend", (e) => {
@@ -1385,7 +1447,7 @@
     function setPlaying(on) {
       $("playerStage").classList.toggle("playing", on);
       $("wmPlay").textContent = on ? "⏸" : "▶";
-      $("vidPlay").textContent = on ? "⏸ Pause" : "▶ Play";
+      if (!usingEmbed) $("vidPlay").textContent = on ? "⏸ Pause" : "▶ Play";
       $("miniPlay").textContent = on ? "⏸" : "▶";
     }
     function revokeCurrentBlobUrl() { if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl = null; } }
@@ -1520,6 +1582,7 @@
       });
       m.addEventListener("error", () => {
         if (!m.getAttribute("src") || m._errorFor === m._srcKey) return;
+        if (String(m._srcKey || "").startsWith("dash:")) return; // dash.js ERROR handler owns fallback
         m._errorFor = m._srcKey;
         setPlaying(false); updateMediaSessionState();
         if (activeItem && activeItem._radio && !m._userPaused && (m._retryN || 0) < 3) { m._errorFor = null; m._reconnect(); return; }
@@ -1543,18 +1606,20 @@
       preparedNext = null;
     }
     function stopMedia() {
+      ytPlayToken++; killDash();
       if (typeof exitForceFs === "function") exitForceFs();
       discardPrepared();
       for (const kind of ["audio", "video"]) {
         const m = mediaEls[kind];
         if (m) { savePos(m); try { m.pause(); m.removeAttribute("src"); m.load(); } catch {} m._posKey = null; m._srcKey = null; }
       }
-      $("playerStage").innerHTML = ""; setPlaying(false);
+      $("playerStage").innerHTML = ""; usingEmbed = false; setPlaying(false); syncEmbedControls();
       currentKind = null; currentTrackTitle = ""; currentArtist = "";
       hideMini(); revokeCurrentBlobUrl(); updateMediaSessionState();
     }
 
     function mountMedia({ kind, src, label, poster, note, posKey, trackTitle, artist, artwork, auto }) {
+      ytPlayToken++; killDash(); usingEmbed = false; syncEmbedControls();
       const stage = $("playerStage");
       const other = mediaEls[kind === "audio" ? "video" : "audio"];
       if (other && !other.paused) other.pause();
@@ -1582,7 +1647,8 @@
       return m;
     }
     function renderEmbed() {
-      usingEmbed = true; $("toggleEmbedBtn").textContent = "Native Player";
+      ytPlayToken++; killDash();
+      usingEmbed = true; $("toggleEmbedBtn").textContent = "Native Player"; syncEmbedControls();
       discardPrepared();
       const m = currentMedia(); if (m) { savePos(m); m.pause(); }
       currentKind = null; hideMini(); setPlaying(false);
@@ -1667,7 +1733,9 @@
       const el = inner.firstElementChild;
       if (el && forceFsHome) forceFsHome.appendChild(el);
       forceFsHome = null;
-      box.classList.remove("open", "rotated");
+      box.classList.remove("open", "rotated", "show-controls");
+      clearTimeout(forceFsHideTimer); clearTimeout(forceFsTapTimer); clearTimeout(forceFsFlashTimer);
+      clearInterval(forceFsSyncTimer); forceFsSyncTimer = 0;
     }
     function goFullscreen() {
       // Force true full-screen landscape, regardless of orientation lock/tilt.
@@ -1679,7 +1747,8 @@
       inner.appendChild(el);
       box.classList.toggle("rotated", window.innerHeight > window.innerWidth);
       box.classList.add("open");
-      pokeForceFsControls();
+      pokeForceFsControls(); syncForceFsScrub();
+      clearInterval(forceFsSyncTimer); forceFsSyncTimer = setInterval(syncForceFsScrub, 500);
       if (el.tagName === "VIDEO" && el.paused) el.play().catch(() => {});
       try { screen.orientation?.lock?.("landscape").catch(() => {}); } catch {}
     }
@@ -1691,11 +1760,48 @@
       clearTimeout(forceFsHideTimer);
       forceFsHideTimer = setTimeout(() => box.classList.remove("show-controls"), 3000);
     }
+    let forceFsTapTimer = 0, forceFsFlashTimer = 0, forceFsSyncTimer = 0, forceFsScrubbing = false;
+    function forceFsVideo() { const el = $("forceFsInner").firstElementChild; return el && el.tagName === "VIDEO" ? el : null; }
+    function syncForceFsScrub() {
+      const m = forceFsVideo(); if (!m) return;
+      if (!forceFsScrubbing && isFinite(m.duration) && m.duration)
+        $("forceFsScrub").value = Math.round((m.currentTime / m.duration) * 1000);
+      $("forceFsCur").textContent = fmtClock(m.currentTime || 0);
+      $("forceFsDur").textContent = fmtClock(isFinite(m.duration) ? m.duration : 0);
+    }
+    function flashForceFsSeek(txt, fwd) {
+      const f = $("forceFsSeekFlash"); f.textContent = txt;
+      f.style.left = fwd ? "auto" : "12%"; f.style.right = fwd ? "12%" : "auto";
+      f.classList.add("show"); clearTimeout(forceFsFlashTimer);
+      forceFsFlashTimer = setTimeout(() => f.classList.remove("show"), 650);
+    }
+    $("forceFsScrub").addEventListener("input", (e) => {
+      forceFsScrubbing = true; const m = forceFsVideo();
+      if (m && isFinite(m.duration) && m.duration) $("forceFsCur").textContent = fmtClock(m.duration * e.target.value / 1000);
+      pokeForceFsControls();
+    });
+    $("forceFsScrub").addEventListener("change", (e) => {
+      const m = forceFsVideo();
+      if (m && isFinite(m.duration) && m.duration) m.currentTime = m.duration * e.target.value / 1000;
+      forceFsScrubbing = false; syncForceFsScrub(); pokeForceFsControls();
+    });
     $("forceFs").addEventListener("click", (e) => {
-      if (e.target.closest("button")) return;
+      if (e.target.closest("button") || e.target.closest("#forceFsScrubRow")) return;
       const box = $("forceFs");
-      if (box.classList.contains("show-controls")) { box.classList.remove("show-controls"); clearTimeout(forceFsHideTimer); }
-      else pokeForceFsControls();
+      if (forceFsTapTimer) { // second tap within 250ms = double-tap seek
+        clearTimeout(forceFsTapTimer); forceFsTapTimer = 0;
+        const m = forceFsVideo(); if (!m) return; // embed: inert
+        const fwd = box.classList.contains("rotated") ? e.clientY > innerHeight / 2 : e.clientX > innerWidth / 2;
+        m.currentTime = Math.max(0, Math.min(isFinite(m.duration) ? m.duration : 1e9, m.currentTime + (fwd ? 10 : -10)));
+        flashForceFsSeek(fwd ? "⏩ +10s" : "⏪ -10s", fwd);
+        syncForceFsScrub(); pokeForceFsControls();
+        return;
+      }
+      forceFsTapTimer = setTimeout(() => {
+        forceFsTapTimer = 0;
+        if (box.classList.contains("show-controls")) { box.classList.remove("show-controls"); clearTimeout(forceFsHideTimer); }
+        else pokeForceFsControls();
+      }, 250);
     });
     $("forceFsPlay").addEventListener("click", () => { const m = currentMedia(); if (m) m.paused ? m.play().catch(() => {}) : m.pause(); pokeForceFsControls(); });
     $("forceFsSpeed").addEventListener("click", () => { $("speedBtn").click(); $("forceFsSpeed").textContent = $("speedBtn").textContent; pokeForceFsControls(); });
@@ -1709,7 +1815,7 @@
       // Reopening the track that's already loaded (e.g. from the mini-player):
       // just show the sheet, never touch the element.
       if (!opts.prepared && key === activeOfflineKey && currentMedia() && currentMedia().getAttribute("src")) {
-        $("modalBackdrop").classList.add("open"); hideMini(); return;
+        $("modalBackdrop").classList.add("open"); pushPlayerHist(); hideMini(); return;
       }
       let record, src, isBlob = true;
       if (opts.prepared && opts.prepared.record && opts.prepared.key === key) {
@@ -1736,7 +1842,7 @@
       $("modalMeta").textContent = `Offline • ${offlineQueue.length} ${offlineQueue.length === 1 ? "file" : "files"} • ${formatBytes(record.size)}`;
       $("modalDesc").innerHTML = record.description || "Saved on this device for offline playback.";
       setLcd(`TRK ${qi + 1}/${offlineQueue.length} • ${record.fileName}`);
-      if (!$("modalBackdrop").classList.contains("open") && !opts.fromStep) $("modalBackdrop").classList.add("open");
+      if (!$("modalBackdrop").classList.contains("open") && !opts.fromStep) { $("modalBackdrop").classList.add("open"); pushPlayerHist(); }
       const oldUrl = currentObjectUrl; currentObjectUrl = isBlob ? src : null;
       mountMedia({
         kind: record.kind === "audio" ? "audio" : "video", src,
@@ -1749,6 +1855,7 @@
     }
 
     function prepOnlineModal(item, metaText) {
+      ytPlayToken++; killDash();
       setModalMode(false, !!item._pod, !!item._radio); syncActiveBookmarkButtons();
       // 🎲 Shuffle station is radio-only (YouTube/TV items also carry _radio).
       $("shuffleBtn").style.display = String(item.identifier || "").startsWith("radio:") ? "" : "none";
@@ -1765,7 +1872,7 @@
       else $("ytSaveBtn").style.display = "";
       $("saveOfflineBtn").textContent = "Save Offline"; $("saveOfflineBtn").disabled = false;
       $("saveAllBtn").style.display = "none"; $("zipLink").style.display = "none";
-      setLcd("LOADING…"); $("modalBackdrop").classList.add("open");
+      setLcd("LOADING…"); $("modalBackdrop").classList.add("open"); pushPlayerHist();
     }
 
     async function openOnlineItem(item) {
@@ -2060,6 +2167,7 @@
     }
 
     function closeModal(forceStop) {
+      consumePlayerHist();
       const modal = $("modal"); modal.classList.remove("dragging"); modal.style.transform = "";
       $("modalBackdrop").classList.remove("open");
       if (document.fullscreenElement && document.fullscreenElement === $("playerStage")) document.exitFullscreen().catch(() => {});
@@ -2069,7 +2177,7 @@
       if (!forceStop && (currentKind === "audio" || (activeItem && activeItem._tv)) && m && m.getAttribute("src")) { showMini(); updateMini(); return; }
       stopMedia();
     }
-    function stopPlayer() { $("modalBackdrop").classList.remove("open"); stopMedia(); }
+    function stopPlayer() { consumePlayerHist(); $("modalBackdrop").classList.remove("open"); stopMedia(); }
 
     // ---------- RSS / Atom helpers (podcasts + news) ----------
     // Most publishers block browsers from reading their feeds directly (CORS),
@@ -2438,8 +2546,9 @@
       if (!ytLoadedOnce) { ytLoadedOnce = true; ytSearch(""); }
     }
     function watchYt(v) {
-      // Always the youtube-nocookie embed.
-      const item = { identifier: "yt:" + v.id, title: v.title || "YouTube video", mediatype: "movies", _yt: true, _radio: true, _img: v.thumbnail || "" };
+      // youtube-nocookie embed — fallback when DASH can't play. Our buttons
+      // can't drive an iframe, so they disable and say to tap the video.
+      const item = { identifier: "yt:" + v.id, title: v.title || "YouTube video", mediatype: "movies", _yt: true, _img: v.thumbnail || "" };
       activeItem = item; activeOfflineKey = null; activeFiles = [];
       prepOnlineModal(item, `▶️ YouTube (nocookie) • ${v.uploaderName || ""}`);
       $("modalDesc").innerHTML = `<p>${escapeHtml(v.title || "")}</p><p class="hint">Playing via youtube-nocookie.com (YouTube may show ads here). For ad-free lock-screen listening, use 🎧 Listen.</p>`;
@@ -2449,7 +2558,7 @@
       stage.classList.remove("audio");
       $("modal").classList.add("is-video");
       stage.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&playsinline=1&rel=0&controls=0&disablekb=1&fs=0&modestbranding=1" title="${escapeHtml(v.title || "YouTube video")}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen webkitallowfullscreen="true" style="width:100%;height:100%;border:0;"></iframe>`;
-      setLcd("▶️ YOUTUBE • NOCOOKIE");
+      setLcd("▶️ YOUTUBE • NOCOOKIE — TAP VIDEO FOR CONTROLS"); syncEmbedControls();
       const mb = $("ytModeBtn"); mb.style.display = ""; mb.textContent = "🎧 Listen (lock-screen)";
       mb.onclick = () => listenYt(v);
       currentTrackTitle = v.title || ""; currentArtist = v.uploaderName || "YouTube";
@@ -2464,7 +2573,7 @@
       if (!name.trim()) return 2;
       return 3; // dubbed / other languages last
     };
-    const sortAudio = (a, b) => audioRank(a) - audioRank(b) || (b.bitrate || 0) - (a.bitrate || 0);
+    const sortAudio = (a, b) => audioRank(a) - audioRank(b) || ((/mp4/.test(b.type || "") ? 1 : 0) - (/mp4/.test(a.type || "") ? 1 : 0)) || (b.bitrate || 0) - (a.bitrate || 0);
     async function ytStreamData(id) {
       // Try every route; return {audio:[urls], hls, thumb}
       const out = { audio: [], hls: "", thumb: "", muxed: [] };
@@ -2482,6 +2591,7 @@
             .forEach(f => { if (!out.muxed.includes(f.url)) out.muxed.push(f.url); });
         }
       } catch {}
+      if (out.audio.length) return out;
       for (const base of PIPED_APIS) {
         try {
           const r = await fetch(`${base}/streams/${encodeURIComponent(id)}`, { signal: feedTimeout(20000) });
@@ -2512,11 +2622,19 @@
     }
     async function listenYt(v) {
       const item = { identifier: "yt:" + v.id, title: v.title || "YouTube video", mediatype: "audio", _yt: true, _radio: true, _img: v.thumbnail || "" };
+      // Prime the persistent audio element inside the tap gesture so iOS
+      // allows the later async play() (lock-screen Listen), and save the
+      // Watch position so audio resumes where video left off.
+      try { const cm = currentMedia(); if (cm) savePos(cm); } catch {}
+      try { const ae = getMediaEl("audio"); if (!ae.isConnected) document.body.appendChild(ae); if (!ae.getAttribute("src")) ae.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="; const pp = ae.play(); if (pp && pp.catch) pp.catch(() => {}); } catch {}
+      killDash();
       activeItem = item; activeOfflineKey = null; activeFiles = [];
       prepOnlineModal(item, `🎧 YouTube audio • ${v.uploaderName || ""}`);
       $("modalDesc").innerHTML = `<p>${escapeHtml(v.title || "")}</p><p class="hint">Audio mode: keeps playing with your phone locked, with lock-screen controls. No ads.</p>`;
       setLcd("🎧 LOADING AUDIO…");
+      const token = ytPlayToken;
       const data = await ytStreamData(v.id);
+      if (token !== ytPlayToken || activeItem !== item) return;
       const candidates = [...data.audio];
       if (data.hls) candidates.push(data.hls);
       if (!candidates.length) {
@@ -2547,20 +2665,69 @@
         };
         el.addEventListener("error", onErr);
         const stall = setTimeout(() => {
-          if (activeItem === item && el.paused === false && el.readyState < 3 && el.currentTime === 0) onErr();
-        }, 14000);
+          if (activeItem === item && el.readyState < 3 && el.currentTime < 1) onErr();
+        }, 8000);
         el.addEventListener("playing", () => clearTimeout(stall), { once: true });
       };
       tryNext();
-      const mb = $("ytModeBtn"); mb.style.display = ""; mb.textContent = "▶ Watch (nocookie)";
-      mb.onclick = () => watchYt(v);
+      const mb = $("ytModeBtn"); mb.style.display = ""; mb.textContent = "▶ Watch";
+      mb.onclick = () => streamYt(v);
     }
-    function streamYt(v) {
-      // Watch = youtube-nocookie embed, instantly. The ad-free stream route
-      // only returns a VP9-only HLS manifest now, which iPhone Safari plays
-      // as a black screen, so no HLS attempt first. 🎧 Listen stays the
-      // ad-free audio stream. (Nocookie may still show YouTube ads.)
-      watchYt(v);
+    async function streamYt(v) {
+      // Watch = DASH merged tracks first (789 port): the manifest carries
+      // avc1 H.264 video + mp4a audio as split tracks; dash.js merges them
+      // live via Managed Media Source, so Feed's own play/pause/scrub/speed
+      // controls drive the real <video> element and there are no ads.
+      // ?local=true proxies segments through the companion host with CORS *
+      // (direct googlevideo segment URLs have no CORS header, MSE would be
+      // blocked). Any failure/black screen falls back to nocookie embed.
+      const item = { identifier: "yt:" + v.id, title: v.title || "YouTube video", mediatype: "movies", _yt: true, _img: v.thumbnail || "" };
+      activeItem = item; activeOfflineKey = null; activeFiles = [];
+      prepOnlineModal(item, `▶ Watch • ${v.uploaderName || ""}`);
+      const token = ytPlayToken;
+      $("modalDesc").innerHTML = `<p>${escapeHtml(v.title || "")}</p><p class="hint">Ad-free merged stream in Feed's player — play/pause, scrub, speed and aspect all work. 🎧 Listen for lock-screen audio.</p>`;
+      const other = mediaEls.audio; if (other && !other.paused) other.pause();
+      const el = getMediaEl("video");
+      currentKind = "video"; usingEmbed = false; syncEmbedControls();
+      currentTrackTitle = v.title || "YouTube video";
+      currentArtist = v.uploaderName || "YouTube";
+      currentArtwork = normalizeArtwork(v.thumbnail || "");
+      const stage = $("playerStage");
+      stage.classList.remove("audio"); $("modal").classList.add("is-video");
+      stage.innerHTML = ""; stage.appendChild(el);
+      el._posKey = "yt:" + v.id; el._autoAdvance = false; el._userPaused = false; el._retryN = 0;
+      el._srcKey = "dash:" + v.id; el._errorFor = null; el.preload = "auto";
+      if (v.thumbnail) el.poster = v.thumbnail;
+      try { el.removeAttribute("src"); el.load(); } catch {}
+      el.playbackRate = settings.speed || 1;
+      updateMediaSessionMetadata(); updateMediaSessionState(); hideMini();
+      setLcd("▶ LOADING…"); setPlaying(false);
+      const mb = $("ytModeBtn"); mb.style.display = ""; mb.textContent = "🎧 Listen (lock-screen)";
+      mb.onclick = () => listenYt(v);
+      let fell = false;
+      const fallback = () => {
+        if (fell || token !== ytPlayToken || activeItem !== item) return;
+        fell = true; killDash(); watchYt(v);
+      };
+      const watchdog = setTimeout(() => {
+        if (token === ytPlayToken && activeItem === item && (el.readyState < 3 || el.videoWidth === 0)) fallback();
+      }, 8000);
+      el.addEventListener("playing", () => {
+        setTimeout(() => {
+          if (token !== ytPlayToken || activeItem !== item) return;
+          if (el.videoWidth > 0) { clearTimeout(watchdog); setLcd("▶ WATCH • NO ADS"); }
+          else fallback();
+        }, 600);
+      }, { once: true });
+      try {
+        await loadDashLib();
+        if (token !== ytPlayToken || activeItem !== item) { clearTimeout(watchdog); return; }
+        dashPlayer = dashjs.MediaPlayer().create();
+        dashPlayer.updateSettings({ streaming: { abr: { maxBitrate: { video: 2500000 }, initialBitrate: { video: 800 } }, buffer: { bufferTimeAtTopQuality: 12, bufferTimeAtTopQualityLongForm: 20, initialBufferLevel: 4 }, retryAttempts: { MPD: 1, MediaSegment: 2 } }, debug: { logLevel: dashjs.Debug.LOG_LEVEL_NONE } });
+        dashPlayer.on(dashjs.MediaPlayer.events.ERROR, fallback);
+        dashPlayer.initialize(el, `https://yt.chocolatemoo53.com/api/manifest/dash/id/${encodeURIComponent(v.id)}?local=true`, true);
+        el.playbackRate = settings.speed || 1;
+      } catch { clearTimeout(watchdog); fallback(); }
     }
     $("ytSearchForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -3688,7 +3855,7 @@
     $("fileSelect").addEventListener("change", (e) => {
       const i = Number(e.target.value);
       if (activeOfflineKey) { const q = offlineQueue[i]; if (q) openOfflineItem(q.key); return; }
-      usingEmbed = false; $("toggleEmbedBtn").textContent = "IA Embed"; loadSelectedFile(i);
+      usingEmbed = false; syncEmbedControls(); $("toggleEmbedBtn").textContent = "IA Embed"; loadSelectedFile(i);
     });
     $("saveOfflineBtn").addEventListener("click", saveCurrentFileOffline);
     $("saveAllBtn").addEventListener("click", saveAllOffline);
@@ -3712,7 +3879,7 @@
     $("miniPlay").addEventListener("click", togglePlay);
     $("miniNext").addEventListener("click", () => stepTrack(1));
     $("miniStop").addEventListener("click", stopPlayer);
-    $("miniMain").addEventListener("click", () => { $("modalBackdrop").classList.add("open"); hideMini(); });
+    $("miniMain").addEventListener("click", () => { $("modalBackdrop").classList.add("open"); pushPlayerHist(); hideMini(); });
     $("wmRew").addEventListener("click", () => { if (activeItem && activeItem._radio) { stepTrack(-1); return; } const m = currentMedia(); if (m) m.currentTime = Math.max(0, m.currentTime - 15); });
     $("wmFf").addEventListener("click", () => { if (activeItem && activeItem._radio) { stepTrack(1); return; } const m = currentMedia(); if (m) m.currentTime = Math.min(m.duration || Infinity, m.currentTime + 15); });
     $("wmPrev").addEventListener("click", () => stepTrack(-1));

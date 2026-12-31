@@ -437,10 +437,11 @@
     .modal.is-video .player-extras { display: flex; flex-wrap: wrap; justify-content: flex-end; }
     /* Scrub notch inside the LCD/BUFFERING box */
     #lcdScrubWrap { position: relative; }
-    #lcdScrub { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; margin: 0;
-      -webkit-appearance: none; appearance: none; background: transparent; accent-color: #2fd68a; }
+    #lcdScrub { position: absolute; left: 0; right: 0; bottom: -6px; height: 52px; margin: 0; padding: 0;
+      -webkit-appearance: none; appearance: none; background: transparent; accent-color: #2fd68a;
+      touch-action: none; cursor: pointer; }
     #lcdScrub::-webkit-slider-runnable-track { height: 3px; background: rgba(47,214,138,0.35); }
-    #lcdScrub::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5.5px;
+    #lcdScrub::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 34px; margin-top: -15.5px;
       border-radius: 3px; background: #2fd68a; box-shadow: 0 0 10px #2fd68a; animation: lcdBlink 1.2s steps(2) infinite; }
     @keyframes lcdBlink { 50% { opacity: 0.35; } }
     .modal.is-video #ytModeBtn { order: 1; }
@@ -825,7 +826,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v113</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v114</div>
   </aside>
 
   <!-- Player -->

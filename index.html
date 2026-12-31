@@ -779,7 +779,6 @@
           <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
             <select id="bookmarkSort" aria-label="Sort bookmarks"><option value="new">Newest</option><option value="title">A → Z</option></select>
             <button id="exportBtn" class="secondary small" type="button">Export</button>
-            <button id="shareBackupBtn" class="primary small" type="button">📤 Send backup to Ember</button>
             <button id="importBtn" class="secondary small" type="button">Import</button>
             <input id="importFile" type="file" accept="application/json" />
             <button id="clearBookmarksBtn" class="danger small" type="button">Clear</button>
@@ -869,7 +868,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v117</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v118</div>
   </aside>
 
   <!-- Player -->
@@ -1551,9 +1550,9 @@
       if (kind === "video") m.playsInline = true;
       let lastSave = 0;
       m.addEventListener("play", () => { setPlaying(true); updateMediaSessionState(); updateMini(); });
-      m.addEventListener("playing", () => { if (typeof syncViz === "function") syncViz(); autoSkipCount = 0; m._autoAdvance = false; setPlaying(true); updateMediaSessionState(); updateMini(); });
+      m.addEventListener("playing", () => { if (typeof syncViz === "function") syncViz(); autoSkipCount = 0; m._autoAdvance = false; if (!m._priming) { m._hasPlayed = true; m._tapToPlay = false; } setPlaying(true); updateMediaSessionState(); updateMini(); });
       m.addEventListener("pause", () => { setPlaying(false); savePos(m); updateMediaSessionState(); updateMini(); });
-      m.addEventListener("timeupdate", () => { if (m.playbackRate !== (settings.speed || 1)) m.playbackRate = settings.speed || 1; if (m.loop !== !!settings.loop) m.loop = !!settings.loop;
+      m.addEventListener("timeupdate", () => { if (m.playbackRate !== (settings.speed || 1)) m.playbackRate = settings.speed || 1; if (!m._priming && m.loop !== !!settings.loop) m.loop = !!settings.loop;
         const n = Date.now();
         if (n - (m._infoAt || 0) > 1000) { m._infoAt = n; updatePlayerInfo(); }
         if (n - lastSave > 5000) { lastSave = n; savePos(m); updateMediaSessionState(); }
@@ -1568,7 +1567,7 @@
       });
       m.addEventListener("seeked", () => { savePos(m); updateMediaSessionState(); });
       m.addEventListener("ratechange", updateMediaSessionState);
-      m.addEventListener("waiting", () => { if (!m.paused) setLcd("BUFFERING…"); });
+      m.addEventListener("waiting", () => { if (!m.paused && !m._priming) setLcd(m._hasPlayed ? "BUFFERING…" : (activeItem && activeItem._yt && currentKind === "audio" ? "🎧 LOADING AUDIO…" : "BUFFERING…")); });
       // Radio reconnect (lean): no timers while playing. Only if the stream
       // actually ends/errors locked do we reload it, max 3 tries.
       m._reconnect = () => {
@@ -1623,7 +1622,7 @@
       discardPrepared();
       for (const kind of ["audio", "video"]) {
         const m = mediaEls[kind];
-        if (m) { savePos(m); try { m.pause(); m.srcObject = null; m.removeAttribute("src"); m.load(); } catch {} m._posKey = null; m._srcKey = null; m._errorFor = null; }
+        if (m) { savePos(m); try { m.pause(); m.srcObject = null; m.removeAttribute("src"); m.load(); } catch {} m._posKey = null; m._srcKey = null; m._errorFor = null; m._priming = false; m._tapToPlay = false; m._hasPlayed = false; }
       }
       $("playerStage").innerHTML = ""; usingEmbed = false; setPlaying(false); syncEmbedControls();
       currentKind = null; currentTrackTitle = ""; currentArtist = "";
@@ -1650,14 +1649,14 @@
       if (m.srcObject) { try { m.srcObject = null; } catch {} }
       m._errorFor = null;
       m._posKey = posKey || null;
-      m._autoAdvance = !!auto; m._userPaused = false; m._retryN = 0; m.preload = (kind === "video" || (activeItem && activeItem._radio)) ? "auto" : "metadata";
+      m._autoAdvance = !!auto; m._userPaused = false; m._retryN = 0; m._hasPlayed = false; m._tapToPlay = false; m._priming = false; m.loop = !!settings.loop; m.preload = "auto";
       if (kind !== "audio") m.poster = poster || "";
       if (m._srcKey !== src) { m._srcKey = src; m.src = src; }
       else if (m.ended) { try { m.currentTime = 0; } catch {} }
       updateMediaSessionMetadata(); updateMediaSessionState();
       if ($("modalBackdrop").classList.contains("open")) hideMini(); else showMini();
       const pr = m.play();
-      if (pr && pr.catch) pr.catch(() => { setPlaying(false); setLcd("TAP ▶ TO PLAY"); updateMediaSessionState(); updateMini(); });
+      if (pr && pr.catch) pr.catch((e) => { setPlaying(false); if (e && e.name === "NotAllowedError") { m._tapToPlay = true; setLcd(kind === "audio" && activeItem && activeItem._yt ? "🎧 TAP ▶ TO PLAY AUDIO" : "TAP ▶ TO PLAY"); } else setLcd("TAP ▶ TO PLAY"); updateMediaSessionState(); updateMini(); });
       return m;
     }
     function renderEmbed() {
@@ -2208,7 +2207,7 @@
     }
     function applyPlayerPrefs() {
       const m = currentMedia();
-      if (m) { m.playbackRate = settings.speed || 1; m.loop = !!settings.loop; }
+      if (m) { m.playbackRate = settings.speed || 1; if (!m._priming) m.loop = !!settings.loop; }
       $("speedBtn").style.display = currentKind === "video" ? "" : "none";
       $("speedBtn").textContent = `⏩ ${settings.speed || 1}×`;
       $("speedBtn").classList.toggle("on", (settings.speed || 1) !== 1);
@@ -2661,9 +2660,13 @@
         if (r.ok) {
           const d = await r.json();
           out.thumb = (d.videoThumbnails || []).find(t => t.quality === "medium")?.url || "";
-          (d.adaptiveFormats || []).filter(f => f.url && /^audio\//.test(f.type || ""))
-            .sort(sortAudio)
-            .forEach(f => { if (!out.audio.includes(f.url)) out.audio.push(f.url); });
+          const af = (d.adaptiveFormats || []).filter(f => f.url && /^audio\//.test(f.type || "")).sort(sortAudio);
+          const mp4a = af.filter(f => /mp4/.test(f.type || ""));
+          const picks = [];
+          if (mp4a[0]) picks.push(mp4a[0].url); else if (af[0]) picks.push(af[0].url);
+          picks.push(`https://yt.chocolatemoo53.com/latest_version?id=${encodeURIComponent(id)}&itag=140&local=true`);
+          const low = mp4a[mp4a.length - 1]; if (low) picks.push(low.url);
+          picks.forEach(u => { if (!out.audio.includes(u)) out.audio.push(u); });
           out.hls = d.hlsUrl || "";
           (d.formatStreams || []).filter(f => f.url)
             .sort((a, b) => (parseInt(b.resolution) || 0) - (parseInt(a.resolution) || 0))
@@ -2680,7 +2683,7 @@
           out.hls = out.hls || d.hls || "";
           (d.audioStreams || []).filter(a => a.url)
             .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))
-            .forEach(a => { if (!out.audio.includes(a.url)) out.audio.push(a.url); });
+            .forEach((a, i, arr) => { if ((i === 0 || i === arr.length - 1) && !out.audio.includes(a.url)) out.audio.push(a.url); });
           if (out.audio.length && out.hls) break;
         } catch {}
       }
@@ -2690,9 +2693,13 @@
           if (r.ok) {
             const d = await r.json();
             out.thumb = out.thumb || (d.videoThumbnails || []).find(t => t.quality === "medium")?.url || "";
-            (d.adaptiveFormats || []).filter(f => f.url && /^audio\//.test(f.type || ""))
-              .sort(sortAudio)
-              .forEach(f => { if (!out.audio.includes(f.url)) out.audio.push(f.url); });
+            const af = (d.adaptiveFormats || []).filter(f => f.url && /^audio\//.test(f.type || "")).sort(sortAudio);
+            const mp4a = af.filter(f => /mp4/.test(f.type || ""));
+            const picks = [];
+            if (mp4a[0]) picks.push(mp4a[0].url); else if (af[0]) picks.push(af[0].url);
+            picks.push(`https://yt.chocolatemoo53.com/latest_version?id=${encodeURIComponent(id)}&itag=140&local=true`);
+            const low = mp4a[mp4a.length - 1]; if (low) picks.push(low.url);
+            picks.forEach(u => { if (!out.audio.includes(u)) out.audio.push(u); });
             out.hls = out.hls || d.hlsUrl || "";
           }
         } catch {}
@@ -2705,7 +2712,15 @@
       // allows the later async play() (lock-screen Listen), and save the
       // Watch position so audio resumes where video left off.
       try { const cm = currentMedia(); if (cm) savePos(cm); } catch {}
-      try { const ae = getMediaEl("audio"); if (!ae.isConnected) document.body.appendChild(ae); if (!ae.getAttribute("src")) ae.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="; const pp = ae.play(); if (pp && pp.catch) pp.catch(() => {}); } catch {}
+      try { const ae = getMediaEl("audio"); if (!ae.isConnected) document.body.appendChild(ae);
+        if (!window._feedPrimeUrl) { const sr = 8000, n = sr, buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
+          const ws = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
+          ws(0, "RIFF"); dv.setUint32(4, 36 + n * 2, true); ws(8, "WAVEfmt "); dv.setUint32(16, 16, true);
+          dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true);
+          dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); ws(36, "data"); dv.setUint32(40, n * 2, true);
+          window._feedPrimeUrl = URL.createObjectURL(new Blob([buf], { type: "audio/wav" })); }
+        ae.loop = true; ae._priming = true; ae._srcKey = null; ae.src = window._feedPrimeUrl;
+        const pp = ae.play(); if (pp && pp.catch) pp.catch(() => {}); } catch {}
       killDash();
       activeItem = item; activeOfflineKey = null; activeFiles = [];
       prepOnlineModal(item, `🎧 YouTube audio • ${v.uploaderName || ""}`);
@@ -2717,6 +2732,7 @@
       const candidates = [...data.audio];
       if (data.hls) candidates.push(data.hls);
       if (!candidates.length) {
+        try { const ae = mediaEls.audio; if (ae && ae._priming) { ae.pause(); ae._priming = false; ae.loop = !!settings.loop; ae.removeAttribute("src"); ae.load(); } } catch {}
         setLcd("⚠ AUDIO UNAVAILABLE — TRY ▶ WATCH");
         $("formatWarning").style.display = "";
         $("formatWarning").textContent = "Couldn't get an audio stream for this video from any route. ▶ Watch (nocookie) should still work.";
@@ -2732,8 +2748,10 @@
           posKey: "yt:" + v.id, trackTitle: v.title || "", artist: v.uploaderName || "YouTube",
           artwork: data.thumb || v.thumbnail || ""
         });
-        setLcd("🎧 YOUTUBE AUDIO");
+        setLcd("🎧 LOADING AUDIO…");
+        let errDone = false;
         const onErr = () => {
+          if (errDone) return; errDone = true;
           el.removeEventListener("error", onErr);
           if (attempt < candidates.length && activeItem === item) { setLcd("🎧 TRYING ANOTHER STREAM…"); tryNext(); }
           else if (activeItem === item) {
@@ -2744,9 +2762,12 @@
         };
         el.addEventListener("error", onErr);
         const stall = setTimeout(() => {
-          if (activeItem === item && el.readyState < 3 && el.currentTime < 1) onErr();
-        }, 8000);
-        el.addEventListener("playing", () => clearTimeout(stall), { once: true });
+          if (activeItem !== item || el._tapToPlay || el._userPaused) return;
+          if (el.paused) { onErr(); return; }
+          const t1 = el.currentTime || 0;
+          setTimeout(() => { if (activeItem === item && !el._tapToPlay && !el._userPaused && (el.paused || (el.currentTime || 0) <= t1 + 0.1)) onErr(); }, 1000);
+        }, 7000);
+        el.addEventListener("playing", () => { clearTimeout(stall); if (activeItem === item) setLcd("🎧 YOUTUBE AUDIO"); }, { once: true });
       };
       tryNext();
       const mb = $("ytModeBtn"); mb.style.display = ""; mb.textContent = "▶ Watch";
@@ -3732,12 +3753,6 @@
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
       a.download = "archive-explorer-backup.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
-    async function shareBackup() {
-      const data = { app: "ArchiveExplorer", v: 2, exportedAt: new Date().toISOString(), bookmarks: getBookmarks(), settings, cams: getCustomCams(), podcasts: getPods(), news: loadJSON(NEWS_KEY, []), radio: getRadioStore() };
-      const file = new File([JSON.stringify(data, null, 2)], "feed-backup.json", { type: "application/json" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "Feed backup" }); return; } catch {} }
-      exportBackup(); alert("Backup downloaded — send that file to Ember in chat.");
-    }
     async function importBackup(file) {
       try {
         const d = JSON.parse(await file.text());
@@ -3773,7 +3788,6 @@
     $("fullscreenBtn").addEventListener("click", goFullscreen);
     $("clearBookmarksBtn").addEventListener("click", () => { if (confirm("Remove all bookmarks?")) { setBookmarks([]); renderBookmarks(); syncActiveBookmarkButtons(); } });
     $("exportBtn").addEventListener("click", exportBackup);
-    $("shareBackupBtn").addEventListener("click", shareBackup);
     $("importBtn").addEventListener("click", () => $("importFile").click());
     $("importFile").addEventListener("change", (e) => { if (e.target.files[0]) importBackup(e.target.files[0]); e.target.value = ""; });
 

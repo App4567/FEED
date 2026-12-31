@@ -899,7 +899,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v125</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v126</div>
   </aside>
 
   <!-- Player -->
@@ -989,6 +989,22 @@
     </div>
   </div>
 
+      <!-- Audiobook detail: description + facts first, GO opens the player -->
+      <div id="audiobookDetail" role="dialog" aria-modal="true" aria-label="Audiobook details">
+        <div class="abd-wrap">
+          <button id="abdBack" class="secondary abd-back" type="button">← Back to results</button>
+          <div class="abd-hero">
+            <img id="abdCover" class="abd-cover" alt="" referrerpolicy="no-referrer" />
+            <div>
+              <div id="abdTitle" class="abd-title"></div>
+              <div id="abdAuthor" class="abd-author"></div>
+            </div>
+          </div>
+          <button id="abdGo" class="abd-go" type="button">🎧 Listen</button>
+          <div id="abdFacts" class="abd-facts"></div>
+          <div id="abdDesc" class="abd-desc">Loading description…</div>
+        </div>
+      </div>
   <script>
     const ROWS = 24;
     const HTML5_VIDEO_EXTS = [".mp4", ".webm", ".ogv", ".m4v", ".mov"];
@@ -4347,21 +4363,5 @@
     <h3>📍 Kansas City specifics</h3><p>NOAA KC 162.550 MHz. Tornado sirens tested Wed 11am (Mar–Oct). Jackson County Emergency Mgmt; Evergy outage line 1-888-544-4852; Spire gas emergency 1-800-582-1234; KC Water emergency 816-513-1313. Flood-prone: Brush Creek, Blue River, Missouri River bottoms. Cooling/warming centers via 211. Hospitals: Truman Medical, KU Med, Saint Luke's, Research. Union Station &amp; libraries = public shelter/info points in major events. Dial 211 for local assistance, 988 crisis line.</p>
     <h3>☀️ Heat / ❄️ Cold</h3><p>Heat: shade, sip water, electrolytes, wet cloth neck/wrists. Frostbite: warm (not hot) water, don't rub. Never run generator indoors — CO kills silently.</p>
   </div>
-      <!-- Audiobook detail: description + facts first, GO opens the player -->
-      <div id="audiobookDetail" role="dialog" aria-modal="true" aria-label="Audiobook details">
-        <div class="abd-wrap">
-          <button id="abdBack" class="secondary abd-back" type="button">← Back to results</button>
-          <div class="abd-hero">
-            <img id="abdCover" class="abd-cover" alt="" referrerpolicy="no-referrer" />
-            <div>
-              <div id="abdTitle" class="abd-title"></div>
-              <div id="abdAuthor" class="abd-author"></div>
-            </div>
-          </div>
-          <button id="abdGo" class="abd-go" type="button">🎧 Listen</button>
-          <div id="abdFacts" class="abd-facts"></div>
-          <div id="abdDesc" class="abd-desc">Loading description…</div>
-        </div>
-      </div>
 </body>
 </html>

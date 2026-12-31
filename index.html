@@ -365,7 +365,7 @@
     .radio-actions button { min-width: 48px; min-height: 52px; padding: 0.4rem 0.55rem; }
     .live-dot { color: var(--success); font-weight: 800; }
     .modal.is-radio #saveOfflineBtn, .modal.is-radio #saveAllBtn, .modal.is-radio #downloadLink,
-    .modal.is-radio #bookmarkItemBtn, .modal.is-radio #toggleEmbedBtn, .modal.is-radio #iaPageLink,
+    .modal.is-radio #bookmarkItemBtn, .modal.is-radio #toggleEmbedBtn,
     .modal.is-radio #zipLink { display: none !important; }
 
     /* Home hub */
@@ -872,7 +872,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v120</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v121</div>
   </aside>
 
   <!-- Player -->
@@ -950,7 +950,6 @@
           <a id="zipLink" class="btn secondary online-only no-pod" href="#" target="_blank" rel="noopener" style="display:none;">ZIP (all)</a>
           <button id="toggleEmbedBtn" class="secondary online-only no-pod" type="button">IA Embed</button>
           <a id="downloadLink" class="btn secondary online-only" href="#" target="_blank" rel="noopener">Download</a>
-          <a id="iaPageLink" class="btn secondary online-only no-pod" href="#" target="_blank" rel="noopener">Archive.org</a>
         </div>
         <div id="saveProgressWrap" class="progress-wrap">
           <div class="hint" id="saveProgressText">Downloading...</div>
@@ -993,7 +992,7 @@
     // first Watch tap only; killed on close/mode switch. ytPlayToken is a
     // generation counter so a late async load can't resurrect playback
     // after the player was closed or switched.
-    let dashPlayer = null, dashLibPromise = null, ytPlayToken = 0;
+    let dashPlayer = null, dashLibPromise = null, ytPlayToken = 0, dashStallTimer = null;
     // 789-style back-out: opening the player pushes a history state so the
     // browser/iOS back gesture closes the player (video fully stops via
     // closeModal->stopMedia; audio minimises as before) instead of leaving
@@ -1019,7 +1018,7 @@
       });
       return dashLibPromise;
     }
-    function killDash() { if (dashPlayer) { try { dashPlayer.reset(); } catch {} dashPlayer = null; }
+    function killDash() { if (dashStallTimer) { clearInterval(dashStallTimer); dashStallTimer = null; } if (dashPlayer) { try { dashPlayer.reset(); } catch {} dashPlayer = null; }
       // dash.js/Managed Media Source may leave el.srcObject set; srcObject
       // takes precedence over the src attribute, so a later Archive/native
       // mount would silently keep the dead MSE source and never play.
@@ -1930,7 +1929,6 @@
 
     async function openOnlineItem(item) {
       activeItem = item; activeOfflineKey = null; usingEmbed = false; activeFiles = [];
-      $("iaPageLink").href = `https://archive.org/details/${encodeURIComponent(item.identifier)}`;
       prepOnlineModal(item, `${item.identifier} • ${item.year || "Unknown year"}`);
       $("modalDesc").textContent = "Loading item metadata...";
       try {
@@ -2822,10 +2820,31 @@
       const watchdog = setTimeout(() => {
         if (token === ytPlayToken && activeItem === item && (el.readyState < 3 || el.videoWidth === 0)) fallback();
       }, 8000);
+      // Freeze recovery: picture can stall in the first seconds while
+      // audio continues (video segment/ABR stall). If currentTime stops
+      // advancing for ~3s while supposedly playing, downgrade quality
+      // and nudge; a second freeze falls back to the nocookie embed.
+      const startDashStallMonitor = () => {
+        if (dashStallTimer) clearInterval(dashStallTimer);
+        let lastT = el.currentTime || 0, frozen = 0, recoveries = 0;
+        dashStallTimer = setInterval(() => {
+          if (token !== ytPlayToken || activeItem !== item || usingEmbed) { clearInterval(dashStallTimer); dashStallTimer = null; return; }
+          if (el.paused || el.ended || el._userPaused) { frozen = 0; lastT = el.currentTime || 0; return; }
+          const t = el.currentTime || 0;
+          if (t > lastT + 0.25 && el.readyState >= 2) frozen = 0; else frozen++;
+          lastT = t;
+          if (frozen < 3) return;
+          frozen = 0; recoveries++;
+          if (recoveries >= 2) { fallback(); return; }
+          try { if (dashPlayer) { dashPlayer.updateSettings({ streaming: { abr: { maxBitrate: { video: 800000 } } } }); if (dashPlayer.setQualityFor) dashPlayer.setQualityFor("video", 0, true); } } catch {}
+          try { if (isFinite(el.duration) && el.duration > 0) el.currentTime = Math.min(el.duration - 0.1, t + 0.1); } catch {}
+          try { const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); } catch {}
+        }, 1000);
+      };
       el.addEventListener("playing", () => {
         setTimeout(() => {
           if (token !== ytPlayToken || activeItem !== item) return;
-          if (el.videoWidth > 0) { clearTimeout(watchdog); setLcd("▶ WATCH • NO ADS"); }
+          if (el.videoWidth > 0) { clearTimeout(watchdog); setLcd("▶ WATCH • NO ADS"); startDashStallMonitor(); }
           else fallback();
         }, 600);
       }, { once: true });
@@ -2833,7 +2852,11 @@
         await loadDashLib();
         if (token !== ytPlayToken || activeItem !== item) { clearTimeout(watchdog); return; }
         dashPlayer = dashjs.MediaPlayer().create();
-        dashPlayer.updateSettings({ streaming: { abr: { maxBitrate: { video: 2500000 }, initialBitrate: { video: 800 } }, buffer: { bufferTimeAtTopQuality: 12, bufferTimeAtTopQualityLongForm: 20, initialBufferLevel: 4 }, retryAttempts: { MPD: 1, MediaSegment: 2 } }, debug: { logLevel: dashjs.Debug.LOG_LEVEL_NONE } });
+        // Conservative ABR for iOS Managed Media Source + companion-proxy
+        // segments: start low, cap ~720p, no fast-switch. Aggressive
+        // upswitching in the first seconds could stall the video track
+        // (frozen picture) while audio kept playing.
+        dashPlayer.updateSettings({ streaming: { abr: { maxBitrate: { video: 1500000 }, initialBitrate: { video: 500 }, limitBitrateByPortal: true }, buffer: { bufferTimeAtTopQuality: 20, bufferTimeAtTopQualityLongForm: 30, initialBufferLevel: 6, stableBufferTime: 12, bufferToKeep: 20, fastSwitchEnabled: false }, gaps: { jumpGaps: true, jumpLargeGaps: true, smallGapLimit: 1.5 }, retryAttempts: { MPD: 2, MediaSegment: 3, InitializationSegment: 2 } }, debug: { logLevel: dashjs.Debug.LOG_LEVEL_NONE } });
         dashPlayer.on(dashjs.MediaPlayer.events.ERROR, fallback);
         dashPlayer.initialize(el, `https://yt.chocolatemoo53.com/api/manifest/dash/id/${encodeURIComponent(v.id)}?local=true`, true);
         el.playbackRate = settings.speed || 1;

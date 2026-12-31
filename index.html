@@ -914,7 +914,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v128</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v129</div>
   </aside>
 
   <!-- Player -->
@@ -1655,6 +1655,7 @@
     }
     function updateMediaSessionMetadata() {
       if (!("mediaSession" in navigator)) return;
+      setupMediaSessionHandlers(); // iOS can drop handlers registered before playback/metadata; re-register every track
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: currentTrackTitle || (activeItem ? titleOf(activeItem) : "Feed"),
@@ -1692,11 +1693,11 @@
       on("stop", () => { const m = currentMedia(); if (m) { savePos(m); m.pause(); } }); // pause, don't destroy: resume stays possible
       on("nexttrack", () => stepTrack(1));
       on("previoustrack", () => stepTrack(-1));
-      on("seekbackward", (d) => { if (activeItem && activeItem._radio) { stepTrack(-1); return; } const m = currentMedia(); if (m) m.currentTime = Math.max(0, m.currentTime - ((d && d.seekOffset) || 15)); });
-      on("seekforward", (d) => { if (activeItem && activeItem._radio) { stepTrack(1); return; } const m = currentMedia(); if (m) m.currentTime = Math.min(m.duration || Infinity, m.currentTime + ((d && d.seekOffset) || 15)); });
+      on("seekbackward", (d) => { if (activeItem && activeItem._radio) { stepTrack(-1); return; } const m = currentMedia(); if (m) m.currentTime = Math.max(0, m.currentTime - ((d && d.seekOffset) || 15)); updateMediaSessionState(); });
+      on("seekforward", (d) => { if (activeItem && activeItem._radio) { stepTrack(1); return; } const m = currentMedia(); if (m) m.currentTime = Math.min(m.duration || Infinity, m.currentTime + ((d && d.seekOffset) || 15)); updateMediaSessionState(); });
       on("seekto", (d) => {
         const m = currentMedia(); if (!m || !d || d.seekTime == null) return;
-        if (d.fastSeek && m.fastSeek) m.fastSeek(d.seekTime); else m.currentTime = d.seekTime;
+        if (d.fastSeek && m.fastSeek) m.fastSeek(d.seekTime); else m.currentTime = d.seekTime; updateMediaSessionState();
       });
     }
 
@@ -1705,11 +1706,12 @@
       if (mediaEls[kind]) return mediaEls[kind];
       const m = document.createElement(kind);
       m.controls = false; // Feed's own transport only; no on-screen native controls
+      if (kind === "audio") m.style.cssText = "position:fixed;width:0;height:0;opacity:0;pointer-events:none;";
       m.preload = "metadata";
       m.setAttribute("playsinline", "");
       if (kind === "video") m.playsInline = true;
       let lastSave = 0;
-      m.addEventListener("play", () => { setPlaying(true); updateMediaSessionState(); updateMini(); });
+      m.addEventListener("play", () => { setPlaying(true); setupMediaSessionHandlers(); updateMediaSessionMetadata(); updateMediaSessionState(); updateMini(); });
       m.addEventListener("playing", () => { if (typeof syncViz === "function") syncViz(); autoSkipCount = 0; m._autoAdvance = false; if (!m._priming) { m._hasPlayed = true; m._tapToPlay = false; } setPlaying(true); updateMediaSessionState(); updateMini(); });
       m.addEventListener("pause", () => { setPlaying(false); savePos(m); updateMediaSessionState(); updateMini(); });
       m.addEventListener("timeupdate", () => { const wantRate = kind === "video" ? (settings.speed || 1) : 1; if (m.playbackRate !== wantRate) m.playbackRate = wantRate; const wantLoop = kind === "video" && !!settings.loop; if (!m._priming && m.loop !== wantLoop) m.loop = wantLoop;
@@ -1801,11 +1803,27 @@
       currentArtwork = normalizeArtwork(artwork || poster || "");
       stage.classList.toggle("audio", kind === "audio");
       $("modal").classList.toggle("is-video", kind === "video");
-      stage.innerHTML = kind === "audio"
-        ? `<div class="artwork-box">${currentArtwork ? `<img class="artwork-img" alt="" src="${escapeHtml(currentArtwork)}" onerror="this.remove()">` : ""}</div><div class="cassette"><div class="c-label"></div><div class="c-window"><div class="reel"></div><div class="tape"></div><div class="reel"></div></div></div><div class="c-note"></div>`
-        : "";
+      // Keep the persistent audio element CONNECTED across chapter changes:
+      // detaching/re-appending it (stage.innerHTML="") drops iOS lock-screen
+      // media controls. Update artwork/label in place when already mounted.
+      const alreadyMounted = kind === "audio" && m.parentNode === stage && stage.querySelector(".artwork-box");
+      if (alreadyMounted) {
+        const box = stage.querySelector(".artwork-box");
+        box.innerHTML = currentArtwork ? `<img class="artwork-img" alt="" src="${escapeHtml(currentArtwork)}" onerror="this.remove()">` : "";
+      } else if (kind === "audio") {
+        // Never move/detach a connected audio element: the Listen prime
+        // plays from <body>, and moving a playing element into the stage
+        // pauses it on iOS and drops the autoplay privilege the prime
+        // earned (stream loaded but sat paused until manual ▶). Build the
+        // visuals around it and leave it exactly where it is.
+        [...stage.childNodes].forEach(n => { if (n !== m) n.remove(); });
+        stage.insertAdjacentHTML("afterbegin", `<div class="artwork-box">${currentArtwork ? `<img class="artwork-img" alt="" src="${escapeHtml(currentArtwork)}" onerror="this.remove()">` : ""}</div><div class="cassette"><div class="c-label"></div><div class="c-window"><div class="reel"></div><div class="tape"></div><div class="reel"></div></div></div><div class="c-note"></div>`);
+        if (!m.isConnected) stage.appendChild(m);
+      } else {
+        stage.innerHTML = "";
+        stage.appendChild(m);
+      }
       if (kind === "audio") { stage.querySelector(".c-label").textContent = label || ""; stage.querySelector(".c-note").textContent = note || ""; }
-      stage.appendChild(m);
       if (m.srcObject) { try { m.srcObject = null; } catch {} }
       m._errorFor = null;
       m._posKey = posKey || null;
@@ -1815,8 +1833,19 @@
       else if (m.ended) { try { m.currentTime = 0; } catch {} }
       updateMediaSessionMetadata(); updateMediaSessionState();
       if ($("modalBackdrop").classList.contains("open")) hideMini(); else showMini();
-      const pr = m.play();
-      if (pr && pr.catch) pr.catch((e) => { setPlaying(false); if (e && e.name === "NotAllowedError") { m._tapToPlay = true; setLcd(kind === "audio" && activeItem && activeItem._yt ? "🎧 TAP ▶ TO PLAY AUDIO" : "TAP ▶ TO PLAY"); } else setLcd("TAP ▶ TO PLAY"); updateMediaSessionState(); updateMini(); });
+      const tryPlay = (retried) => {
+        const pr = m.play();
+        if (pr && pr.catch) pr.catch((e) => {
+          // AbortError = play() interrupted (src swap / element move), not a
+          // policy block: retry once on the settled element before giving up.
+          if (e && e.name === "AbortError" && !retried && m._srcKey === src && !m._userPaused && currentKind === kind) { setTimeout(() => tryPlay(true), 60); return; }
+          setPlaying(false);
+          if (e && e.name === "NotAllowedError") m._tapToPlay = true;
+          setLcd(kind === "audio" && activeItem && activeItem._yt ? "🎧 TAP ▶ TO PLAY AUDIO" : "TAP ▶ TO PLAY");
+          updateMediaSessionState(); updateMini();
+        });
+      };
+      tryPlay(false);
       return m;
     }
     function renderEmbed() {
@@ -2942,7 +2971,7 @@
           dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true);
           dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); ws(36, "data"); dv.setUint32(40, n * 2, true);
           window._feedPrimeUrl = URL.createObjectURL(new Blob([buf], { type: "audio/wav" })); }
-        ae.loop = true; ae._priming = true; ae._srcKey = null; ae.src = window._feedPrimeUrl;
+        ae.loop = true; ae._priming = true; ae._userPaused = false; ae.muted = false; ae._srcKey = null; ae.src = window._feedPrimeUrl;
         const pp = ae.play(); if (pp && pp.catch) pp.catch(() => {}); } catch {}
       killDash();
       activeItem = item; activeOfflineKey = null; activeFiles = [];
@@ -2984,11 +3013,25 @@
           }
         };
         el.addEventListener("error", onErr);
+        // Autoplay recovery: if the stream loads but sits paused (iOS
+        // blocked the async play()), retry play() when data arrives; if
+        // still blocked, honest TAP prompt — do NOT cycle candidates,
+        // the stream itself is fine (manual ▶ works).
+        const tapPrompt = () => { el._tapToPlay = true; setPlaying(false); setLcd("🎧 TAP ▶ TO PLAY AUDIO"); updateMediaSessionState(); updateMini(); };
+        el.addEventListener("canplay", () => {
+          if (activeItem !== item || el._userPaused || el._tapToPlay || !el.paused) return;
+          const pr = el.play();
+          if (pr && pr.catch) pr.catch((e) => { if (activeItem === item && e && e.name === "NotAllowedError") tapPrompt(); });
+        }, { once: true });
         const stall = setTimeout(() => {
           if (activeItem !== item || el._tapToPlay || el._userPaused) return;
-          if (el.paused) { onErr(); return; }
+          if (el.paused) { if (el.readyState >= 2) tapPrompt(); else onErr(); return; }
           const t1 = el.currentTime || 0;
-          setTimeout(() => { if (activeItem === item && !el._tapToPlay && !el._userPaused && (el.paused || (el.currentTime || 0) <= t1 + 0.1)) onErr(); }, 1000);
+          setTimeout(() => {
+            if (activeItem !== item || el._tapToPlay || el._userPaused) return;
+            if (el.paused && el.readyState >= 2) tapPrompt();
+            else if (el.paused || (el.currentTime || 0) <= t1 + 0.1) onErr();
+          }, 1000);
         }, 7000);
         el.addEventListener("playing", () => { clearTimeout(stall); if (activeItem === item) setLcd("🎧 YOUTUBE AUDIO"); }, { once: true });
       };

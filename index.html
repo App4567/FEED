@@ -390,7 +390,7 @@
     .date-nav .d-label { flex: 1; text-align: center; font-weight: 800; }
     .date-nav button { min-height: 48px; min-width: 52px; }
     .date-nav input[type="date"] { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 0.45rem; font-size: 16px; min-height: 48px; }
-    /* Player sticky thumb bar: shuffle + fullscreen always visible */
+    /* Player sticky thumb bar: fullscreen always visible */
     .player-stickybar { position: sticky; bottom: 0; z-index: 6; display: flex; gap: 0.5rem; padding: 0.6rem 0.8rem calc(env(safe-area-inset-bottom) + 0.6rem); background: var(--chrome); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--border); }
     .player-stickybar button { flex: 1; min-height: 56px; font-size: 1rem; }
     /* Edge-to-edge video: no walkman frame/bars, UI wraps around it */
@@ -430,10 +430,7 @@
     .modal.is-video.aspect-43 .stage video { object-fit: cover; }
     .modal.is-video.aspect-square .stage { aspect-ratio: 1 / 1; }
     .modal.is-video.aspect-square .stage video { object-fit: cover; }
-    /* 🎲 Shuffle mode (Stretch/Square aspect): video locked on screen, swipe to shuffle */
-    .modal.shuffle-mode { overflow: hidden !important; overscroll-behavior: none; height: 100dvh; max-height: 100dvh; touch-action: none; }
-    .modal.shuffle-mode .modal-content { overflow: hidden; }
-    /* Video action row: Listen left, Speed middle, Shuffle right */
+    /* Video action row */
     .modal.is-video .player-extras { display: flex; flex-wrap: wrap; justify-content: flex-end; }
     /* Scrub notch inside the LCD/BUFFERING box */
     #lcdScrubWrap { position: relative; }
@@ -446,28 +443,10 @@
     @keyframes lcdBlink { 50% { opacity: 0.35; } }
     .modal.is-video #ytModeBtn { order: 1; }
     .modal.is-video #speedBtn { order: 2; }
-    .modal.is-video #shuffleBtn { order: 3; }
     .modal.is-video #fullscreenBtn { order: 4; }
     .modal.is-video #aspectBtn { order: 5; }
     .modal.is-video #loopBtn { order: 6; }
     .modal.is-video #infoBtn { order: 7; }
-    .modal.shuffle-mode .stage { touch-action: none; will-change: transform; }
-    .modal.shuffle-mode .stage.snap { transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.15); }
-    /* Standalone Shuffle Mode window */
-    #shuffleWin { position: fixed; inset: 0; z-index: 998; background: #000; display: none; flex-direction: column; }
-    #shuffleWin.open { display: flex; }
-    #shuffleStage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; position: relative; }
-    #shuffleSwipeLayer { position: absolute; inset: 0; z-index: 3; touch-action: none; }
-    #shuffleStage video, #shuffleStage iframe { width: 100%; height: 100%; object-fit: fill; background: #000; border: 0; }
-    #shuffleStage.snap { transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.15); }
-    #shuffleBar { display: flex; gap: 0.6rem; padding: 0.7rem 0.8rem calc(env(safe-area-inset-bottom) + 0.7rem); background: #000; }
-    #shuffleBar button { flex: 1; min-height: 48px; border-radius: 999px; font-size: 0.9rem;
-      background: #000; color: #ff7a1a; border: 1.5px solid #ff7a1a; box-shadow: none; opacity: 1; }
-    #shuffleExit { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 14px; z-index: 2;
-      width: 52px; height: 52px; border-radius: 50%; font-size: 1.3rem; background: rgba(0,0,0,0.55);
-      color: #fff; border: 1px solid rgba(255,255,255,0.5); }
-    #shuffleTitle { color: #fff; padding: calc(env(safe-area-inset-top) + 14px) 1rem 0.4rem 84px; font-weight: 700;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* Video: hide 5-button transport, extras row is the controls */
     .modal.is-video .wm-buttons { display: none; }
     .modal.is-video .wm-lcd { border-radius: 0; margin: 0; }
@@ -477,7 +456,50 @@
     .live-card .thumb-wrap { aspect-ratio: 16 / 7; }
     .live-card .thumb-fallback { font-size: 2.6rem; opacity: 1; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.5)); }
   </style>
-<style>#bottomNav{display:flex !important}#bottomNav .tab-btn{flex:1 1 0;min-width:0;padding:4px 0}#bottomNav .tab-btn span{font-size:10px}#bottomNav .tab-btn i{font-size:18px}</style></head>
+<style>#bottomNav{display:flex !important}#bottomNav .tab-btn{flex:1 1 0;min-width:0;padding:4px 0}#bottomNav .tab-btn span{font-size:10px}#bottomNav .tab-btn i{font-size:18px}</style><style>
+/* ===== v115: 789-style video player (video mode only; audio/radio untouched) ===== */
+.modal.is-video{background:#000}
+.modal.is-video .modal-header{background:#000;color:#fff}
+.modal.is-video .modal-title{color:#fff;font-size:1.1rem}
+.modal.is-video .walkman{margin:0;padding:12px;border:none;border-radius:0;background:#000;box-shadow:none}
+.modal.is-video .wm-window{border:1px solid #222;border-radius:14px;box-shadow:none;background:#111}
+.modal.is-video #playerStage{border:none;border-radius:14px;box-shadow:none;animation:none}
+.modal.is-video .stage{background:#111}
+.modal.is-video.aspect-fill .stage{aspect-ratio:16/9}
+.modal.is-video.aspect-fill .stage video{object-fit:cover}
+.modal.is-video .wm-lcd{font-family:ui-monospace,monospace;color:#2fd68a;background:#06130c;border:none;border-radius:10px;padding:12px;margin:12px 0 0;font-size:.95rem;text-shadow:none;white-space:normal;word-break:break-word}
+.modal.is-video #lcdScrubWrap{position:relative;padding-bottom:52px;margin-top:2px}
+.modal.is-video #lcdScrub{bottom:0;height:52px}
+.modal.is-video #lcdScrub::-webkit-slider-runnable-track{height:4px;background:rgba(47,214,138,.4);border-radius:2px}
+.modal.is-video #lcdScrub::-webkit-slider-thumb{width:24px;height:36px;margin-top:-16px;border-radius:6px;background:#2fd68a;box-shadow:none;animation:none}
+#vidTimeRow{display:none}
+.modal.is-video #vidTimeRow{display:flex;justify-content:space-between;color:#aaa;font-family:ui-monospace,monospace;padding:0 2px}
+#vidControls{display:none}
+.modal.is-video #vidControls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+#vidControls button{min-height:62px;border:0;border-radius:14px;background:#222;color:#fff;font:inherit;font-weight:700;font-size:1rem;padding:.7rem 1rem;box-shadow:none;cursor:pointer}
+#vidControls button:active{opacity:.75}
+#vidPlay{grid-column:1/-1;background:#ff3b30 !important;font-size:1.3rem;min-height:72px}
+.modal.is-video .wm-buttons{display:none}
+.modal.is-video #speedBtn,
+.modal.is-video #aspectBtn,.modal.is-video #fullscreenBtn,.modal.is-video #ytModeBtn,
+.modal.is-video #radioFavBtn{display:none !important}
+.modal.is-video .player-extras{justify-content:flex-start}
+.modal.is-video .player-extras button{background:#222 !important;color:#fff !important;border:0 !important;box-shadow:none;border-radius:14px;min-height:52px}
+.modal.is-video .modal-content{background:#000}
+/* Modern clean video cards: tap thumbnail to watch, small 🎧 only */
+#ytResults .card,#homeVideos .card{background:#111;border:1px solid #222;border-radius:18px;overflow:hidden;box-shadow:none;cursor:pointer}
+#ytResults .card img,#homeVideos .card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#222}
+#ytResults .card-body,#homeVideos .card-body{padding:12px 14px 14px}
+#ytResults .card-title,#homeVideos .card-title{color:#fff;font-size:1rem;line-height:1.35}
+#ytResults .card-meta,#homeVideos .card-meta{color:#aaa;font-size:.88rem;margin-top:4px}
+.vid-thumb{position:relative}
+.vid-dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);color:#fff;font-size:.78rem;font-weight:700;padding:2px 7px;border-radius:6px}
+.vid-meta-row{display:flex;align-items:center;gap:10px}
+.vid-meta-row .card-meta{flex:1;min-width:0}
+.yt-listen{flex:none;width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:#222;color:#fff;font-size:1.15rem;box-shadow:none}
+#homeVideos .card-actions{justify-content:flex-end}
+#homeVideos .card-actions button{flex:none;width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:#222 !important;color:#fff !important;font-size:1.15rem;box-shadow:none}
+</style></head>
 <body>
   <header>
     <div class="container">
@@ -586,7 +608,7 @@
         <div class="banner always">
           <div>
             <strong>▶️ Video</strong>
-            <div class="hint">YouTube search. ▶ Watch plays ad-free in Feed's player (nocookie embed only as fallback). 🎧 Listen keeps audio going with your phone locked.</div>
+            <div class="hint">Tap a thumbnail to watch. 🎧 Listen is ad-free audio that keeps going with your phone locked.</div>
           </div>
         </div>
         <div class="chip-row" style="padding:0.7rem 0.8rem 0;">
@@ -826,34 +848,16 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v114</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v115</div>
   </aside>
 
   <!-- Player -->
-  <div id="shuffleWin">
-    <button id="shuffleExit" type="button" aria-label="Exit shuffle mode">✕</button>
-    <div id="shuffleTitle">🎲 Shuffle mode</div>
-    <div id="shuffleStage"><div id="shuffleSwipeLayer"></div></div>
-    <div id="shuffleScrubRow" style="display:flex;align-items:center;gap:0.6rem;padding:0.4rem 0.9rem 0;background:#000;color:#ff7a1a;font-size:0.85rem;">
-      <span id="shuffleTime">0:00</span>
-      <input id="shuffleScrub" type="range" min="0" max="1000" value="0" style="flex:1;accent-color:#ff7a1a;" />
-      <span id="shuffleDur">0:00</span>
-    </div>
-    <div id="shuffleBar">
-      <button id="shufflePlay" type="button">⏯ Play/Pause</button>
-      <button id="shuffleSpeed" type="button">⏩ 1×</button>
-      <button id="shuffleListen" type="button">🎧 Listen</button>
-      <button id="shuffleAspect" type="button">📐 Square stretch</button>
-      <button id="shuffleType" type="button">🎲 Mixed</button>
-    </div>
-  </div>
   <div id="forceFs"><div class="force-inner" id="forceFsInner"></div>
     <div id="forceFsControls">
       <button id="forceFsExit" type="button" aria-label="Exit fullscreen">✕</button>
       <div id="forceFsBar">
         <button id="forceFsPlay" type="button">⏯</button>
         <button id="forceFsSpeed" type="button">⏩ 1×</button>
-        <button id="forceFsShuffle" type="button">🎲 Shuffle</button>
       </div>
     </div>
   </div>
@@ -874,6 +878,16 @@
         <canvas id="vizCanvas" aria-hidden="true"></canvas>
         <div id="lcdScrubWrap"><div id="wmLcd" class="wm-lcd">— — —</div>
         <input id="lcdScrub" type="range" min="0" max="1000" value="0" aria-label="Scrub" /></div>
+        <div id="vidTimeRow"><span id="vidCur">0:00</span><span id="vidDur">0:00</span></div>
+        <div id="vidControls">
+          <button id="vidPlay" type="button">▶ Play</button>
+          <button id="vidMode" type="button" style="display:none;">🎧 Listen</button>
+          <button id="vidFs" type="button">⛶ Fullscreen</button>
+          <button id="vidAspect" type="button">📐 Original</button>
+          <button id="vidSpeed" type="button">⏩ 1×</button>
+          <button id="vidBack" type="button">⏪ 15s</button>
+          <button id="vidFwd" type="button">15s ⏩</button>
+        </div>
         <div class="wm-buttons">
           <button class="wm-btn" id="wmPrev" type="button" aria-label="Previous track">⏮</button>
           <button class="wm-btn" id="wmRew" type="button" aria-label="Back 15 seconds">⏪</button>
@@ -885,7 +899,7 @@
 
       <div class="modal-content">
         <div class="player-extras" aria-label="Player options">
-          <button id="shuffleBtn" class="secondary small" type="button">🎲 Shuffle station</button>
+          <button id="shuffleBtn" class="secondary small" type="button" style="display:none;">🎲 Shuffle station</button>
           <button id="radioFavBtn" class="small secondary" type="button" style="display:none;">☆ Favorite</button>
           <button id="speedBtn" style="display:none;" class="secondary small" type="button">⏩ 1×</button>
           <button id="sleepBtn" style="display:none;" class="secondary small" type="button">🌙 Sleep</button>
@@ -894,9 +908,7 @@
           <button id="fullscreenBtn" class="small" type="button" style="min-height:52px;font-size:1rem;">⛶ Fullscreen</button>
           <button id="infoBtn" class="secondary small" type="button">ℹ️ Details</button>
           <button id="ytModeBtn" class="small" type="button" style="display:none;">🎧 Listen (lock-screen)</button>
-          <button id="ytStreamBtn" class="small secondary" type="button" style="display:none;">📺 Ad-free stream</button>
           <button id="aspectBtn" class="secondary small" type="button">📐 Aspect: Original</button>
-          <button id="shuffleTypeBtn" class="secondary small" type="button">🎲 Mixed</button>
           <button id="ytSaveBtn" class="secondary small" type="button" style="display:none;">⬇ Save audio offline</button>
           <button id="vizBtn" style="display:none;" class="secondary small" type="button">📊 Visualizer</button>
         </div>
@@ -1257,7 +1269,7 @@
       if (showCollections) clauses.push("mediatype:(collection)"); else if (mediatype !== "all") clauses.push(`mediatype:(${mediatype})`);
       if (yearFrom || yearTo) clauses.push(`year:[${yearFrom || "1800"} TO ${yearTo || "2030"}]`);
       const params = new URLSearchParams({ q: clauses.join(" AND "), output: "json", rows: ROWS, page: currentPage });
-      ["identifier", "title", "year", "creator", "mediatype", "downloads"].forEach(f => params.append("fl[]", f));
+      ["identifier", "title", "year", "creator", "mediatype", "downloads", "publicdate"].forEach(f => params.append("fl[]", f));
       if (sort !== "relevance") params.append("sort[]", sort); else if (!escQ) params.append("sort[]", "downloads desc");
       $("statusText").textContent = showCollections ? "Loading collections..." : activeCollection ? `Browsing ${activeCollection.title}...` : "Searching Archive.org...";
       $("results").innerHTML = ""; $("pagination").style.display = "none";
@@ -1267,7 +1279,7 @@
         if (rawQuery && !showCollections && mediatype === "all" && !activeCollection && page === 1) {
           try {
             const cp = new URLSearchParams({ q: `(title:(${escQ}) OR subject:(${escQ})) AND mediatype:(collection)`, output: "json", rows: 12, page: 1 });
-            ["identifier","title","year","creator","mediatype","downloads"].forEach(f => cp.append("fl[]", f));
+            ["identifier","title","year","creator","mediatype","downloads","publicdate"].forEach(f => cp.append("fl[]", f));
             cp.append("sort[]", "downloads desc");
             const cd = await (await fetch(`https://archive.org/advancedsearch.php?${cp.toString()}`)).json();
             const cols = (cd.response?.docs || []).filter(c => !docs.some(d => d.identifier === c.identifier));
@@ -1299,7 +1311,7 @@
         const isCol = item.mediatype === "collection", title = titleOf(item);
         const creator = Array.isArray(item.creator) ? item.creator[0] : (item.creator || "");
         const views = item.downloads ? `${Number(item.downloads).toLocaleString()} views` : "";
-        frag.appendChild(cardEl({ thumb: thumbFor(item.identifier), isCol, badges: [...(isCol ? [{ text: "📁 Folder", cls: "folder" }] : []), { text: isCol ? "collection" : (item.mediatype || "item") }], title, metas: [[item.year, views].filter(Boolean).join(" • ") || item.identifier, isCol ? "Tap to browse folder →" : creator], onClick: () => isCol ? enterCollection(item.identifier, title) : openOnlineItem(item) }));
+        frag.appendChild(cardEl({ thumb: thumbFor(item.identifier), isCol, badges: [...(isCol ? [{ text: "📁 Folder", cls: "folder" }] : []), { text: isCol ? "collection" : (item.mediatype || "item") }], title, metas: [[item.year, item.publicdate ? "Uploaded " + String(item.publicdate).slice(0, 10) : "", views].filter(Boolean).join(" • ") || item.identifier, isCol ? "Tap to browse folder →" : creator], onClick: () => isCol ? enterCollection(item.identifier, title) : openOnlineItem(item) }));
       }
       $("results").appendChild(frag);
     }
@@ -1373,6 +1385,7 @@
     function setPlaying(on) {
       $("playerStage").classList.toggle("playing", on);
       $("wmPlay").textContent = on ? "⏸" : "▶";
+      $("vidPlay").textContent = on ? "⏸ Pause" : "▶ Play";
       $("miniPlay").textContent = on ? "⏸" : "▶";
     }
     function revokeCurrentBlobUrl() { if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl = null; } }
@@ -1531,7 +1544,6 @@
     }
     function stopMedia() {
       if (typeof exitForceFs === "function") exitForceFs();
-      if (typeof closeShuffleWin === "function") closeShuffleWin();
       discardPrepared();
       for (const kind of ["audio", "video"]) {
         const m = mediaEls[kind];
@@ -1574,7 +1586,7 @@
       discardPrepared();
       const m = currentMedia(); if (m) { savePos(m); m.pause(); }
       currentKind = null; hideMini(); setPlaying(false);
-      const stage = $("playerStage"); stage.classList.remove("audio");
+      const stage = $("playerStage"); stage.classList.remove("audio"); $("modal").classList.add("is-video");
       stage.innerHTML = `<iframe src="https://archive.org/embed/${encodeURIComponent(activeItem.identifier)}" allowfullscreen webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>`;
       setLcd("ARCHIVE EMBED"); updateMediaSessionState();
     }
@@ -1687,7 +1699,6 @@
     });
     $("forceFsPlay").addEventListener("click", () => { const m = currentMedia(); if (m) m.paused ? m.play().catch(() => {}) : m.pause(); pokeForceFsControls(); });
     $("forceFsSpeed").addEventListener("click", () => { $("speedBtn").click(); $("forceFsSpeed").textContent = $("speedBtn").textContent; pokeForceFsControls(); });
-    $("forceFsShuffle").addEventListener("click", () => { exitForceFs(); shuffleCurrent(); });
     window.addEventListener("resize", () => {
       const box = $("forceFs");
       if (box.classList.contains("open"))
@@ -1718,7 +1729,7 @@
       }
       const qi = offlineQueue.findIndex(x => x.key === key);
       try { localStorage.setItem("AElast::" + record.identifier, record.fileName); } catch {}
-      setModalMode(true, isPod); syncActiveBookmarkButtons();
+      setModalMode(true, isPod); syncActiveBookmarkButtons(); $("shuffleBtn").style.display = "none";
       fillSelect(offlineQueue.map(x => ({ name: x.fileName, size: x.size })), true); $("fileSelect").value = qi;
       $("saveProgressWrap").style.display = bulk.running ? "block" : "none"; $("formatWarning").style.display = "none";
       $("modalTitle").textContent = record.title || record.fileName;
@@ -1739,6 +1750,8 @@
 
     function prepOnlineModal(item, metaText) {
       setModalMode(false, !!item._pod, !!item._radio); syncActiveBookmarkButtons();
+      // 🎲 Shuffle station is radio-only (YouTube/TV items also carry _radio).
+      $("shuffleBtn").style.display = String(item.identifier || "").startsWith("radio:") ? "" : "none";
       discardPrepared(); hideMini();
       if (usingEmbed) { $("playerStage").innerHTML = ""; usingEmbed = false; currentKind = null; }
       // Deliberately do NOT stop the current track here: keeping the same
@@ -1748,7 +1761,7 @@
       $("modalTitle").textContent = titleOf(item); $("modalMeta").textContent = metaText;
       $("formatWarning").style.display = "none"; $("fileSelect").innerHTML = "";
       $("toggleEmbedBtn").textContent = "IA Embed";
-      if (!item._yt) { $("ytModeBtn").style.display = "none"; $("ytStreamBtn").style.display = "none"; $("ytSaveBtn").style.display = "none"; }
+      if (!item._yt) { $("ytModeBtn").style.display = "none"; $("ytSaveBtn").style.display = "none"; }
       else $("ytSaveBtn").style.display = "";
       $("saveOfflineBtn").textContent = "Save Offline"; $("saveOfflineBtn").disabled = false;
       $("saveAllBtn").style.display = "none"; $("zipLink").style.display = "none";
@@ -2252,20 +2265,26 @@
       const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60;
       return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0");
     };
+    const fmtUpload = (v) => {
+      if (v.publishedText) return v.publishedText;
+      if (v.uploadedDate) return v.uploadedDate;
+      const ts = v.published ? v.published * 1000 : (v.uploaded || 0);
+      if (ts) { const d = new Date(ts); if (!isNaN(d)) return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }); }
+      return "";
+    };
     function renderYtResults(items) {
       ytResults = items;
       const box = $("ytResults"); box.innerHTML = "";
       items.forEach(v => {
-        const card = document.createElement("div"); card.className = "card";
+        const card = document.createElement("div"); card.className = "card vid-card";
+        const meta = [v.uploaderName, fmtUpload(v), v.views ? Number(v.views).toLocaleString() + " views" : ""].filter(Boolean).join(" • ");
         card.innerHTML =
-          `${v.thumbnail ? `<img src="${escapeHtml(v.thumbnail)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="">` : `<div class="thumb-fallback">▶️</div>`}` +
+          `<div class="vid-thumb">${v.thumbnail ? `<img src="${escapeHtml(v.thumbnail)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="">` : `<div class="thumb-fallback">▶️</div>`}${v.duration ? `<span class="vid-dur">${fmtDur(v.duration)}</span>` : ""}</div>` +
           `<div class="card-body"><div class="card-title">${escapeHtml(v.title || "")}</div>` +
-          `<div class="card-meta">${escapeHtml(v.uploaderName || "")}${v.duration ? " • " + fmtDur(v.duration) : ""}${v.views ? " • " + Number(v.views).toLocaleString() + " views" : ""}</div>` +
-          `<div style="display:flex;gap:0.45rem;margin-top:0.5rem;">` +
-          `<button type="button" class="small yt-watch" style="flex:1;min-height:52px;">▶ Watch</button>` +
-          `<button type="button" class="small secondary yt-listen" style="flex:1;min-height:52px;">🎧 Listen</button></div></div>`;
-        card.querySelector(".yt-watch").addEventListener("click", () => streamYt(v));
-        card.querySelector(".yt-listen").addEventListener("click", () => listenYt(v));
+          `<div class="vid-meta-row"><div class="card-meta">${escapeHtml(meta)}</div>` +
+          `<button type="button" class="yt-listen" aria-label="Listen (lock-screen audio)">🎧</button></div></div>`;
+        card.addEventListener("click", () => streamYt(v));
+        card.querySelector(".yt-listen").addEventListener("click", (e) => { e.stopPropagation(); listenYt(v); });
         box.appendChild(card);
       });
     }
@@ -2284,7 +2303,7 @@
           const d = await r.json();
           items = (Array.isArray(d) ? d : []).filter(it => it.videoId && (q ? it.lengthSeconds !== 0 : true)).map(it => ({
             id: it.videoId, title: it.title, uploaderName: it.author,
-            duration: it.lengthSeconds, views: it.viewCount,
+            duration: it.lengthSeconds, views: it.viewCount, publishedText: it.publishedText || "", published: it.published || 0,
             thumbnail: (it.videoThumbnails || []).find(t => t.quality === "medium")?.url
               || `https://i.ytimg.com/vi/${it.videoId}/hqdefault.jpg`
           }));
@@ -2306,7 +2325,7 @@
               const d = await r.json();
               items = (Array.isArray(d) ? d : []).filter(it => it.videoId).map(it => ({
                 id: it.videoId, title: it.title, uploaderName: it.author,
-                duration: it.lengthSeconds, views: it.viewCount,
+                duration: it.lengthSeconds, views: it.viewCount, publishedText: it.publishedText || "", published: it.published || 0,
                 thumbnail: (it.videoThumbnails || []).find(t => t.quality === "medium")?.url
                   || `https://i.ytimg.com/vi/${it.videoId}/hqdefault.jpg`
               }));
@@ -2395,7 +2414,7 @@
       const tick=()=>{ const d=new Date(); hud.textContent="◉ "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+"  SYS NOMINAL"; };
       tick(); setInterval(tick,30000);
       document.addEventListener("click",(e)=>{
-        if(e.target.closest("#shuffleBtn,#ytShuffleBtn")||/shuffle/i.test(e.target.textContent||"")){
+        if(e.target.closest("#shuffleBtn")||/shuffle/i.test(e.target.textContent||"")){
           document.body.classList.add("warp");
           setTimeout(()=>document.body.classList.remove("warp"),2400);
         }
@@ -2408,8 +2427,9 @@
         const items = await ytFetchPool("trending videos today");
         const box = $("homeVideos"); box.innerHTML = "";
         items.slice(0, 6).forEach(v => {
-          box.appendChild(cardEl({ thumb: v.thumbnail, title: v.title, metas: [v.uploaderName || "YouTube"],
-            actions: [{ label: "▶ Watch", fn: () => streamYt(v) }, { label: "🎧 Listen", cls: "secondary", fn: () => listenYt(v) }],
+          box.appendChild(cardEl({ thumb: v.thumbnail, title: v.title, cls: "vid-card",
+            metas: [[v.uploaderName || "YouTube", fmtUpload(v), v.duration ? fmtDur(v.duration) : ""].filter(Boolean).join(" • ")],
+            actions: [{ label: "🎧", fn: () => listenYt(v) }],
             onClick: () => streamYt(v) }));
         });
       } catch { homeVideosLoaded = false; }
@@ -2422,8 +2442,7 @@
       const item = { identifier: "yt:" + v.id, title: v.title || "YouTube video", mediatype: "movies", _yt: true, _radio: true, _img: v.thumbnail || "" };
       activeItem = item; activeOfflineKey = null; activeFiles = [];
       prepOnlineModal(item, `▶️ YouTube (nocookie) • ${v.uploaderName || ""}`);
-      $("shuffleBtn").textContent = "🎲 Shuffle video";
-      $("modalDesc").innerHTML = `<p>${escapeHtml(v.title || "")}</p><p class="hint">Playing via youtube-nocookie.com. For lock-screen listening, use 🎧 Listen on the video card.</p>`;
+      $("modalDesc").innerHTML = `<p>${escapeHtml(v.title || "")}</p><p class="hint">Playing via youtube-nocookie.com (YouTube may show ads here). For ad-free lock-screen listening, use 🎧 Listen.</p>`;
       const m = currentMedia(); if (m) m.pause();
       usingEmbed = true; currentKind = "video";
       const stage = $("playerStage");
@@ -2433,7 +2452,6 @@
       setLcd("▶️ YOUTUBE • NOCOOKIE");
       const mb = $("ytModeBtn"); mb.style.display = ""; mb.textContent = "🎧 Listen (lock-screen)";
       mb.onclick = () => listenYt(v);
-      $("ytStreamBtn").style.display = "none";
       currentTrackTitle = v.title || ""; currentArtist = v.uploaderName || "YouTube";
       currentArtwork = normalizeArtwork(v.thumbnail || "");
       updateMediaSessionMetadata();
@@ -2496,7 +2514,6 @@
       const item = { identifier: "yt:" + v.id, title: v.title || "YouTube video", mediatype: "audio", _yt: true, _radio: true, _img: v.thumbnail || "" };
       activeItem = item; activeOfflineKey = null; activeFiles = [];
       prepOnlineModal(item, `🎧 YouTube audio • ${v.uploaderName || ""}`);
-      $("shuffleBtn").textContent = "🎲 Shuffle video";
       $("modalDesc").innerHTML = `<p>${escapeHtml(v.title || "")}</p><p class="hint">Audio mode: keeps playing with your phone locked, with lock-screen controls. No ads.</p>`;
       setLcd("🎧 LOADING AUDIO…");
       const data = await ytStreamData(v.id);
@@ -2525,7 +2542,7 @@
           else if (activeItem === item) {
             setLcd("⚠ AUDIO STREAM BLOCKED — TRY ▶ WATCH");
             $("formatWarning").style.display = "";
-            $("formatWarning").textContent = "The audio streams were blocked for this video. ▶ Watch (nocookie) or 📺 Ad-free stream may work.";
+            $("formatWarning").textContent = "The audio streams were blocked for this video. ▶ Watch (nocookie) should still work.";
           }
         };
         el.addEventListener("error", onErr);
@@ -2538,44 +2555,12 @@
       const mb = $("ytModeBtn"); mb.style.display = ""; mb.textContent = "▶ Watch (nocookie)";
       mb.onclick = () => watchYt(v);
     }
-    async function streamYt(v) {
-      // Ad-free video stream in Feed's own player (no YouTube ads).
-      const item = { identifier: "yt:" + v.id, title: v.title || "YouTube video", mediatype: "movies", _yt: true, _radio: true, _tv: true, _img: v.thumbnail || "" };
-      activeItem = item; activeOfflineKey = null; activeFiles = [];
-      prepOnlineModal(item, `▶ Watch (no ads) • ${v.uploaderName || ""}`);
-      $("shuffleBtn").textContent = "🎲 Shuffle video";
-      $("modalDesc").innerHTML = `<p>${escapeHtml(v.title || "")}</p><p class="hint">No-ads stream in Feed's player. Aspect, fullscreen-landscape and swipe controls apply.</p>`;
-      setLcd("▶ LOADING…");
-      const data = await ytStreamData(v.id);
-      const vcandidates = [...data.muxed, ...(data.hls ? [data.hls] : [])];
-      if (!vcandidates.length) {
-        setLcd("⚠ NO AD-FREE STREAM — USING NOCOOKIE");
-        watchYt(v); return;
-      }
-      usingEmbed = false;
-      let vattempt = 0;
-      const vtry = () => {
-        const vel = mountMedia({
-          kind: "video", src: vcandidates[vattempt++], label: v.title || "YouTube",
-          posKey: "yt:" + v.id, trackTitle: v.title || "", artist: v.uploaderName || "YouTube",
-          artwork: data.thumb || v.thumbnail || "", poster: data.thumb || v.thumbnail || ""
-        });
-        setLcd("▶ WATCH • NO ADS");
-        const fail = () => {
-          if (activeItem !== item) return;
-          if (vattempt < vcandidates.length) { setLcd("▶ TRYING ANOTHER STREAM…"); vtry(); }
-          else { setLcd("⚠ STREAM STALLED — NOCOOKIE FALLBACK"); watchYt(v); }
-        };
-        const vstall = setTimeout(() => {
-          if (vel.readyState < 3 && vel.currentTime === 0) fail();
-        }, 30000);
-        vel.addEventListener("playing", () => clearTimeout(vstall), { once: true });
-        vel.addEventListener("error", () => { clearTimeout(vstall); fail(); }, { once: true });
-      };
-      vtry();
-      const mb = $("ytModeBtn"); mb.style.display = ""; mb.textContent = "🎧 Listen (lock-screen)";
-      mb.onclick = () => listenYt(v);
-      $("ytStreamBtn").style.display = "none";
+    function streamYt(v) {
+      // Watch = youtube-nocookie embed, instantly. The ad-free stream route
+      // only returns a VP9-only HLS manifest now, which iPhone Safari plays
+      // as a black screen, so no HLS attempt first. 🎧 Listen stays the
+      // ad-free audio stream. (Nocookie may still show YouTube ads.)
+      watchYt(v);
     }
     $("ytSearchForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -2601,20 +2586,20 @@
         const params = new URLSearchParams({
           q: `(${q || "*:*"}) AND mediatype:(movies)`, output: "json", rows: 40, page: 1
         });
-        ["identifier", "title", "year", "creator", "mediatype", "downloads"].forEach(f => params.append("fl[]", f));
+        ["identifier", "title", "year", "creator", "mediatype", "downloads", "publicdate"].forEach(f => params.append("fl[]", f));
         params.append("sort[]", q ? "downloads desc" : "downloads desc");
         const r = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`, { signal: feedTimeout(20000) });
         if (!r.ok) throw new Error("HTTP " + r.status);
         const docs = (await r.json()).response?.docs || [];
         const box = $("ytResults"); box.innerHTML = "";
         docs.forEach(doc => {
-          const card = document.createElement("div"); card.className = "card";
+          const card = document.createElement("div"); card.className = "card vid-card";
+          const up = doc.publicdate ? "Uploaded " + String(doc.publicdate).slice(0, 10) : "";
           card.innerHTML =
-            `<img src="https://archive.org/services/img/${encodeURIComponent(doc.identifier)}" loading="lazy" decoding="async" alt="" onerror="this.outerHTML='<div class=\'thumb-fallback\'>📼</div>'">` +
+            `<div class="vid-thumb"><img src="https://archive.org/services/img/${encodeURIComponent(doc.identifier)}" loading="lazy" decoding="async" alt="" onerror="this.outerHTML='<div class=\'thumb-fallback\'>📼</div>'"></div>` +
             `<div class="card-body"><div class="card-title">${escapeHtml(titleOf(doc))}</div>` +
-            `<div class="card-meta">${escapeHtml([doc.creator, doc.year].filter(Boolean).join(" • "))}</div>` +
-            `<div style="display:flex;gap:0.45rem;margin-top:0.5rem;"><button type="button" class="small ia-watch" style="flex:1;min-height:52px;">▶ Watch</button></div></div>`;
-          card.querySelector(".ia-watch").addEventListener("click", () => openOnlineItem(doc));
+            `<div class="card-meta">${escapeHtml([doc.creator, doc.year, up].filter(Boolean).join(" • "))}</div></div>`;
+          card.addEventListener("click", () => openOnlineItem(doc));
           box.appendChild(card);
         });
         $("ytStatus").textContent = docs.length ? `📼 Archive • ${docs.length} films` : "No Archive films found.";
@@ -3093,7 +3078,6 @@
       activeItem = item; activeOfflineKey = null; usingEmbed = false;
       activeFiles = TV_CHANNELS.map(x => ({ name: x.name, url: x.url, format: "Live TV", _tv: x,
         _radio: { uuid: "tv:" + x.name, name: x.name, url: x.url, homepage: "", favicon: "", tags: "live tv, news", country: "", codec: "HLS", bitrate: 0 } }));
-      $("shuffleBtn").textContent = "🎲 Shuffle channel";
       prepOnlineModal(item, "📺 Live TV • " + ch.desc);
       $("modalDesc").innerHTML = `<p><strong>${escapeHtml(ch.name)}</strong> — ${escapeHtml(ch.desc)}. Free live stream from the broadcaster. Swipe down to keep it playing in the mini-player, swipe up for fullscreen; ⏮ ⏭ surf channels.</p>`;
       fillSelect(activeFiles, false); $("fileSelect").value = idx;
@@ -3576,7 +3560,7 @@
         const dx = e.clientX - startX, rawDy = e.clientY - startY;
         if (!dragging) {
           // Swipe right while radio plays: shuffle to another music station.
-          if (dx > 14 && dx > Math.abs(rawDy) && fromStage && activeItem && activeItem._radio) {
+          if (dx > 14 && dx > Math.abs(rawDy) && fromStage && activeItem && String(activeItem.identifier || "").startsWith("radio:")) {
             dragging = true; horiz = true; modal.classList.add("dragging");
             try { modal.setPointerCapture(e.pointerId); } catch {}
           } else {
@@ -3606,7 +3590,7 @@
         dragging = false; modal.classList.remove("dragging");
         modal.style.transform = "";
         const tiktok = settings.tiktokSwipe && fromStage && activeItem && activeItem._tv;
-        if (horiz && dxTotal > 90) shuffleCurrent();
+        if (horiz && dxTotal > 90 && activeItem && String(activeItem.identifier || "").startsWith("radio:")) shuffleRadio();
         else if (!horiz && tiktok && (dy < -70 || vel < -0.5)) stepTrack(1);
         else if (!horiz && tiktok && (dy > 70 || vel > 0.5)) stepTrack(-1);
         else if (!horiz && (dy > 110 || vel > 0.55)) closeModal();
@@ -3617,116 +3601,41 @@
       modal.addEventListener("pointercancel", end);
     })();
     // Player extras wiring
-    const ASPECTS = [["original", "Original"], ["portrait", "Portrait fill"], ["stretch", "Stretch"], ["43", "4:3"], ["square", "Square"]];
+    const ASPECTS = [["original", "Original"], ["fill", "Fill"], ["stretch", "Stretch"], ["43", "4:3"], ["square", "Square"], ["portrait", "Portrait"]];
     function applyAspect() {
       const modal = $("modal");
       ASPECTS.forEach(([k]) => modal.classList.toggle("aspect-" + k, settings.aspect === k));
       const label = (ASPECTS.find(([k]) => k === settings.aspect) || ASPECTS[0])[1];
-      const shuffleMode = settings.aspect === "stretch" || settings.aspect === "square";
-      modal.classList.toggle("shuffle-mode", shuffleMode);
-      $("aspectBtn").textContent = shuffleMode ? "🎲 Shuffle mode: " + label : "📐 Aspect: " + label;
+      $("aspectBtn").textContent = "📐 " + label;
+      $("vidAspect").textContent = "📐 " + label;
     }
-    (() => {
-      const stage = $("playerStage");
-      let sy = 0, dy = 0, dragging = false;
-      stage.addEventListener("pointerdown", (e) => {
-        if (!$("modal").classList.contains("shuffle-mode")) return;
-        sy = e.clientY; dy = 0; dragging = true;
-        stage.classList.remove("snap");
-      });
-      stage.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        dy = e.clientY - sy;
-        // Resistance/texture: follows finger with slight damping, no page bounce.
-        stage.style.transform = `translateY(${dy * 0.82}px) scale(${1 - Math.min(0.04, Math.abs(dy) / 4000)})`;
-        if (Math.abs(dy) > 70 && !stage._buzzed) { stage._buzzed = true; navigator.vibrate?.(12); }
-      });
-      const end = () => {
-        if (!dragging) return; dragging = false; stage._buzzed = false;
-        stage.classList.add("snap");
-        stage.style.transform = "";
-        if (Math.abs(dy) > 70) { navigator.vibrate?.(20); shuffleCurrent(); }
-        dy = 0;
-      };
-      stage.addEventListener("pointerup", end);
-      stage.addEventListener("pointercancel", end);
-    })();
-    let shuffleHome = null;
-    function openShuffleWin() {
-      const stage = $("playerStage");
-      const el = stage.querySelector("video") || stage.querySelector("iframe");
-      if (!el) return;
-      shuffleHome = stage;
-      $("shuffleStage").insertBefore(el, $("shuffleSwipeLayer"));
-      $("shuffleTitle").textContent = "🎲 " + (currentTrackTitle || "Shuffle mode");
-      $("shuffleSpeed").textContent = $("speedBtn").textContent;
-      $("shuffleWin").classList.add("open");
-      applyShuffleAspect();
-      if (el.tagName === "VIDEO" && el.paused) el.play().catch(() => {});
+    function syncVidControls() {
+      if (!$("modal").classList.contains("is-video")) return;
+      const mb = $("ytModeBtn"), vm = $("vidMode");
+      const showMode = mb.style.display !== "none";
+      vm.style.display = showMode ? "" : "none";
+      if (showMode) vm.textContent = /listen/i.test(mb.textContent) ? "🎧 Listen" : "▶ Watch";
+      $("vidSpeed").textContent = $("speedBtn").textContent;
+      const m = currentMedia();
+      if (usingEmbed || !m || !isFinite(m.duration) || !m.duration) {
+        $("vidCur").textContent = "0:00"; $("vidDur").textContent = "0:00";
+        if (usingEmbed) $("lcdScrub").value = 0;
+        return;
+      }
+      $("vidCur").textContent = fmtClock(m.currentTime);
+      $("vidDur").textContent = fmtClock(m.duration);
     }
-    function closeShuffleWin() {
-      const el = $("shuffleStage").firstElementChild;
-      if (el && shuffleHome) shuffleHome.appendChild(el);
-      shuffleHome = null;
-      $("shuffleWin").classList.remove("open");
-    }
-    $("shuffleExit").addEventListener("click", closeShuffleWin);
-    const fmtT = (t) => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
     setInterval(() => {
-      if (!$("shuffleWin").classList.contains("open")) return;
-      const m = currentMedia(); if (!m || !isFinite(m.duration) || !m.duration) return;
-      if (document.activeElement !== $("shuffleScrub"))
-        $("shuffleScrub").value = Math.round((m.currentTime / m.duration) * 1000);
-      $("shuffleTime").textContent = fmtT(m.currentTime);
-      $("shuffleDur").textContent = fmtT(m.duration);
-    }, 500);
-    setInterval(() => {
-      const m = currentMedia(); if (!m || !isFinite(m.duration) || !m.duration) return;
-      if (document.activeElement !== $("lcdScrub"))
+      const m = currentMedia();
+      if (m && isFinite(m.duration) && m.duration && document.activeElement !== $("lcdScrub"))
         $("lcdScrub").value = Math.round((m.currentTime / m.duration) * 1000);
+      if ($("modalBackdrop").classList.contains("open")) syncVidControls();
     }, 500);
     $("lcdScrub").addEventListener("input", (e) => {
-      const m = currentMedia(); if (!m || !isFinite(m.duration)) return;
+      const m = currentMedia(); if (!m || !isFinite(m.duration) || usingEmbed) return;
       m.currentTime = (Number(e.target.value) / 1000) * m.duration;
+      $("vidCur").textContent = fmtClock(m.currentTime);
     });
-    $("shuffleScrub").addEventListener("input", (e) => {
-      const m = currentMedia(); if (!m || !isFinite(m.duration)) return;
-      m.currentTime = (Number(e.target.value) / 1000) * m.duration;
-      $("shuffleTime").textContent = fmtT(m.currentTime);
-    });
-    $("shufflePlay").addEventListener("click", () => { const m = currentMedia(); if (m) m.paused ? m.play().catch(() => {}) : m.pause(); });
-    $("shuffleSpeed").addEventListener("click", () => { $("speedBtn").click(); $("shuffleSpeed").textContent = $("speedBtn").textContent; });
-    $("shuffleListen").addEventListener("click", () => { closeShuffleWin(); $("ytModeBtn").click(); });
-    const SHUFFLE_ASPECTS = [
-      ["square-stretch", "📐 Square stretch", "fill", "1 / 1"],
-      ["square-fill", "📐 Square fill", "cover", "1 / 1"],
-      ["full-stretch", "📐 Full stretch", "fill", "auto"],
-      ["portrait-fill", "📐 Portrait fill", "cover", "auto"],
-      ["original", "📐 Original", "contain", "auto"]
-    ];
-    let shuffleAspectI = 0;
-    function applyShuffleAspect() {
-      const [, label, fit, ratio] = SHUFFLE_ASPECTS[shuffleAspectI];
-      const el = $("shuffleStage").firstElementChild;
-      $("shuffleAspect").textContent = label;
-      if (el) {
-        el.style.objectFit = fit;
-        if (ratio !== "auto") { el.style.width = "100vw"; el.style.height = "100vw"; }
-        else { el.style.width = "100%"; el.style.height = "100%"; }
-      }
-    }
-    const SHUFFLE_TYPES = [["mixed","🎲 Mixed"],["related","🔗 Related"],["random","🌎 Random 100"],["trending","🔥 Trending"]];
-    let shuffleTypeI = 0;
-    const cycleShuffleType = () => {
-      shuffleTypeI = (shuffleTypeI + 1) % SHUFFLE_TYPES.length;
-      window._shuffleType = SHUFFLE_TYPES[shuffleTypeI][0];
-      $("shuffleType").textContent = SHUFFLE_TYPES[shuffleTypeI][1];
-      $("shuffleTypeBtn").textContent = SHUFFLE_TYPES[shuffleTypeI][1];
-      ytResults = [];
-      navigator.vibrate?.(10);
-    };
-    $("shuffleType").addEventListener("click", cycleShuffleType);
-    $("shuffleTypeBtn").addEventListener("click", cycleShuffleType);
     $("ytSaveBtn").addEventListener("click", async () => {
       if (!activeItem?._yt) return;
       const id = activeItem.identifier.replace("yt:", "");
@@ -3746,54 +3655,10 @@
       } catch { btn.textContent = "⬇ Save audio offline"; showProgress("Couldn't save — YouTube blocked the download for this video.", 0, false); }
       finally { btn.disabled = false; }
     });
-    $("shuffleAspect").addEventListener("click", () => {
-      shuffleAspectI = (shuffleAspectI + 1) % SHUFFLE_ASPECTS.length;
-      applyShuffleAspect(); navigator.vibrate?.(10);
-    });
-    (() => {
-      const stage = $("shuffleSwipeLayer");
-      let sy = 0, dy = 0, dragging = false;
-      stage.addEventListener("pointerdown", (e) => { sy = e.clientY; dy = 0; dragging = true; stage.classList.remove("snap"); });
-      stage.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        dy = e.clientY - sy;
-        stage.style.transform = `translateY(${dy * 0.82}px)`;
-        if (Math.abs(dy) > 70 && !stage._buzzed) { stage._buzzed = true; navigator.vibrate?.(12); }
-      });
-      const end = () => {
-        if (!dragging) return; dragging = false; stage._buzzed = false;
-        stage.classList.add("snap"); stage.style.transform = "";
-        if (Math.abs(dy) > 70) {
-          navigator.vibrate?.(20);
-          // Keep window open; load next, then move element in once it's playing.
-          const home = shuffleHome;
-          closeShuffleWin();
-          shuffleCurrent();
-          $("shuffleWin").classList.add("open");
-          $("shuffleTitle").textContent = "🎲 Loading…";
-          let tries = 0;
-          const grab = setInterval(() => {
-            tries++;
-            const el = $("playerStage").querySelector("video") || $("playerStage").querySelector("iframe");
-            const ready = el && (el.tagName === "IFRAME" || (!el.paused && el.readyState >= 3 && el.currentTime > 0.5));
-            if (ready || tries > 75) {
-              clearInterval(grab);
-              if (el) { shuffleHome = home || $("playerStage"); $("shuffleStage").insertBefore(el, $("shuffleSwipeLayer")); applyShuffleAspect();
-                if (el.tagName === "VIDEO") { el.play().catch(() => {}); el.style.transform = "translateZ(0)"; } }
-              $("shuffleTitle").textContent = "🎲 " + (currentTrackTitle || "Shuffle mode");
-            }
-          }, 400);
-        }
-        dy = 0;
-      };
-      stage.addEventListener("pointerup", end);
-      stage.addEventListener("pointercancel", end);
-    })();
     $("aspectBtn").addEventListener("click", () => {
       const i = ASPECTS.findIndex(([k]) => k === settings.aspect);
       settings.aspect = ASPECTS[(i + 1) % ASPECTS.length][0];
       saveSettings(); applyAspect();
-      if (settings.aspect === "stretch" || settings.aspect === "square") openShuffleWin();
     });
     $("vizBtn").addEventListener("click", () => {
       settings.viz = settings.viz === "bars" ? "wave" : settings.viz === "wave" ? "off" : "bars";
@@ -3836,6 +3701,13 @@
     $("clearOfflineBtn").addEventListener("click", async () => { if (confirm("Remove ALL offline audio and video from this device?")) { await dbClear(); renderOfflineLibrary(); } });
 
     $("wmPlay").addEventListener("click", togglePlay);
+    $("vidPlay").addEventListener("click", () => { if (!usingEmbed) togglePlay(); });
+    $("vidMode").addEventListener("click", () => $("ytModeBtn").click());
+    $("vidFs").addEventListener("click", goFullscreen);
+    $("vidAspect").addEventListener("click", () => $("aspectBtn").click());
+    $("vidSpeed").addEventListener("click", () => { $("speedBtn").click(); $("vidSpeed").textContent = $("speedBtn").textContent; });
+    $("vidBack").addEventListener("click", () => { const m = currentMedia(); if (m && !usingEmbed) m.currentTime = Math.max(0, m.currentTime - 15); });
+    $("vidFwd").addEventListener("click", () => { const m = currentMedia(); if (m && !usingEmbed) m.currentTime = Math.min(m.duration || Infinity, m.currentTime + 15); });
     $("minimizeBtn").addEventListener("click", () => closeModal());
     $("miniPlay").addEventListener("click", togglePlay);
     $("miniNext").addEventListener("click", () => stepTrack(1));
@@ -3864,50 +3736,14 @@
     // music genre + random order), with the rest of the batch queued behind
     // it so ⏭ keeps surfing. Falls back to the current list if offline.
     const SHUFFLE_TAGS = ["rock","pop","jazz","classical","electronic","hip hop","metal","country","oldies","ambient","synthwave","blues","folk","reggae","punk","indie","dance","soul","funk","latin"];
-    const ytSeen = new Set();
-    const YT_RANDOM_TOPICS = ["lofi beats to relax", "NFL highlights", "funny fails compilation", "space documentary", "street food cooking", "acoustic guitar covers", "retro gaming gameplay", "wild animals nature", "stand up comedy special", "movie trailers 2026", "science facts explained", "travel vlog japan", "classic car restoration", "official music videos", "history documentary", "ocean waves relaxing", "jazz piano trio", "90s hip hop mix", "country music hits", "tech gadget reviews", "true crime documentary", "magic tricks revealed", "skateboarding tricks", "surfing big waves", "mountain hiking adventure", "fishing tips", "BBQ smoking recipes", "coffee brewing guide", "yoga for beginners", "home workout", "drawing tutorial", "painting timelapse", "woodworking projects", "tiny house tour", "luxury house tour", "train journeys scenic", "airplane cockpit view", "storm chasing tornado", "volcano eruption footage", "deep sea creatures", "arctic wildlife", "desert survival", "jungle exploration", "ancient egypt documentary", "roman empire history", "world war 2 documentary", "cold war history", "inventions that changed world", "how things are made factory", "satisfying videos compilation", "oddly satisfying ASMR", "rain sounds sleep", "fireplace crackling", "thunderstorm sounds", "meditation music", "classical music orchestra", "opera famous arias", "blues guitar legends", "rock concert live", "metal music videos", "electronic dance music", "synthwave mix", "chillhop mix", "piano covers popular songs", "violin covers", "drum covers", "beatboxing championship", "freestyle rap battle", "dance choreography", "ballet performance", "circus acts amazing", "parkour freerunning", "rock climbing bouldering", "snowboarding tricks", "skiing powder", "scuba diving coral reef", "sailing around world", "camping in rain", "bushcraft shelter building", "metal detecting finds", "treasure hunting", "ghost towns exploration", "abandoned places urbex", "haunted places documentary", "ufo sightings documentary", "conspiracy theories explained", "mysteries unsolved", "psychology facts", "philosophy explained", "economics explained simple", "stock market basics", "personal finance tips", "productivity hacks", "language learning tips", "chess grandmaster games", "poker tournament highlights", "boxing knockouts", "mma best fights", "wrestling highlights", "basketball dunks"];
     async function ytFetchPool(q) {
       const r = await fetch(`https://yt.chocolatemoo53.com/api/v1/search?q=${encodeURIComponent(q)}&type=video&region=US&sort_by=relevance`, { signal: feedTimeout(20000) });
       if (!r.ok) return [];
       const d = await r.json();
       return (Array.isArray(d) ? d : []).filter(it => it.videoId && it.lengthSeconds > 60).map(it => ({
-        id: it.videoId, title: it.title, uploaderName: it.author, duration: it.lengthSeconds, views: it.viewCount,
+        id: it.videoId, title: it.title, uploaderName: it.author, duration: it.lengthSeconds, views: it.viewCount, publishedText: it.publishedText || "", published: it.published || 0,
         thumbnail: `https://i.ytimg.com/vi/${it.videoId}/hqdefault.jpg`
       }));
-    }
-    async function shuffleCurrent() {
-      if (activeItem && activeItem._yt) {
-        ytSeen.add(activeItem.identifier.replace("yt:", ""));
-        let pool = ytResults.filter(x => !ytSeen.has(x.id));
-        // Refill: half the time related to current topic, half fully random.
-        if (pool.length < 5) {
-          try {
-            const mode = window._shuffleType || "mixed";
-            const related = (mode === "related" || (mode === "mixed" && Math.random() < 0.5)) && ytLastQuery;
-            const q = mode === "trending" ? "trending videos today"
-              : related ? ytLastQuery
-              : YT_RANDOM_TOPICS[Math.floor(Math.random() * YT_RANDOM_TOPICS.length)];
-            const more = await ytFetchPool(q);
-            const fresh = more.filter(x => !ytSeen.has(x.id) && !ytResults.some(y => y.id === x.id));
-            ytResults = [...ytResults, ...fresh];
-            pool = ytResults.filter(x => !ytSeen.has(x.id));
-          } catch {}
-        }
-        if (!pool.length) { ytSeen.clear(); pool = ytResults.filter(x => ("yt:" + x.id) !== activeItem.identifier); }
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        if (pick) {
-          if (currentKind === "audio") listenYt(pick); else streamYt(pick);
-          return;
-        }
-      }
-      if (activeItem && activeItem._tv) {
-        let idx = Math.floor(Math.random() * TV_CHANNELS.length);
-        if (TV_CHANNELS.length > 1 && ("tv:" + TV_CHANNELS[idx].name) === activeItem.identifier)
-          idx = (idx + 1) % TV_CHANNELS.length;
-        openTvChannel(idx);
-        return;
-      }
-      shuffleRadio();
     }
     async function shuffleRadio() {
       const btns = [$("radioShuffleBtn"), $("shuffleBtn"), $("homeShuffle")].filter(Boolean);
@@ -3927,7 +3763,7 @@
       }
     }
     $("radioShuffleBtn").addEventListener("click", shuffleRadio);
-    $("shuffleBtn").addEventListener("click", shuffleCurrent);
+    $("shuffleBtn").addEventListener("click", shuffleRadio);
     $("homeShuffle").addEventListener("click", shuffleRadio);
     $("homeRock").addEventListener("click", () => openRadioStation(withPinned(getRadioStore().favs), 0));
     $("homeSports").addEventListener("click", () => switchTab("sports"));

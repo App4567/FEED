@@ -864,11 +864,11 @@
       <div class="hint">Rolls into the next audiobook chapter / track, even with the screen locked.</div>
       <label class="switch-row">Lock to fullscreen <input id="fullscreenLockToggle" type="checkbox" checked /></label>
       <label class="switch-row">🧪 Experimental: TikTok-style channel swipe <input id="tiktokToggle" type="checkbox" /></label>
-      <div class="hint">Off by default. When on, swipe up/down in the Live TV player to surf channels instead of minimising/fullscreen.</div>
+      <div class="hint">Off by default. When on, swipe up/down in the Live TV player to surf channels instead of minimising.</div>
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v118</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v119</div>
   </aside>
 
   <!-- Player -->
@@ -2014,7 +2014,7 @@
         activeItem.title = file._tv.name; activeItem._img = "";
         $("modalTitle").textContent = "📺 " + file._tv.name;
         $("modalMeta").textContent = "📺 Live TV • " + file._tv.desc;
-        $("modalDesc").innerHTML = `<p><strong>${escapeHtml(file._tv.name)}</strong> — ${escapeHtml(file._tv.desc)}. Free live stream from the broadcaster. Swipe down to keep it playing in the mini-player, swipe up for fullscreen; ⏮ ⏭ surf channels.</p>`;
+        $("modalDesc").innerHTML = `<p><strong>${escapeHtml(file._tv.name)}</strong> — ${escapeHtml(file._tv.desc)}. Free live stream from the broadcaster. Swipe down to keep it playing in the mini-player; ⏮ ⏭ surf channels.</p>`;
         if (currentTab === "live") renderTv();
       } else if (file._radio) {
         const st = file._radio;
@@ -3346,7 +3346,7 @@
       activeFiles = TV_CHANNELS.map(x => ({ name: x.name, url: x.url, format: "Live TV", _tv: x,
         _radio: { uuid: "tv:" + x.name, name: x.name, url: x.url, homepage: "", favicon: "", tags: "live tv, news", country: "", codec: "HLS", bitrate: 0 } }));
       prepOnlineModal(item, "📺 Live TV • " + ch.desc);
-      $("modalDesc").innerHTML = `<p><strong>${escapeHtml(ch.name)}</strong> — ${escapeHtml(ch.desc)}. Free live stream from the broadcaster. Swipe down to keep it playing in the mini-player, swipe up for fullscreen; ⏮ ⏭ surf channels.</p>`;
+      $("modalDesc").innerHTML = `<p><strong>${escapeHtml(ch.name)}</strong> — ${escapeHtml(ch.desc)}. Free live stream from the broadcaster. Swipe down to keep it playing in the mini-player; ⏮ ⏭ surf channels.</p>`;
       fillSelect(activeFiles, false); $("fileSelect").value = idx;
       loadSelectedFile(idx);
     }
@@ -3800,11 +3800,10 @@
 
     $("closeModal").addEventListener("click", () => closeModal());
     // Swipe down from anywhere in the player sheet to minimise it; audio
-    // keeps playing in the mini-player, same as the ▾ button. Swipe UP
-    // while a video is playing to go fullscreen. The drag only engages on
-    // a clear vertical pull (down: from the top of the sheet's scroll or
-    // the header) and never from buttons/inputs, so scrolling the
-    // description and tapping controls still work.
+    // keeps playing in the mini-player, same as the ▾ button. The drag
+    // only engages on a clear vertical pull (down: from the top of the
+    // sheet's scroll or the header) and never from buttons/inputs, so
+    // scrolling the description and tapping controls still work.
     (() => {
       const modal = $("modal");
       let startX = 0, startY = 0, dy = 0, dxTotal = 0, horiz = false, tracking = false, dragging = false, lastT = 0, vel = 0, fromHead = false, fromStage = false;
@@ -3828,7 +3827,7 @@
           }
           if (!horiz) {
             if (rawDy > 0 && !fromHead && modal.scrollTop > 2 && !(settings.tiktokSwipe && fromStage && activeItem && activeItem._tv)) { tracking = false; return; }
-            if (rawDy < 0 && currentKind !== "video") { tracking = false; return; }
+            if (rawDy < 0 && !(settings.tiktokSwipe && fromStage && activeItem && activeItem._tv)) { tracking = false; return; }
             dragging = true; modal.classList.add("dragging");
             try { modal.setPointerCapture(e.pointerId); } catch {}
           }
@@ -3837,7 +3836,7 @@
         const next = rawDy;
         if (now > lastT) vel = (next - dy) / (now - lastT);
         dy = next; dxTotal = dx; lastT = now;
-        // Down follows the finger; up/right rubber-band (act on release).
+        // Down follows the finger; right rubber-bands (acts on release).
         modal.style.transform = horiz
           ? `translateX(${Math.max(0, dxTotal) / 3}px)`
           : `translateY(${dy > 0 ? dy : dy / 3}px)`;
@@ -3854,7 +3853,6 @@
         else if (!horiz && tiktok && (dy < -70 || vel < -0.5)) stepTrack(1);
         else if (!horiz && tiktok && (dy > 70 || vel > 0.5)) stepTrack(-1);
         else if (!horiz && (dy > 110 || vel > 0.55)) closeModal();
-        else if (!horiz && (dy < -80 || vel < -0.55) && currentKind === "video") goFullscreen();
         dy = 0; dxTotal = 0; horiz = false;
       };
       modal.addEventListener("pointerup", end);

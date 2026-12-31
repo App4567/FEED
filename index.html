@@ -131,8 +131,7 @@
     #query { flex: 1 1 140px; }
     .year-input { width: 84px; }
     .search-bar { display: flex; gap: 0.4rem; }
-    .filters-row { display: none; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.45rem; align-items: center; }
-    .filters-row.open { display: flex; }
+    .filters-row { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.45rem; align-items: center; }
 
     button, .btn {
       background: var(--grad); color: #fff; border: none; border-radius: 999px;
@@ -526,6 +525,25 @@
 .yt-listen{flex:none;width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:#222;color:#fff;font-size:1.15rem;box-shadow:none}
 #homeVideos .card-actions{justify-content:flex-end}
 #homeVideos .card-actions button{flex:none;width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:#222 !important;color:#fff !important;font-size:1.15rem;box-shadow:none}
+/* Audiobook detail screen (shown before the player) */
+#audiobookDetail{position:fixed;inset:0;z-index:60;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);padding:calc(env(safe-area-inset-top) + 0.7rem) 0.9rem calc(env(safe-area-inset-bottom) + 1.2rem)}
+#audiobookDetail.open{display:block}
+.abd-wrap{max-width:760px;margin:0 auto}
+.abd-back{min-height:52px;font-size:1rem;padding:0.6rem 1.2rem}
+.abd-hero{display:flex;gap:1rem;align-items:flex-start;margin:1rem 0}
+.abd-cover{width:128px;height:128px;flex:none;object-fit:cover;border-radius:16px;border:1px solid var(--border);background:var(--surface)}
+.abd-title{font-size:1.45rem;line-height:1.2;margin-bottom:0.35rem}
+.abd-author{color:var(--muted);font-size:1.02rem}
+.abd-go{width:100%;min-height:68px;font-size:1.35rem;font-weight:900;letter-spacing:0.06em;margin:0.4rem 0 1rem}
+.abd-facts{display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;margin-bottom:1rem}
+.abd-fact{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:0.65rem 0.8rem}
+.abd-fact b{display:block;font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:0.15rem}
+.abd-fact span{font-size:1rem;font-weight:700;overflow-wrap:anywhere}
+.abd-desc{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1rem;font-size:1rem;line-height:1.55}
+.abd-desc p{margin-bottom:0.7rem}
+.abd-desc a{color:var(--accent)}
+@media (max-width:480px){.abd-cover{width:96px;height:96px}.abd-title{font-size:1.22rem}}
+
 </style></head>
 <body>
   <header>
@@ -534,7 +552,6 @@
         <div class="brand">📡 Fe<span>ed</span></div>
         <span id="bulkStatus" title="Tap to cancel"></span>
         <div class="hdr-tools">
-          <button id="filtersBtn" class="secondary small" type="button">⚙ Filters</button>
           <button id="settingsBtn" class="secondary icon-btn" type="button" aria-label="Open settings" aria-haspopup="true">☰</button>
         </div>
       </div>
@@ -677,8 +694,29 @@
         </div>
       </section>
 
+      <!-- Audiobook detail: description + facts first, GO opens the player -->
+      <div id="audiobookDetail" role="dialog" aria-modal="true" aria-label="Audiobook details">
+        <div class="abd-wrap">
+          <button id="abdBack" class="secondary abd-back" type="button">← Back to results</button>
+          <div class="abd-hero">
+            <img id="abdCover" class="abd-cover" alt="" referrerpolicy="no-referrer" />
+            <div>
+              <div id="abdTitle" class="abd-title"></div>
+              <div id="abdAuthor" class="abd-author"></div>
+            </div>
+          </div>
+          <button id="abdGo" class="abd-go" type="button">🎧 Listen</button>
+          <div id="abdFacts" class="abd-facts"></div>
+          <div id="abdDesc" class="abd-desc">Loading description…</div>
+        </div>
+      </div>
+
       <!-- Podcasts -->
       <section id="podcastsView" style="display:none;">
+        <div class="subtabs" id="podPageTabs">
+          <button id="podMyTab" class="active" type="button">My podcasts</button>
+          <button id="podTopTab" type="button">Top 250</button>
+        </div>
         <div id="podHome">
           <form id="podSearchForm" class="inline-form">
             <input id="podQuery" type="text" placeholder="Search podcasts, or paste an RSS URL" />
@@ -688,6 +726,10 @@
           <div id="podFindResults" class="grid m"></div>
           <div class="cat-title">My podcasts</div>
           <div id="podSubs" class="grid m"></div>
+        </div>
+        <div id="podTopPage" style="display:none;">
+          <div id="podTopStatus" class="status-bar"></div>
+          <div id="podTopResults" class="grid m"></div>
         </div>
         <div id="podFeedView" style="display:none;">
           <div class="banner always">
@@ -874,7 +916,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v122</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v123</div>
   </aside>
 
   <!-- Player -->
@@ -1288,7 +1330,7 @@
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       Object.entries(VIEWS).forEach(([t, id]) => { $(id).style.display = t === tab ? "block" : "none"; });
       $("searchControls").style.display = tab === "search" ? "block" : "none";
-      $("filtersBtn").style.display = tab === "search" ? "" : "none";
+      if (typeof closeAudiobookDetail === "function") closeAudiobookDetail();
       $("app").scrollTop = 0;
       if (tab !== "live") closeCam();
       if (tab === "bookmarks") renderBookmarks();
@@ -1350,7 +1392,7 @@
       if (showCollections) clauses.push("mediatype:(collection)"); else if (mediatype !== "all") clauses.push(`mediatype:(${mediatype})`);
       if (yearFrom || yearTo) clauses.push(`year:[${yearFrom || "1800"} TO ${yearTo || "2030"}]`);
       const params = new URLSearchParams({ q: clauses.join(" AND "), output: "json", rows: ROWS, page: currentPage });
-      ["identifier", "title", "year", "creator", "mediatype", "downloads", "publicdate"].forEach(f => params.append("fl[]", f));
+      ["identifier", "title", "year", "creator", "mediatype", "downloads", "publicdate", "collection"].forEach(f => params.append("fl[]", f));
       if (sort !== "relevance") params.append("sort[]", sort); else if (!escQ) params.append("sort[]", "downloads desc");
       $("statusText").textContent = showCollections ? "Loading collections..." : activeCollection ? `Browsing ${activeCollection.title}...` : "Searching Archive.org...";
       $("results").innerHTML = ""; $("pagination").style.display = "none";
@@ -1386,13 +1428,107 @@
         $("results").innerHTML = `<div class="empty-state">${navigator.onLine ? "Could not load results." : "No internet connection. Your downloads are in the Offline tab."}</div>`;
       }
     }
+
+    // ---------- Audiobook detail screen ----------
+    // Audiobook clicks show description + facts first; GO opens the player.
+    // Applies when the Archive filter is Audio/Audiobooks, and to cards from
+    // known audiobook collections in All types. Other media play directly.
+    const AUDIOBOOK_COLLECTIONS = ["librivoxaudio", "audio_bookspoetry", "audiobooks"];
+    function isAudiobookCard(item) {
+      if (!item || item.mediatype !== "audio") return false;
+      if ($("mediatype").value === "audio") return true;
+      const cols = (Array.isArray(item.collection) ? item.collection : [item.collection]).filter(Boolean).map(c => String(c).trim());
+      return cols.some(c => AUDIOBOOK_COLLECTIONS.includes(c));
+    }
+    let abdItem = null, abdToken = 0;
+    const abdVal = (v) => (Array.isArray(v) ? v.filter(Boolean).join(", ") : (v == null ? "" : String(v))).trim();
+    function abdRuntime(meta, files) {
+      const rt = abdVal(meta.runtime);
+      if (rt) return rt;
+      const parse = (len) => {
+        if (len == null) return 0;
+        const t = String(len).trim();
+        if (/^\d+(\.\d+)?$/.test(t)) return Number(t);
+        const parts = t.split(":").map(Number);
+        return parts.some(isNaN) ? 0 : parts.reduce((a, n) => a * 60 + n, 0);
+      };
+      const chapters = abdChapterFiles(files);
+      const secs = chapters.reduce((a, f) => a + parse(f.length), 0);
+      if (!secs) return "";
+      const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60);
+      return h ? `${h} hr ${m} min` : `${m} min`;
+    }
+    function abdChapterFiles(files) {
+      const audio = (files || []).filter(f => f.name && HTML5_AUDIO_EXTS.some(e => f.name.toLowerCase().endsWith(e)));
+      const mp3 = audio.filter(f => f.name.toLowerCase().endsWith(".mp3"));
+      return mp3.length ? mp3 : audio;
+    }
+    const ABD_LANGS = { eng: "English", en: "English", spa: "Spanish", es: "Spanish", fre: "French", fra: "French", ger: "German", deu: "German", ita: "Italian", por: "Portuguese", rus: "Russian", jpn: "Japanese", chi: "Chinese", zho: "Chinese", dut: "Dutch", nld: "Dutch", lat: "Latin" };
+    function renderAudiobookFacts(item, meta, files) {
+      const year = abdVal(meta.year) || (abdVal(meta.date).match(/\d{4}/) || [""])[0] || abdVal(item.year);
+      const chapters = abdChapterFiles(files);
+      // Only facts the Archive record actually carries — nothing invented.
+      // (Author country of origin is rarely in IA metadata; shown only when
+      // the record itself has a country/coverage field.)
+      const facts = [
+        ["Author", abdVal(meta.creator) || abdVal(item.creator)],
+        ["Year", year],
+        ["Country", abdVal(meta.country) || abdVal(meta.author_country)],
+        ["Coverage", abdVal(meta.coverage)],
+        ["Read by", abdVal(meta.reader) || abdVal(meta.narrator) || abdVal(meta.performer)],
+        ["Runtime", abdRuntime(meta, files)],
+        ["Chapters", chapters.length ? String(chapters.length) : ""],
+        ["Language", ABD_LANGS[abdVal(meta.language).toLowerCase()] || abdVal(meta.language)],
+        ["Publisher", abdVal(meta.publisher)],
+        ["Downloads", item.downloads ? Number(item.downloads).toLocaleString() : ""],
+        ["Collection", abdVal(meta.collection) || abdVal(item.collection)],
+        ["Subjects", abdVal(meta.subject)]
+      ].filter(([, v]) => v);
+      $("abdFacts").innerHTML = facts.map(([k, v]) => `<div class="abd-fact"><b>${escapeHtml(k)}</b><span>${escapeHtml(v)}</span></div>`).join("");
+    }
+    async function openAudiobookDetail(item) {
+      abdItem = item;
+      const token = ++abdToken;
+      $("abdTitle").textContent = titleOf(item);
+      $("abdAuthor").textContent = abdVal(item.creator);
+      const cover = $("abdCover"); cover.style.display = ""; cover.onerror = () => { cover.style.display = "none"; };
+      cover.src = thumbFor(item.identifier);
+      $("abdFacts").innerHTML = "";
+      $("abdDesc").textContent = "Loading description…";
+      $("audiobookDetail").classList.add("open");
+      $("audiobookDetail").scrollTop = 0;
+      try {
+        const meta = item._iaMeta || await (await fetch(`https://archive.org/metadata/${encodeURIComponent(item.identifier)}`)).json();
+        if (token !== abdToken || abdItem !== item) return;
+        item._iaMeta = meta; // GO reuses this instead of refetching
+        const m = meta.metadata || {};
+        if (m.title) $("abdTitle").textContent = abdVal(m.title);
+        $("abdAuthor").textContent = abdVal(m.creator) || abdVal(item.creator);
+        renderAudiobookFacts(item, m, meta.files || []);
+        const desc = m.description;
+        $("abdDesc").innerHTML = sanitizeHtml(desc ? (Array.isArray(desc) ? desc.join("<br>") : desc) : "No description available for this audiobook.");
+      } catch (err) {
+        console.error(err);
+        if (token !== abdToken || abdItem !== item) return;
+        renderAudiobookFacts(item, {}, []);
+        $("abdDesc").textContent = navigator.onLine ? "Could not load the description. Hit GO to try the player anyway." : "You're offline. Hit GO to try the player anyway.";
+      }
+    }
+    function closeAudiobookDetail() { abdToken++; abdItem = null; $("audiobookDetail").classList.remove("open"); }
+    $("abdBack").addEventListener("click", closeAudiobookDetail);
+    $("abdGo").addEventListener("click", () => {
+      const item = abdItem; if (!item) return;
+      closeAudiobookDetail();
+      openOnlineItem(item);
+    });
+
     function renderResults(docs) {
       const frag = document.createDocumentFragment();
       for (const item of docs) {
         const isCol = item.mediatype === "collection", title = titleOf(item);
         const creator = Array.isArray(item.creator) ? item.creator[0] : (item.creator || "");
         const views = item.downloads ? `${Number(item.downloads).toLocaleString()} views` : "";
-        frag.appendChild(cardEl({ thumb: thumbFor(item.identifier), isCol, badges: [...(isCol ? [{ text: "📁 Folder", cls: "folder" }] : []), { text: isCol ? "collection" : (item.mediatype || "item") }], title, metas: [[item.year, item.publicdate ? "Uploaded " + String(item.publicdate).slice(0, 10) : "", views].filter(Boolean).join(" • ") || item.identifier, isCol ? "Tap to browse folder →" : creator], onClick: () => isCol ? enterCollection(item.identifier, title) : openOnlineItem(item) }));
+        frag.appendChild(cardEl({ thumb: thumbFor(item.identifier), isCol, badges: [...(isCol ? [{ text: "📁 Folder", cls: "folder" }] : []), { text: isCol ? "collection" : (item.mediatype || "item") }], title, metas: [[item.year, item.publicdate ? "Uploaded " + String(item.publicdate).slice(0, 10) : "", views].filter(Boolean).join(" • ") || item.identifier, isCol ? "Tap to browse folder →" : creator], onClick: () => isCol ? enterCollection(item.identifier, title) : (isAudiobookCard(item) ? openAudiobookDetail(item) : openOnlineItem(item)) }));
       }
       $("results").appendChild(frag);
     }
@@ -2392,9 +2528,68 @@
         })));
       } catch (e) { console.error(e); $("podStatus").textContent = "Search failed. Check your connection, or paste an RSS URL."; }
     }
-    function podBack() { $("podFeedView").style.display = "none"; $("podHome").style.display = "block"; podFeed = null; }
+    let podPage = "my", podTopLoaded = false, podTopLoading = false;
+    function showPodPage(page) {
+      podPage = page;
+      $("podHome").style.display = page === "my" ? "block" : "none";
+      $("podTopPage").style.display = page === "top" ? "block" : "none";
+      $("podMyTab").classList.toggle("active", page === "my");
+      $("podTopTab").classList.toggle("active", page === "top");
+      // Top 250 loads ONLY here, on first open of its page: no fetch or
+      // card rendering happens before Justin swipes/taps over to it.
+      if (page === "top" && !podTopLoaded && !podTopLoading) loadTopPods();
+    }
+    async function podFeedUrlFor(id) {
+      const r = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(id)}&entity=podcast`, { signal: feedTimeout(12000) });
+      const d = await r.json(); const x = (d.results || []).find(y => y.feedUrl);
+      if (!x) throw new Error("No feed URL");
+      return x;
+    }
+    async function loadTopPods() {
+      podTopLoading = true; $("podTopStatus").textContent = "Loading Top 250 podcasts…";
+      try {
+        // Apple overall chart caps at 200 (limit=250 is rejected and the
+        // marketing-tools chart sends no CORS header), so fill 201-250
+        // with the next unique shows from the Comedy chart.
+        const chart = async (u) => { const r = await fetch(u, { signal: feedTimeout(15000) }); if (!r.ok) throw new Error("HTTP " + r.status); const d = await r.json(); return d.feed?.entry || []; };
+        const [overall, comedy] = await Promise.all([
+          chart("https://itunes.apple.com/us/rss/toppodcasts/limit=200/json"),
+          chart("https://itunes.apple.com/us/rss/toppodcasts/limit=100/genre=1303/json").catch(() => [])
+        ]);
+        const seen = new Set(), list = [];
+        for (const e of [...overall, ...comedy]) {
+          const id = e.id?.attributes?.["im:id"]; if (!id || seen.has(id)) continue;
+          seen.add(id);
+          const imgs = e["im:image"] || [];
+          list.push({ id, title: e["im:name"]?.label || "Podcast", artist: e["im:artist"]?.label || "", image: (imgs[imgs.length - 1] || {}).label || "", genre: e.category?.attributes?.label || "" });
+          if (list.length >= 250) break;
+        }
+        if (!list.length) throw new Error("Empty chart");
+        const box = $("podTopResults"); box.innerHTML = "";
+        const frag = document.createDocumentFragment();
+        list.forEach((x, i) => frag.appendChild(cardEl({
+          thumb: x.image, icon: "🎙️", badges: [{ text: "#" + (i + 1) }], title: x.title,
+          metas: [[x.artist, x.genre].filter(Boolean).join(" • ")],
+          actions: [
+            { label: "+ Subscribe", fn: async () => { try { const f = await podFeedUrlFor(x.id); await addPodFeed(f.feedUrl, { title: x.title, image: x.image }); $("podTopStatus").textContent = $("podStatus").textContent; } catch { $("podTopStatus").textContent = "Couldn't subscribe to that podcast. Try again later."; } } },
+            { label: "Preview", cls: "secondary", fn: () => openTopPod(x) }
+          ],
+          onClick: () => openTopPod(x)
+        })));
+        box.appendChild(frag);
+        podTopLoaded = true;
+        $("podTopStatus").textContent = `Top ${list.length} podcasts`;
+      } catch (e) { console.error(e); $("podTopStatus").textContent = "Couldn't load the Top 250. Check your connection and tap Top 250 again."; }
+      podTopLoading = false;
+    }
+    async function openTopPod(x) {
+      $("podTopStatus").textContent = `Loading “${x.title}”…`;
+      try { const f = await podFeedUrlFor(x.id); openFeed({ url: f.feedUrl, title: x.title, image: x.image || f.artworkUrl100 || "" }); }
+      catch (e) { console.error(e); $("podTopStatus").textContent = "Couldn't open that podcast. Try again later."; }
+    }
+    function podBack() { $("podFeedView").style.display = "none"; $("podPageTabs").style.display = ""; podFeed = null; showPodPage(podPage); }
     async function openFeed(p) {
-      $("podHome").style.display = "none"; $("podFeedView").style.display = "block"; $("app").scrollTop = 0;
+      $("podHome").style.display = "none"; $("podTopPage").style.display = "none"; $("podPageTabs").style.display = "none"; $("podFeedView").style.display = "block"; $("app").scrollTop = 0;
       $("podFeedTitle").textContent = p.title; $("podFeedSub").textContent = "Loading episodes…"; $("podEpisodes").innerHTML = "";
       $("podSubBtn").style.display = "none";
       try {
@@ -3805,7 +4000,6 @@
 
     // ---------- Events ----------
     document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
-    $("filtersBtn").addEventListener("click", () => $("filtersPanel").classList.toggle("open"));
     $("viewMode").addEventListener("change", (e) => { settings.view = e.target.value; saveSettings(); applyView(); if (currentTab === "live") renderCams(); });
     $("settingsBtn").addEventListener("click", openSettings);
     $("settingsClose").addEventListener("click", closeSettings);
@@ -4014,6 +4208,20 @@
 
     $("podSearchForm").addEventListener("submit", (e) => { e.preventDefault(); podFind($("podQuery").value); });
     $("podBackBtn").addEventListener("click", podBack);
+    $("podMyTab").addEventListener("click", () => showPodPage("my"));
+    $("podTopTab").addEventListener("click", () => showPodPage("top"));
+    (() => { // swipe left/right between My podcasts and Top 250
+      let sx = 0, sy = 0;
+      const view = $("podcastsView");
+      view.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+      view.addEventListener("touchend", (e) => {
+        if ($("podFeedView").style.display !== "none") return;
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        if (dx < 0 && podPage === "my") showPodPage("top");
+        else if (dx > 0 && podPage === "top") showPodPage("my");
+      }, { passive: true });
+    })();
     $("newsRefresh").addEventListener("click", () => loadNews(newsActive || NEWS_FEEDS[0].id, true));
     $("nflRadioBtn").addEventListener("click", () => { radioLoadedOnce = true; switchTab("radio"); radioGenre = "nflradio"; radioQuery = ""; $("radioQuery").value = ""; loadRadioGenre("nflradio"); });
     $("newsAddForm").addEventListener("submit", (e) => {

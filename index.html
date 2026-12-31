@@ -408,9 +408,15 @@
     #forceFs.rotated .force-inner { width: 100dvh; height: 100dvw; transform: translate(-50%,-50%) rotate(90deg); }
     #forceFs:not(.rotated) .force-inner { width: 100dvw; height: 100dvh; transform: translate(-50%,-50%); }
     #forceFs video, #forceFs iframe { width: 100%; height: 100%; object-fit: contain; background: #000; border: 0; display: block; }
-    #forceFsControls { position: absolute; inset: 0; z-index: 2; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+    #forceFs.portrait-video .force-inner { width: 100dvw; height: 100dvh; transform: translate(-50%,-50%); }
+    #forceFs.portrait-video video { object-fit: contain; }
+    #forceFs.fs-fill video { object-fit: cover; }
+    #forceFsControls { position: absolute; top: 50%; left: 50%; z-index: 2; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+    #forceFs.rotated #forceFsControls { width: 100dvh; height: 100dvw; transform: translate(-50%,-50%) rotate(90deg); }
+    #forceFs:not(.rotated) #forceFsControls { width: 100dvw; height: 100dvh; transform: translate(-50%,-50%); }
     #forceFs.show-controls #forceFsControls { opacity: 1; }
     #forceFs.show-controls #forceFsControls button { pointer-events: auto; }
+    #forceFs.rotated #forceFsBar { bottom: 18px; }
     #forceFsBar { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%);
       display: flex; gap: 0.6rem; }
     #forceFsBar button { min-height: 52px; padding: 0 1.1rem; border-radius: 999px; font-size: 1rem;
@@ -419,13 +425,15 @@
       border-radius:999px; background:rgba(0,0,0,.6); color:#fff; font-size:1.3rem; font-weight:700;
       opacity:0; pointer-events:none; transition:opacity .18s; }
     #forceFsSeekFlash.show { opacity:1; }
-    #forceFsScrubRow { position:absolute; left:16px; right:16px; bottom:calc(env(safe-area-inset-bottom) + 84px);
-      display:flex; align-items:center; gap:.7rem; color:#2fd68a; font-variant-numeric:tabular-nums; font-weight:700; }
-    #forceFsScrub { flex:1; height:52px; margin:0; -webkit-appearance:none; appearance:none; background:transparent; touch-action:none; }
+    #forceFsScrubRow { position:absolute; left:20px; right:20px; bottom:calc(env(safe-area-inset-bottom) + 88px); padding:0 2px; box-sizing:border-box;
+      display:flex; align-items:center; gap:.7rem; color:#2fd68a; font-variant-numeric:tabular-nums; font-weight:700; touch-action:none; }
+    #forceFs.rotated #forceFsScrubRow { bottom:88px; }
+    #forceFsScrub { flex:1; height:52px; margin:0; -webkit-appearance:none; appearance:none; background:transparent; touch-action:none; pointer-events:none; }
     #forceFsScrub::-webkit-slider-runnable-track { height:5px; background:rgba(47,214,138,.4); border-radius:3px; }
-    #forceFsScrub::-webkit-slider-thumb { -webkit-appearance:none; width:24px; height:36px; margin-top:-15.5px;
+    #forceFsScrub::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:28px; margin-top:-11.5px;
       border-radius:6px; background:#2fd68a; }
-    #forceFs.show-controls #forceFsScrub { pointer-events:auto; }
+    #forceFs.show-controls #forceFsScrubRow { pointer-events:auto; }
+    #forceFs.rotated #forceFsExit { top: 14px; }
     #forceFsExit { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 14px; z-index: 2;
       width: 52px; height: 52px; border-radius: 50%; font-size: 1.3rem; background: rgba(0,0,0,0.55);
       color: #fff; border: 1px solid rgba(255,255,255,0.5); }
@@ -861,7 +869,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v116</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v117</div>
   </aside>
 
   <!-- Player -->
@@ -1008,7 +1016,11 @@
       });
       return dashLibPromise;
     }
-    function killDash() { if (dashPlayer) { try { dashPlayer.reset(); } catch {} dashPlayer = null; } }
+    function killDash() { if (dashPlayer) { try { dashPlayer.reset(); } catch {} dashPlayer = null; }
+      // dash.js/Managed Media Source may leave el.srcObject set; srcObject
+      // takes precedence over the src attribute, so a later Archive/native
+      // mount would silently keep the dead MSE source and never play.
+      const v = mediaEls.video; if (v && v.srcObject) { try { v.srcObject = null; } catch {} } }
     // Honest controls: an embed iframe (nocookie / Archive embed) can't be
     // driven by our buttons, so disable them and say to tap the video.
     // Native element playback (DASH, Archive file, Live TV) re-enables all.
@@ -1611,7 +1623,7 @@
       discardPrepared();
       for (const kind of ["audio", "video"]) {
         const m = mediaEls[kind];
-        if (m) { savePos(m); try { m.pause(); m.removeAttribute("src"); m.load(); } catch {} m._posKey = null; m._srcKey = null; }
+        if (m) { savePos(m); try { m.pause(); m.srcObject = null; m.removeAttribute("src"); m.load(); } catch {} m._posKey = null; m._srcKey = null; m._errorFor = null; }
       }
       $("playerStage").innerHTML = ""; usingEmbed = false; setPlaying(false); syncEmbedControls();
       currentKind = null; currentTrackTitle = ""; currentArtist = "";
@@ -1635,9 +1647,11 @@
         : "";
       if (kind === "audio") { stage.querySelector(".c-label").textContent = label || ""; stage.querySelector(".c-note").textContent = note || ""; }
       stage.appendChild(m);
+      if (m.srcObject) { try { m.srcObject = null; } catch {} }
+      m._errorFor = null;
       m._posKey = posKey || null;
-      m._autoAdvance = !!auto; m._userPaused = false; m._retryN = 0; m.preload = (activeItem && activeItem._radio) ? "auto" : "metadata";
-      if (poster && kind !== "audio") m.poster = poster;
+      m._autoAdvance = !!auto; m._userPaused = false; m._retryN = 0; m.preload = (kind === "video" || (activeItem && activeItem._radio)) ? "auto" : "metadata";
+      if (kind !== "audio") m.poster = poster || "";
       if (m._srcKey !== src) { m._srcKey = src; m.src = src; }
       else if (m.ended) { try { m.currentTime = 0; } catch {} }
       updateMediaSessionMetadata(); updateMediaSessionState();
@@ -1733,9 +1747,28 @@
       const el = inner.firstElementChild;
       if (el && forceFsHome) forceFsHome.appendChild(el);
       forceFsHome = null;
-      box.classList.remove("open", "rotated", "show-controls");
+      box.classList.remove("open", "rotated", "show-controls", "portrait-video", "fs-fill");
       clearTimeout(forceFsHideTimer); clearTimeout(forceFsTapTimer); clearTimeout(forceFsFlashTimer);
       clearInterval(forceFsSyncTimer); forceFsSyncTimer = 0;
+    }
+    function forceFsIsPortrait(el) {
+      if (!el) return false;
+      if (el.tagName === "VIDEO" && el.videoWidth && el.videoHeight)
+        return el.videoWidth < el.videoHeight * 1.05; // portrait + square-ish upright
+      if (el.tagName === "IFRAME") {
+        const t = ((activeItem && (activeItem.title || activeItem.identifier)) || "") + " " + (el.src || "");
+        return /shorts\//i.test(t); // known portrait embed; else assume 16:9
+      }
+      return false; // metadata not in yet: assume landscape, re-evaluated on loadedmetadata
+    }
+    function applyForceFsOrientation(el) {
+      const box = $("forceFs");
+      el = el || $("forceFsInner").firstElementChild;
+      if (!el) return;
+      const portrait = forceFsIsPortrait(el);
+      box.classList.toggle("portrait-video", portrait);
+      box.classList.toggle("rotated", !portrait && window.innerHeight > window.innerWidth);
+      box.classList.toggle("fs-fill", portrait && settings.aspect === "fill");
     }
     function goFullscreen() {
       // Force true full-screen landscape, regardless of orientation lock/tilt.
@@ -1745,12 +1778,17 @@
       const box = $("forceFs"), inner = $("forceFsInner");
       forceFsHome = stage;
       inner.appendChild(el);
-      box.classList.toggle("rotated", window.innerHeight > window.innerWidth);
+      applyForceFsOrientation(el);
       box.classList.add("open");
       pokeForceFsControls(); syncForceFsScrub();
       clearInterval(forceFsSyncTimer); forceFsSyncTimer = setInterval(syncForceFsScrub, 500);
-      if (el.tagName === "VIDEO" && el.paused) el.play().catch(() => {});
-      try { screen.orientation?.lock?.("landscape").catch(() => {}); } catch {}
+      if (el.tagName === "VIDEO") {
+        if (!el.dataset.fsOrientBound) { el.dataset.fsOrientBound = "1";
+          ["loadedmetadata", "loadeddata", "resize"].forEach(ev =>
+            el.addEventListener(ev, () => { if ($("forceFs").classList.contains("open")) applyForceFsOrientation(el); })); }
+        if (el.paused) el.play().catch(() => {});
+      }
+      try { if (box.classList.contains("rotated")) screen.orientation?.lock?.("landscape").catch(() => {}); else screen.orientation?.unlock?.(); } catch {}
     }
     $("forceFsExit").addEventListener("click", exitForceFs);
     let forceFsHideTimer = 0;
@@ -1775,16 +1813,21 @@
       f.classList.add("show"); clearTimeout(forceFsFlashTimer);
       forceFsFlashTimer = setTimeout(() => f.classList.remove("show"), 650);
     }
-    $("forceFsScrub").addEventListener("input", (e) => {
-      forceFsScrubbing = true; const m = forceFsVideo();
-      if (m && isFinite(m.duration) && m.duration) $("forceFsCur").textContent = fmtClock(m.duration * e.target.value / 1000);
-      pokeForceFsControls();
-    });
-    $("forceFsScrub").addEventListener("change", (e) => {
-      const m = forceFsVideo();
-      if (m && isFinite(m.duration) && m.duration) m.currentTime = m.duration * e.target.value / 1000;
-      forceFsScrubbing = false; syncForceFsScrub(); pokeForceFsControls();
-    });
+    function forceFsScrubFraction(e) { const r = $("forceFsScrub").getBoundingClientRect();
+      const f = $("forceFs").classList.contains("rotated") ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
+      return Math.max(0, Math.min(1, f || 0)); }
+    function forceFsScrubPreview(e) { const m = forceFsVideo(); const f = forceFsScrubFraction(e);
+      $("forceFsScrub").value = Math.round(f * 1000);
+      if (m && isFinite(m.duration) && m.duration) $("forceFsCur").textContent = fmtClock(m.duration * f);
+      pokeForceFsControls(); return f; }
+    $("forceFsScrubRow").addEventListener("pointerdown", (e) => { e.preventDefault(); forceFsScrubbing = true;
+      try { $("forceFsScrubRow").setPointerCapture(e.pointerId); } catch {} forceFsScrubPreview(e); });
+    $("forceFsScrubRow").addEventListener("pointermove", (e) => { if (forceFsScrubbing) forceFsScrubPreview(e); });
+    const forceFsScrubEnd = (e) => { if (!forceFsScrubbing) return; const f = forceFsScrubPreview(e); const m = forceFsVideo();
+      if (m && isFinite(m.duration) && m.duration) m.currentTime = m.duration * f;
+      forceFsScrubbing = false; syncForceFsScrub(); pokeForceFsControls(); };
+    $("forceFsScrubRow").addEventListener("pointerup", forceFsScrubEnd);
+    $("forceFsScrubRow").addEventListener("pointercancel", () => { forceFsScrubbing = false; syncForceFsScrub(); });
     $("forceFs").addEventListener("click", (e) => {
       if (e.target.closest("button") || e.target.closest("#forceFsScrubRow")) return;
       const box = $("forceFs");
@@ -1807,8 +1850,10 @@
     $("forceFsSpeed").addEventListener("click", () => { $("speedBtn").click(); $("forceFsSpeed").textContent = $("speedBtn").textContent; pokeForceFsControls(); });
     window.addEventListener("resize", () => {
       const box = $("forceFs");
-      if (box.classList.contains("open"))
-        box.classList.toggle("rotated", window.innerHeight > window.innerWidth);
+      if (box.classList.contains("open")) applyForceFsOrientation();
+    });
+    window.addEventListener("orientationchange", () => {
+      if ($("forceFs").classList.contains("open")) setTimeout(applyForceFsOrientation, 60);
     });
 
     async function openOfflineItem(key, opts = {}) {
@@ -1891,7 +1936,17 @@
 
         const files = (meta.files || []).filter(f => f.name && !f.name.endsWith("_meta.xml"));
         const has = (f, exts) => exts.some(e => f.name.toLowerCase().endsWith(e));
-        const rank = (f) => (f.name.toLowerCase().endsWith(".mp3") || f.name.toLowerCase().endsWith(".mp4")) ? 0 : 1;
+        // iPhone decodes H.264/HEVC only: Archive "512Kb MPEG4"/"HiRes MPEG4"
+        // are MPEG-4 Part 2 and will not play, so h.264 must rank first and
+        // those derivatives last (they used to sort first by format name).
+        const rank = (f) => {
+          const n = f.name.toLowerCase(), fmt = String(f.format || "").toLowerCase();
+          if (n.endsWith(".mp3")) return 0;
+          if (/h\.?264|avc/.test(fmt)) return 0;
+          if (n.endsWith(".mp4") || n.endsWith(".m4v") || n.endsWith(".mov")) return /mpeg4|512kb|hires/.test(fmt) || /_512kb|_edit/.test(n) ? 3 : 1;
+          if (n.endsWith(".webm")) return 2;
+          return 4; // .ogv etc: no iOS decode, embed fallback territory
+        };
         const order = (a, b) => rank(a) - rank(b) || String(a.format || "").localeCompare(String(b.format || "")) || natural(a.name, b.name);
         const pv = files.filter(f => has(f, HTML5_VIDEO_EXTS)).sort(order);
         const pa = files.filter(f => has(f, HTML5_AUDIO_EXTS)).sort(order);
@@ -1900,7 +1955,10 @@
         if (!activeFiles.length) { $("saveOfflineBtn").disabled = true; renderEmbed(); return; }
         fillSelect(activeFiles, false);
         const last = localStorage.getItem("AElast::" + item.identifier);
-        const start = Math.max(0, activeFiles.findIndex(f => f.name === last));
+        let start = Math.max(0, activeFiles.findIndex(f => f.name === last));
+        // Don't resume into an encoding this phone can't decode (e.g. an old
+        // 512Kb MPEG4 pick) when a better-ranked video file exists.
+        if (item.mediatype !== "audio" && activeFiles[start] && rank(activeFiles[start]) > 1 && activeFiles.some(f => rank(f) <= 1 && detectKindAndMime(f.name).kind === "video")) start = 0;
         $("fileSelect").value = start; await loadSelectedFile(start);
       } catch (err) {
         console.error(err);
@@ -1979,6 +2037,27 @@
         auto: opts.auto
       });
       if (oldUrl && oldUrl !== src) URL.revokeObjectURL(oldUrl);
+      // Archive native video: if this encoding won't decode/play on this
+      // phone, automatically try the next playable video file, then the
+      // Archive embed — instead of leaving a black player.
+      if (info.kind === "video" && !file._radio && !file._tv && !isBlob && activeItem && !activeItem._yt) {
+        const tried = new Set(opts._archiveTried || []); tried.add(index);
+        const itemAtMount = activeItem, elAtMount = currentMedia();
+        let done = false;
+        const failOver = () => {
+          if (done || activeItem !== itemAtMount || usingEmbed) return;
+          if (elAtMount && elAtMount.readyState >= 2 && elAtMount.videoWidth > 0) return;
+          done = true;
+          const next = activeFiles.findIndex((f, i) => !tried.has(i) && detectKindAndMime(f.name).kind === "video" && detectKindAndMime(f.name).playable && !/\.ogv$/i.test(f.name));
+          if (next >= 0) { setLcd("TRYING ANOTHER ENCODING…"); $("fileSelect").value = next; loadSelectedFile(next, { _archiveTried: [...tried] }); }
+          else { setLcd("USING ARCHIVE EMBED…"); renderEmbed(); }
+        };
+        if (elAtMount) {
+          elAtMount.addEventListener("error", failOver, { once: true });
+          elAtMount.addEventListener("playing", () => { done = true; }, { once: true });
+          setTimeout(failOver, 12000);
+        }
+      }
       prepareNext();
     }
 
@@ -2698,7 +2777,7 @@
       el._posKey = "yt:" + v.id; el._autoAdvance = false; el._userPaused = false; el._retryN = 0;
       el._srcKey = "dash:" + v.id; el._errorFor = null; el.preload = "auto";
       if (v.thumbnail) el.poster = v.thumbnail;
-      try { el.removeAttribute("src"); el.load(); } catch {}
+      try { el.srcObject = null; el.removeAttribute("src"); el.load(); } catch {}
       el.playbackRate = settings.speed || 1;
       updateMediaSessionMetadata(); updateMediaSessionState(); hideMini();
       setLcd("▶ LOADING…"); setPlaying(false);

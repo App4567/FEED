@@ -735,6 +735,7 @@
           <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
             <select id="bookmarkSort" aria-label="Sort bookmarks"><option value="new">Newest</option><option value="title">A → Z</option></select>
             <button id="exportBtn" class="secondary small" type="button">Export</button>
+            <button id="shareBackupBtn" class="primary small" type="button">📤 Send backup to Ember</button>
             <button id="importBtn" class="secondary small" type="button">Import</button>
             <input id="importFile" type="file" accept="application/json" />
             <button id="clearBookmarksBtn" class="danger small" type="button">Clear</button>
@@ -824,7 +825,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v110</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v111</div>
   </aside>
 
   <!-- Player -->
@@ -3484,6 +3485,12 @@
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
       a.download = "archive-explorer-backup.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
+    async function shareBackup() {
+      const data = { app: "ArchiveExplorer", v: 2, exportedAt: new Date().toISOString(), bookmarks: getBookmarks(), settings, cams: getCustomCams(), podcasts: getPods(), news: loadJSON(NEWS_KEY, []), radio: getRadioStore() };
+      const file = new File([JSON.stringify(data, null, 2)], "feed-backup.json", { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "Feed backup" }); return; } catch {} }
+      exportBackup(); alert("Backup downloaded — send that file to Ember in chat.");
+    }
     async function importBackup(file) {
       try {
         const d = JSON.parse(await file.text());
@@ -3519,6 +3526,7 @@
     $("fullscreenBtn").addEventListener("click", goFullscreen);
     $("clearBookmarksBtn").addEventListener("click", () => { if (confirm("Remove all bookmarks?")) { setBookmarks([]); renderBookmarks(); syncActiveBookmarkButtons(); } });
     $("exportBtn").addEventListener("click", exportBackup);
+    $("shareBackupBtn").addEventListener("click", shareBackup);
     $("importBtn").addEventListener("click", () => $("importFile").click());
     $("importFile").addEventListener("change", (e) => { if (e.target.files[0]) importBackup(e.target.files[0]); e.target.value = ""; });
 

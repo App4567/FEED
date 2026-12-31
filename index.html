@@ -411,10 +411,12 @@
     #forceFs.portrait-video .force-inner { width: 100dvw; height: 100dvh; transform: translate(-50%,-50%); }
     #forceFs.portrait-video video { object-fit: contain; }
     #forceFs.fs-fill video { object-fit: cover; }
-    #forceFsControls { position: absolute; top: 50%; left: 50%; z-index: 2; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+    #forceFsControls { position: absolute; top: 50%; left: 50%; z-index: 2; pointer-events: none; }
+    #forceFsScrubRow, #forceFsBar { opacity: 0; transition: opacity 0.25s; }
     #forceFs.rotated #forceFsControls { width: 100dvh; height: 100dvw; transform: translate(-50%,-50%) rotate(90deg); }
     #forceFs:not(.rotated) #forceFsControls { width: 100dvw; height: 100dvh; transform: translate(-50%,-50%); }
-    #forceFs.show-controls #forceFsControls { opacity: 1; }
+    #forceFs.show-controls #forceFsScrubRow, #forceFs.show-controls #forceFsBar { opacity: 1; }
+    #forceFs.show-controls #forceFsExit { opacity: 1; }
     #forceFs.show-controls #forceFsControls button { pointer-events: auto; }
     #forceFs.rotated #forceFsBar { bottom: 18px; }
     #forceFsBar { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%);
@@ -434,9 +436,11 @@
       border-radius:6px; background:#2fd68a; }
     #forceFs.show-controls #forceFsScrubRow { pointer-events:auto; }
     #forceFs.rotated #forceFsExit { top: 14px; }
-    #forceFsExit { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 14px; z-index: 2;
-      width: 52px; height: 52px; border-radius: 50%; font-size: 1.3rem; background: rgba(0,0,0,0.55);
-      color: #fff; border: 1px solid rgba(255,255,255,0.5); }
+    #forceFsExit { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 14px; z-index: 2;
+      width: 52px; height: 52px; border-radius: 50%; font-size: 1.15rem; background: rgba(0,0,0,0.55);
+      color: #fff; border: 1px solid rgba(255,255,255,0.5); opacity: 0.35; pointer-events: auto !important;
+      touch-action: manipulation; transition: opacity 0.25s; }
+    #forceFsExit::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
     video::-webkit-media-controls, video::-webkit-media-controls-enclosure,
     video::-webkit-media-controls-panel, video::-webkit-media-controls-play-button,
     video::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }
@@ -868,7 +872,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v119</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v120</div>
   </aside>
 
   <!-- Player -->
@@ -1169,7 +1173,10 @@
       applyView();
       if (typeof applyPlayerPrefs === "function") applyPlayerPrefs();
     }
-    function saveSettings() { saveJSON(SETTINGS_KEY, settings); }
+    // Aspect is per-video only: never persisted, every video starts Original.
+    function persistedSettings() { const { aspect, ...rest } = settings; return rest; }
+    function resetAspect() { settings.aspect = "original"; try { applyAspect(); } catch {} }
+    function saveSettings() { saveJSON(SETTINGS_KEY, persistedSettings()); }
     function openSettings() { $("settingsBackdrop").classList.add("open"); $("settingsDrawer").classList.add("open"); }
     function closeSettings() { $("settingsBackdrop").classList.remove("open"); $("settingsDrawer").classList.remove("open"); }
 
@@ -1861,6 +1868,7 @@
       if (!opts.prepared && key === activeOfflineKey && currentMedia() && currentMedia().getAttribute("src")) {
         $("modalBackdrop").classList.add("open"); pushPlayerHist(); hideMini(); return;
       }
+      resetAspect();
       let record, src, isBlob = true;
       if (opts.prepared && opts.prepared.record && opts.prepared.key === key) {
         // Prepared path: NO await before mountMedia/play — runs synchronously
@@ -1899,6 +1907,7 @@
     }
 
     function prepOnlineModal(item, metaText) {
+      resetAspect();
       ytPlayToken++; killDash();
       setModalMode(false, !!item._pod, !!item._radio); syncActiveBookmarkButtons();
       // 🎲 Shuffle station is radio-only (YouTube/TV items also carry _radio).
@@ -1976,6 +1985,7 @@
 
     async function loadSelectedFile(index, opts = {}) {
       const file = activeFiles[index]; if (!file || !activeItem) return;
+      if (!opts._archiveTried) resetAspect();
       const key = `${activeItem.identifier}::${file.name}`;
       if (!file._radio) { try { localStorage.setItem("AElast::" + activeItem.identifier, file.name); } catch {} }
       let src, isBlob = false, alreadySaved = false;
@@ -3749,7 +3759,7 @@
 
     // ---------- Backup ----------
     function exportBackup() {
-      const data = { app: "ArchiveExplorer", v: 2, exportedAt: new Date().toISOString(), bookmarks: getBookmarks(), settings, cams: getCustomCams(), podcasts: getPods(), news: loadJSON(NEWS_KEY, []), radio: getRadioStore() };
+      const data = { app: "ArchiveExplorer", v: 2, exportedAt: new Date().toISOString(), bookmarks: getBookmarks(), settings: persistedSettings(), cams: getCustomCams(), podcasts: getPods(), news: loadJSON(NEWS_KEY, []), radio: getRadioStore() };
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
       a.download = "archive-explorer-backup.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
@@ -3762,7 +3772,7 @@
         if (Array.isArray(d.podcasts)) saveJSON(PODS_KEY, merge(getPods(), d.podcasts, p => p.url));
         if (Array.isArray(d.news)) saveJSON(NEWS_KEY, merge(loadJSON(NEWS_KEY, []), d.news, n => n.url));
         if (d.radio && Array.isArray(d.radio.favs)) { const store = getRadioStore(); store.favs = merge(store.favs, d.radio.favs, x => x.uuid); saveJSON(RADIO_KEY, store); }
-        if (d.settings && typeof d.settings === "object") { settings = { ...settings, ...d.settings }; saveSettings(); applySettings(); }
+        if (d.settings && typeof d.settings === "object") { settings = { ...settings, ...d.settings, aspect: "original" }; saveSettings(); applySettings(); }
         renderBookmarks(); alert("Backup imported.");
       } catch { alert("That file doesn't look like a valid backup."); }
     }
@@ -3916,7 +3926,7 @@
     $("aspectBtn").addEventListener("click", () => {
       const i = ASPECTS.findIndex(([k]) => k === settings.aspect);
       settings.aspect = ASPECTS[(i + 1) % ASPECTS.length][0];
-      saveSettings(); applyAspect();
+      applyAspect(); // per-video only, not saved
     });
     $("vizBtn").addEventListener("click", () => {
       settings.viz = settings.viz === "bars" ? "wave" : settings.viz === "wave" ? "off" : "bars";
@@ -4072,12 +4082,12 @@
     });
 
     // ---------- Init ----------
-    settings = { ...settings, ...loadJSON(SETTINGS_KEY, {}) };
+    settings = { ...settings, ...loadJSON(SETTINGS_KEY, {}), aspect: "original" };
     applySettings(); setupMediaSessionHandlers(); updateBookmarkCount(); switchTab("home");
     dbReady = openDB().then(async () => {
       await restoreFromKv();
       if (localStorage.getItem(PODS_KEY) === null) saveJSON(PODS_KEY, DEFAULT_PODS); // seed once
-      settings = { ...settings, ...loadJSON(SETTINGS_KEY, {}) };
+      settings = { ...settings, ...loadJSON(SETTINGS_KEY, {}), aspect: "original" };
       applySettings(); updateBookmarkCount(); updateStorageStats(); if (currentTab === "podcasts") renderPodSubs();
     });
     dbReady.catch(console.error);

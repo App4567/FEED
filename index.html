@@ -503,7 +503,8 @@
             <option value="image">Images</option>
           </select>
           <select id="sort" aria-label="Sort by">
-            <option value="downloads desc" selected>Most Viewed</option>
+            <option value="relevance" selected>Best Match</option>
+            <option value="downloads desc">Most Viewed</option>
             <option value="week desc">Trending This Week</option>
             <option value="publicdate desc">Newest Uploads</option>
             <option value="year desc">Year (New → Old)</option>
@@ -828,7 +829,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v108</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v109</div>
   </aside>
 
   <!-- Player -->
@@ -1253,13 +1254,14 @@
       const yearFrom = $("yearFrom").value.trim(), yearTo = $("yearTo").value.trim();
       const exactTitle = $("exactTitle").checked, showCollections = $("showCollections").checked;
       $("showCollectionsLabel").classList.toggle("active-pill", showCollections);
-      const clauses = [rawQuery ? (exactTitle ? `title:(${rawQuery})` : `(${rawQuery})`) : "*:*"];
+      const escQ = rawQuery.replace(/[()\[\]{}^"~*?:\\\/]/g, " ").replace(/\s+/g, " ").trim();
+      const clauses = [escQ ? (exactTitle ? `title:(${escQ})` : `(title:(${escQ}) OR creator:(${escQ}) OR subject:(${escQ}))`) : "*:*"];
       if (activeCollection) clauses.push(`collection:(${activeCollection.id})`);
       if (showCollections) clauses.push("mediatype:(collection)"); else if (mediatype !== "all") clauses.push(`mediatype:(${mediatype})`);
       if (yearFrom || yearTo) clauses.push(`year:[${yearFrom || "1800"} TO ${yearTo || "2030"}]`);
       const params = new URLSearchParams({ q: clauses.join(" AND "), output: "json", rows: ROWS, page: currentPage });
       ["identifier", "title", "year", "creator", "mediatype", "downloads"].forEach(f => params.append("fl[]", f));
-      params.append("sort[]", sort);
+      if (sort !== "relevance") params.append("sort[]", sort); else if (!escQ) params.append("sort[]", "downloads desc");
       $("statusText").textContent = showCollections ? "Loading collections..." : activeCollection ? `Browsing ${activeCollection.title}...` : "Searching Archive.org...";
       $("results").innerHTML = ""; $("pagination").style.display = "none";
       try {
@@ -1267,7 +1269,7 @@
         const data = await res.json(); let docs = data.response?.docs || []; firstLoad = false;
         if (rawQuery && !showCollections && mediatype === "all" && !activeCollection && page === 1) {
           try {
-            const cp = new URLSearchParams({ q: `(${rawQuery}) AND mediatype:(collection)`, output: "json", rows: 12, page: 1 });
+            const cp = new URLSearchParams({ q: `(title:(${escQ}) OR subject:(${escQ})) AND mediatype:(collection)`, output: "json", rows: 12, page: 1 });
             ["identifier","title","year","creator","mediatype","downloads"].forEach(f => cp.append("fl[]", f));
             cp.append("sort[]", "downloads desc");
             const cd = await (await fetch(`https://archive.org/advancedsearch.php?${cp.toString()}`)).json();

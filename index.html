@@ -274,11 +274,17 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .reel { animation: none; } }
     .wm-lcd { margin-top: 0.65rem; background: rgba(47,214,138,0.10); color: #7dffc4; border: 1px solid rgba(47,214,138,0.35); border-radius: 10px; padding: 0.4rem 0.6rem; font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 8px rgba(47,214,138,0.6); }
+    /* Transport row under seek bar: five sleek icon+label buttons */
     .wm-buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 0.7rem; }
-    .wm-btn { background: rgba(255,255,255,0.09); color: var(--text); border: 1px solid var(--border); border-radius: 16px; padding: 0; min-height: 60px; font-size: 1.15rem; box-shadow: none; }
-    .wm-btn:hover { background: rgba(255,255,255,0.16); }
-    .wm-btn:active { transform: scale(0.95); }
-    .wm-btn.play { background: var(--grad); color: #fff; border-color: transparent; font-size: 1.35rem; box-shadow: 0 8px 22px rgba(0,0,0,0.45); }
+    .wm-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid rgba(255,255,255,0.10); border-radius: 18px; padding: 8px 2px 7px; min-height: 64px; box-shadow: none; -webkit-tap-highlight-color: transparent; }
+    .wm-btn svg { width: 24px; height: 24px; flex: none; }
+    .wm-btn .wm-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; line-height: 1; opacity: 0.85; }
+    .wm-btn:hover { background: rgba(255,255,255,0.12); }
+    .wm-btn:active { transform: scale(0.96); background: rgba(255,255,255,0.16); }
+    .wm-btn.play { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 8px 22px rgba(0,0,0,0.45); }
+    .wm-btn.play .icon-pause { display: none; }
+    .wm-btn.play.is-playing .icon-pause { display: block; }
+    .wm-btn.play.is-playing .icon-play { display: none; }
 
     .modal-content { padding: 0.85rem 0.9rem calc(env(safe-area-inset-bottom) + 1.6rem); display: grid; gap: 0.65rem; }
     .primary-actions, .file-controls { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
@@ -498,7 +504,7 @@
 .modal.is-video #vidTimeRow{display:flex;justify-content:space-between;color:#aaa;font-family:ui-monospace,monospace;padding:0 2px}
 #vidControls{display:none}
 .modal.is-video #vidControls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-#vidControls button{min-height:62px;border:0;border-radius:14px;background:#222;color:#fff;font:inherit;font-weight:700;font-size:1rem;padding:.7rem 1rem;box-shadow:none;cursor:pointer}
+#vidControls button{min-height:62px;border:1px solid rgba(255,255,255,.10);border-radius:18px;background:rgba(255,255,255,.06);color:#fff;font:inherit;font-weight:700;font-size:1rem;padding:.7rem 1rem;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #vidControls button:active{opacity:.75}
 #vidPlay{grid-column:1/-1;background:#ff3b30 !important;font-size:1.3rem;min-height:72px}
 #vidControls button:disabled{opacity:.4;cursor:default}
@@ -510,6 +516,13 @@
 .modal.is-video .player-extras{justify-content:flex-start}
 .modal.is-video .player-extras button{background:#222 !important;color:#fff !important;border:0 !important;box-shadow:none;border-radius:14px;min-height:52px}
 .modal.is-video .modal-content{background:#000}
+/* Audio player cleanup: video-only / unnecessary buttons hidden when not video.
+   Kept: play/pause, seek, +-15s, prev/next, chapters (fileSelect), bookmark,
+   save offline / save ALL, minimise/close, radio shuffle+favorite, YT Watch. */
+.modal:not(.is-video) #fullscreenBtn,.modal:not(.is-video) #aspectBtn,
+.modal:not(.is-video) #speedBtn,.modal:not(.is-video) #loopBtn,
+.modal:not(.is-video) #infoBtn,.modal:not(.is-video) #toggleEmbedBtn,
+.modal:not(.is-video) #zipLink,.modal:not(.is-video) #downloadLink{display:none !important}
 /* Modern clean video cards: tap thumbnail to watch, small 🎧 only */
 #ytResults .card,#homeVideos .card{background:#111;border:1px solid #222;border-radius:18px;overflow:hidden;box-shadow:none;cursor:pointer}
 #ytResults .card img,#homeVideos .card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#222}
@@ -570,8 +583,8 @@
             <option value="image">Images</option>
           </select>
           <select id="sort" aria-label="Sort by">
-            <option value="relevance" selected>Best Match</option>
-            <option value="downloads desc">Most Viewed</option>
+            <option value="relevance">Best Match</option>
+            <option value="downloads desc" selected>Most Viewed</option>
             <option value="week desc">Trending This Week</option>
             <option value="publicdate desc">Newest Uploads</option>
             <option value="year desc">Year (New → Old)</option>
@@ -899,7 +912,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v126</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v127</div>
   </aside>
 
   <!-- Player -->
@@ -942,11 +955,11 @@
           <button id="vidFwd" type="button">15s ⏩</button>
         </div>
         <div class="wm-buttons">
-          <button class="wm-btn" id="wmPrev" type="button" aria-label="Previous track">⏮</button>
-          <button class="wm-btn" id="wmRew" type="button" aria-label="Back 15 seconds">⏪</button>
-          <button class="wm-btn play" id="wmPlay" type="button" aria-label="Play / pause">▶</button>
-          <button class="wm-btn" id="wmFf" type="button" aria-label="Forward 15 seconds">⏩</button>
-          <button class="wm-btn" id="wmNext" type="button" aria-label="Next track">⏭</button>
+          <button class="wm-btn" id="wmPrev" type="button" aria-label="Previous track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor" stroke="none"/><line x1="5" y1="5" x2="5" y2="19"/></svg><span class="wm-label">Prev</span></button>
+          <button class="wm-btn" id="wmRew" type="button" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span class="wm-label">−15s</span></button>
+          <button class="wm-btn play" id="wmPlay" type="button" aria-label="Play / pause"><svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4" fill="currentColor"/></svg><svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></svg><span class="wm-label" id="wmPlayLabel">Play</span></button>
+          <button class="wm-btn" id="wmFf" type="button" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span class="wm-label">+15s</span></button>
+          <button class="wm-btn" id="wmNext" type="button" aria-label="Next track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none"/><line x1="19" y1="5" x2="19" y2="19"/></svg><span class="wm-label">Next</span></button>
         </div>
       </div>
 
@@ -1601,7 +1614,8 @@
     const cleanTrackName = (name) => String(name || "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_]+/g, " ").trim();
     function setPlaying(on) {
       $("playerStage").classList.toggle("playing", on);
-      $("wmPlay").textContent = on ? "⏸" : "▶";
+      $("wmPlay").classList.toggle("is-playing", on);
+      $("wmPlayLabel").textContent = on ? "Pause" : "Play";
       if (!usingEmbed) $("vidPlay").textContent = on ? "⏸ Pause" : "▶ Play";
       $("miniPlay").textContent = on ? "⏸" : "▶";
     }
@@ -1696,7 +1710,7 @@
       m.addEventListener("play", () => { setPlaying(true); updateMediaSessionState(); updateMini(); });
       m.addEventListener("playing", () => { if (typeof syncViz === "function") syncViz(); autoSkipCount = 0; m._autoAdvance = false; if (!m._priming) { m._hasPlayed = true; m._tapToPlay = false; } setPlaying(true); updateMediaSessionState(); updateMini(); });
       m.addEventListener("pause", () => { setPlaying(false); savePos(m); updateMediaSessionState(); updateMini(); });
-      m.addEventListener("timeupdate", () => { if (m.playbackRate !== (settings.speed || 1)) m.playbackRate = settings.speed || 1; if (!m._priming && m.loop !== !!settings.loop) m.loop = !!settings.loop;
+      m.addEventListener("timeupdate", () => { const wantRate = kind === "video" ? (settings.speed || 1) : 1; if (m.playbackRate !== wantRate) m.playbackRate = wantRate; const wantLoop = kind === "video" && !!settings.loop; if (!m._priming && m.loop !== wantLoop) m.loop = wantLoop;
         const n = Date.now();
         if (n - (m._infoAt || 0) > 1000) { m._infoAt = n; updatePlayerInfo(); }
         if (n - lastSave > 5000) { lastSave = n; savePos(m); updateMediaSessionState(); }
@@ -1793,7 +1807,7 @@
       if (m.srcObject) { try { m.srcObject = null; } catch {} }
       m._errorFor = null;
       m._posKey = posKey || null;
-      m._autoAdvance = !!auto; m._userPaused = false; m._retryN = 0; m._hasPlayed = false; m._tapToPlay = false; m._priming = false; m.loop = !!settings.loop; m.preload = "auto";
+      m._autoAdvance = !!auto; m._userPaused = false; m._retryN = 0; m._hasPlayed = false; m._tapToPlay = false; m._priming = false; m.loop = kind === "video" && !!settings.loop; m.playbackRate = kind === "video" ? (settings.speed || 1) : 1; m.preload = "auto";
       if (kind !== "audio") m.poster = poster || "";
       if (m._srcKey !== src) { m._srcKey = src; m.src = src; }
       else if (m.ended) { try { m.currentTime = 0; } catch {} }
@@ -2353,7 +2367,7 @@
     }
     function applyPlayerPrefs() {
       const m = currentMedia();
-      if (m) { m.playbackRate = settings.speed || 1; if (!m._priming) m.loop = !!settings.loop; }
+      if (m) { m.playbackRate = currentKind === "video" ? (settings.speed || 1) : 1; if (!m._priming) m.loop = currentKind === "video" && !!settings.loop; }
       $("speedBtn").style.display = currentKind === "video" ? "" : "none";
       $("speedBtn").textContent = `⏩ ${settings.speed || 1}×`;
       $("speedBtn").classList.toggle("on", (settings.speed || 1) !== 1);

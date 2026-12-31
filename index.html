@@ -825,7 +825,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v112</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v113</div>
   </aside>
 
   <!-- Player -->
@@ -1481,23 +1481,19 @@
       m.addEventListener("seeked", () => { savePos(m); updateMediaSessionState(); });
       m.addEventListener("ratechange", updateMediaSessionState);
       m.addEventListener("waiting", () => { if (!m.paused) setLcd("BUFFERING…"); });
-      // Radio reconnect: iOS Low Power + locked screen can starve a live
-      // stream after ~90s. If it stalls/ends/errors while the user still
-      // wants it playing, reload the same stream and keep retrying.
+      // Radio reconnect (lean): no timers while playing. Only if the stream
+      // actually ends/errors locked do we reload it, max 3 tries.
       m._reconnect = () => {
-        if (!activeItem || !activeItem._radio || m._userPaused || !m._srcKey) return;
-        if (m._reconnecting) return; m._reconnecting = true;
+        if (!activeItem || !activeItem._radio || m._userPaused || !m._srcKey || m._reconnecting) return;
         m._retryN = (m._retryN || 0) + 1;
-        const wait = Math.min(30000, 1500 * m._retryN);
-        setLcd("RECONNECTING…");
+        if (m._retryN > 3) return;
+        m._reconnecting = true; setLcd("RECONNECTING…");
         setTimeout(() => {
           m._reconnecting = false;
           if (!activeItem || !activeItem._radio || m._userPaused) return;
-          try { const src = m._srcKey; m.src = src + (src.includes("?") ? "&" : "?") + "r=" + Date.now(); m.load(); const pr = m.play(); if (pr && pr.catch) pr.catch(() => m._reconnect()); }
-          catch { m._reconnect(); }
-        }, wait);
+          try { m.src = m._srcKey; m.load(); const pr = m.play(); if (pr && pr.catch) pr.catch(() => {}); } catch {}
+        }, [5000, 15000, 45000][m._retryN - 1]);
       };
-      ["stalled", "suspend"].forEach(ev => m.addEventListener(ev, () => { if (activeItem && activeItem._radio && !m._userPaused && !m.paused) setTimeout(() => { if (m.readyState < 3 && !m._userPaused) m._reconnect(); }, 8000); }));
       m.addEventListener("playing", () => { m._retryN = 0; });
       m.addEventListener("ended", () => {
         setPlaying(false);
@@ -1512,7 +1508,7 @@
         if (!m.getAttribute("src") || m._errorFor === m._srcKey) return;
         m._errorFor = m._srcKey;
         setPlaying(false); updateMediaSessionState();
-        if (activeItem && activeItem._radio && !m._userPaused && (m._retryN || 0) < 6) { m._errorFor = null; m._reconnect(); return; }
+        if (activeItem && activeItem._radio && !m._userPaused && (m._retryN || 0) < 3) { m._errorFor = null; m._reconnect(); return; }
         if (activeItem && activeItem._radio && autoSkipCount < 5 && stepTrack(1, true)) {
           autoSkipCount++; setLcd("STATION DOWN — SURFING ON…"); return;
         }
@@ -1562,7 +1558,7 @@
       if (kind === "audio") { stage.querySelector(".c-label").textContent = label || ""; stage.querySelector(".c-note").textContent = note || ""; }
       stage.appendChild(m);
       m._posKey = posKey || null;
-      m._autoAdvance = !!auto; m._userPaused = false; m._retryN = 0;
+      m._autoAdvance = !!auto; m._userPaused = false; m._retryN = 0; m.preload = (activeItem && activeItem._radio) ? "auto" : "metadata";
       if (poster && kind !== "audio") m.poster = poster;
       if (m._srcKey !== src) { m._srcKey = src; m.src = src; }
       else if (m.ended) { try { m.currentTime = 0; } catch {} }

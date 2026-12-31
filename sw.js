@@ -1,5 +1,5 @@
 // Feed service worker: app shell always opens offline (stale-while-revalidate).
-const CACHE = "archive-explorer-shell-v128";
+const CACHE = "archive-explorer-shell-v129";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {

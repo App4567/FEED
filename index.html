@@ -899,7 +899,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v124</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v125</div>
   </aside>
 
   <!-- Player -->
@@ -1310,6 +1310,7 @@
     let currentTab = "home";
     function switchTab(tab) {
       currentTab = tab;
+      if (window.__hudTick) window.__hudTick();
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       Object.entries(VIEWS).forEach(([t, id]) => { $(id).style.display = t === tab ? "block" : "none"; });
       $("searchControls").style.display = tab === "search" ? "block" : "none";
@@ -2786,7 +2787,8 @@
       const hud=document.createElement("div"); hud.id="hudClock";
       hud.style.cssText="position:fixed;top:calc(env(safe-area-inset-top) + 0.4rem);right:0.8rem;z-index:130;pointer-events:none;";
       document.body.appendChild(hud);
-      const tick=()=>{ const d=new Date(); hud.textContent="◉ "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+"  SYS NOMINAL"; };
+      const tick=()=>{ const d=new Date(); const ver=currentTab==="home" ? " • "+((($("appVersion").textContent.match(/v\d+/)||[])[0])||"") : ""; hud.textContent="◉ "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+"  SYS NOMINAL"+ver; };
+      window.__hudTick=tick;
       tick(); setInterval(tick,30000);
       document.addEventListener("click",(e)=>{
         if(e.target.closest("#shuffleBtn")||/shuffle/i.test(e.target.textContent||"")){

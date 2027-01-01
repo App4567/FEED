@@ -420,19 +420,44 @@
     /* Safe margin inset: edge-to-edge read as slightly zoomed/cropped under
        the Dynamic Island + rounded corners. Contain inside an inset box so
        the whole frame sits visibly inside the screen on every side. */
-    #forceFs video, #forceFs iframe { position: absolute; inset: 16px 28px; width: calc(100% - 56px); height: calc(100% - 32px); max-width: calc(100% - 56px); max-height: calc(100% - 32px); margin: 0; object-fit: contain !important; object-position: center center; background: #000; border: 0; display: block; }
-    #forceFs.fs-fill video, #forceFs.fs-stretch video { inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
+    /* True contain: the element BOX itself is sized to the video's intrinsic
+       ratio by fitForceFsVideo() (explicit px, centered). Forcing both
+       width+height and relying on object-fit alone stretched on iOS inside
+       the rotated wrapper. Auto/max here is the pre-metadata fallback. */
+    #forceFs video, #forceFs iframe { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: auto; height: auto; max-width: calc(100% - 56px); max-height: calc(100% - 32px); margin: 0; object-fit: contain !important; object-position: center center; background: #000; border: 0; display: block; }
+    #forceFs.fs-fill video, #forceFs.fs-stretch video { inset: 0; top: 0; left: 0; transform: none; width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
     #forceFs.fs-fill video { object-fit: cover !important; }
     #forceFs.fs-stretch video { object-fit: fill !important; }
     #forceFs.portrait-video .force-inner { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
     #forceFs.portrait-video video { object-fit: contain; }
     #forceFsControls { position: absolute; top: 50%; left: 50%; z-index: 2; pointer-events: none; }
-    #forceFsScrubRow { opacity: 0; transition: opacity 0.25s; }
+    #forceFsScrubRow, #forceFsBar { opacity: 0; transition: opacity 0.25s; }
     #forceFs.rotated #forceFsControls { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(-90deg); }
     #forceFs:not(.rotated) #forceFsControls { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
-    #forceFs.show-controls #forceFsScrubRow { opacity: 1; }
+    #forceFs.show-controls #forceFsScrubRow, #forceFs.show-controls #forceFsBar { opacity: 1; }
     #forceFs.show-controls #forceFsExit { opacity: 1; pointer-events: auto; }
     #forceFs.show-controls #forceFsControls button { pointer-events: auto; }
+    /* Fullscreen play/speed: outline icons only — no pill, no fill, no
+       chunky button chrome; just thin strokes over the video. Big
+       invisible tap targets, subtle drop-shadow for legibility. */
+    #forceFsBar { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 80px); transform: translateX(-50%);
+      display: flex; align-items: center; gap: 2rem; }
+    #forceFs.rotated #forceFsBar { bottom: 80px; }
+    #forceFsBar button { width: 56px; height: 56px; min-height: 0; padding: 0; margin: 0;
+      background: transparent !important; border: 0 !important; box-shadow: none !important;
+      color: rgba(255,255,255,0.92); display: flex; align-items: center; justify-content: center; gap: 0.35rem;
+      touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    #forceFsBar button:active { color: #2fd68a; }
+    #forceFsBar svg { width: 30px; height: 30px; flex: none; fill: none; stroke: currentColor;
+      stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.85)); }
+    #forceFsSpeed { width: auto; }
+    #forceFsSpeed svg { width: 25px; height: 25px; }
+    #forceFsSpeedVal { font-size: 0.95rem; font-weight: 500; letter-spacing: 0.02em;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.85); }
+    #forceFsPlay .fs-ico-pause { display: none; }
+    #forceFsPlay.is-playing .fs-ico-play { display: none; }
+    #forceFsPlay.is-playing .fs-ico-pause { display: block; }
     #forceFsScrubRow { position:absolute; left:20px; right:20px; bottom:calc(env(safe-area-inset-bottom) + 18px); padding:0 2px; box-sizing:border-box;
       display:flex; align-items:center; gap:.7rem; color:#2fd68a; font-variant-numeric:tabular-nums; font-weight:700; touch-action:none; }
     #forceFs.rotated #forceFsScrubRow { bottom:18px; }
@@ -913,7 +938,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v132</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v133</div>
   </aside>
 
   <!-- Player -->
@@ -921,6 +946,10 @@
     <div id="forceFsControls">
       <button id="forceFsExit" type="button" aria-label="Exit fullscreen">✕</button>
       <div id="forceFsScrubRow"><span id="forceFsCur">0:00</span><input id="forceFsScrub" type="range" min="0" max="1000" value="0" aria-label="Seek" /><span id="forceFsDur">0:00</span></div>
+      <div id="forceFsBar">
+        <button id="forceFsPlay" type="button" aria-label="Play"><svg class="fs-ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><svg class="fs-ico-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/></svg></button>
+        <button id="forceFsSpeed" type="button" aria-label="Playback speed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6l6 6-6 6M11.5 6l6 6-6 6"/></svg><span id="forceFsSpeedVal">1×</span></button>
+      </div>
     </div>
   </div>
   <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
@@ -1647,8 +1676,30 @@
       const type = /\.png(\?|$)/i.test(src) ? "image/png" : "image/jpeg";
       return ["96x96", "192x192", "256x256", "512x512"].map(sizes => ({ src, sizes, type }));
     }
-    function updateMediaSessionMetadata() {
+    // Fullscreen VIDEO only: clear Media Session so iOS has no now-playing
+    // to show in the Dynamic Island bubble while watching. Best-effort —
+    // iOS may still flash it briefly; the OS draws it, the app can't cover
+    // it. Restored on fullscreen exit / audio mode, so v129 lock-screen
+    // audio controls are untouched. Trade-off: no lock-screen controls
+    // while fullscreen video is open.
+    let mediaSessionSuppressed = false;
+    const MEDIA_SESSION_ACTIONS = ["play", "pause", "stop", "nexttrack", "previoustrack", "seekbackward", "seekforward", "seekto"];
+    function clearMediaSessionForFullscreen() {
+      mediaSessionSuppressed = true;
       if (!("mediaSession" in navigator)) return;
+      try { navigator.mediaSession.metadata = null; } catch {}
+      try { navigator.mediaSession.playbackState = "none"; } catch {}
+      try { navigator.mediaSession.setPositionState && navigator.mediaSession.setPositionState(); } catch {}
+      for (const a of MEDIA_SESSION_ACTIONS) { try { navigator.mediaSession.setActionHandler(a, null); } catch {} }
+    }
+    function restoreMediaSession() {
+      if (!mediaSessionSuppressed) return;
+      mediaSessionSuppressed = false;
+      updateMediaSessionMetadata(); // re-registers handlers too
+      updateMediaSessionState();
+    }
+    function updateMediaSessionMetadata() {
+      if (mediaSessionSuppressed || !("mediaSession" in navigator)) return;
       setupMediaSessionHandlers(); // iOS can drop handlers registered before playback/metadata; re-register every track
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -1660,7 +1711,7 @@
       } catch {}
     }
     function updateMediaSessionState() {
-      if (!("mediaSession" in navigator)) return;
+      if (mediaSessionSuppressed || !("mediaSession" in navigator)) return;
       const m = currentMedia();
       try { navigator.mediaSession.playbackState = !m || !m.getAttribute("src") ? "none" : (m.paused ? "paused" : "playing"); } catch {}
       if (m && Number.isFinite(m.duration) && m.duration > 0 && navigator.mediaSession.setPositionState) {
@@ -1679,7 +1730,7 @@
       else { m._userPaused = true; m.pause(); }
     }
     function setupMediaSessionHandlers() {
-      if (!("mediaSession" in navigator)) return;
+      if (mediaSessionSuppressed || !("mediaSession" in navigator)) return;
       const on = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch {} };
       // Resume after a lock-screen pause: same element, direct play() call.
       on("play", () => { const m = currentMedia(); if (m) { m._userPaused = false; const pr = m.play(); if (pr && pr.catch) pr.catch(() => {}); } });
@@ -1786,6 +1837,7 @@
     }
 
     function mountMedia({ kind, src, label, poster, note, posKey, trackTitle, artist, artwork, auto }) {
+      if (kind === "audio") restoreMediaSession(); // audio keeps lock-screen controls
       ytPlayToken++; killDash(); usingEmbed = false; syncEmbedControls();
       const stage = $("playerStage");
       const other = mediaEls[kind === "audio" ? "video" : "audio"];
@@ -1950,13 +2002,16 @@
     }
     function exitForceFs() {
       const box = $("forceFs"), inner = $("forceFsInner");
+      const wasOpen = box.classList.contains("open");
       const el = inner.firstElementChild;
+      if (el) { el.style.width = ""; el.style.height = ""; }
       if (el && forceFsHome) forceFsHome.appendChild(el);
       forceFsHome = null;
       box.classList.remove("open", "rotated", "show-controls", "portrait-video", "fs-fill", "fs-stretch");
       forceFsDims = null;
       clearTimeout(forceFsHideTimer); clearTimeout(forceFsTapTimer);
       clearInterval(forceFsSyncTimer); forceFsSyncTimer = 0;
+      if (wasOpen) restoreMediaSession();
     }
     function forceFsIsPortrait(el) {
       if (!el) return false;
@@ -1967,6 +2022,28 @@
         return /shorts\//i.test(t); // known portrait embed; else assume 16:9
       }
       return false; // metadata not in yet: assume landscape, re-evaluated on loadedmetadata
+    }
+    function fitForceFsVideo(el) {
+      // Size the element box to the intrinsic ratio inside the (possibly
+      // rotated) inner box, minus safe margins. No distortion possible:
+      // width/height are computed from videoWidth/videoHeight.
+      const box = $("forceFs");
+      el = el || $("forceFsInner").firstElementChild;
+      if (!el) return;
+      if (box.classList.contains("fs-fill") || box.classList.contains("fs-stretch")) {
+        el.style.width = el.style.height = ""; return;
+      }
+      let ratio = 16 / 9;
+      if (el.tagName === "VIDEO" && el.videoWidth > 0 && el.videoHeight > 0)
+        ratio = el.videoWidth / el.videoHeight;
+      else if (el.tagName === "IFRAME" && /shorts\//i.test(el.src || "")) ratio = 9 / 16;
+      const dims = forceFsDims || { w: window.innerWidth, h: window.innerHeight };
+      const rotated = box.classList.contains("rotated");
+      const innerW = rotated ? dims.h : dims.w, innerH = rotated ? dims.w : dims.h;
+      const availW = Math.max(50, innerW - 56), availH = Math.max(50, innerH - 32);
+      const w = Math.min(availW, availH * ratio), h = w / ratio;
+      el.style.width = Math.round(w) + "px";
+      el.style.height = Math.round(h) + "px";
     }
     function applyForceFsOrientation(el) {
       const box = $("forceFs");
@@ -1985,6 +2062,7 @@
       box.classList.toggle("rotated", !portrait && dims.h > dims.w);
       box.classList.toggle("fs-fill", settings.aspect === "fill");
       box.classList.toggle("fs-stretch", settings.aspect === "stretch");
+      fitForceFsVideo(el);
     }
     function goFullscreen() {
       // Force true full-screen landscape, regardless of orientation lock/tilt.
@@ -1997,6 +2075,7 @@
       inner.appendChild(el);
       applyForceFsOrientation(el);
       box.classList.add("open");
+      clearMediaSessionForFullscreen(); // hide Dynamic Island now-playing bubble
       pokeForceFsControls(); syncForceFsScrub();
       clearInterval(forceFsSyncTimer); forceFsSyncTimer = setInterval(syncForceFsScrub, 500);
       if (el.tagName === "VIDEO") {
@@ -2013,12 +2092,20 @@
     function pokeForceFsControls() {
       const box = $("forceFs");
       box.classList.add("show-controls");
+      syncForceFsButtons();
       clearTimeout(forceFsHideTimer);
       forceFsHideTimer = setTimeout(() => box.classList.remove("show-controls"), 3000);
     }
     let forceFsTapTimer = 0, forceFsSyncTimer = 0, forceFsScrubbing = false;
     function forceFsVideo() { const el = $("forceFsInner").firstElementChild; return el && el.tagName === "VIDEO" ? el : null; }
+    function syncForceFsButtons() {
+      const m = currentMedia(), p = $("forceFsPlay");
+      if (p) { const playing = !!(m && !m.paused); p.classList.toggle("is-playing", playing);
+        p.setAttribute("aria-label", playing ? "Pause" : "Play"); }
+      const v = $("forceFsSpeedVal"); if (v) v.textContent = `${settings.speed || 1}×`;
+    }
     function syncForceFsScrub() {
+      syncForceFsButtons();
       const m = forceFsVideo(); if (!m) return;
       if (!forceFsScrubbing && isFinite(m.duration) && m.duration)
         $("forceFsScrub").value = Math.round((m.currentTime / m.duration) * 1000);
@@ -2057,6 +2144,8 @@
         else pokeForceFsControls();
       }, 250);
     });
+    $("forceFsPlay").addEventListener("click", () => { const m = currentMedia(); if (m) m.paused ? m.play().catch(() => {}) : m.pause(); syncForceFsButtons(); pokeForceFsControls(); });
+    $("forceFsSpeed").addEventListener("click", () => { $("speedBtn").click(); syncForceFsButtons(); pokeForceFsControls(); });
     let forceFsResizeTimer = 0;
     window.addEventListener("resize", () => {
       const box = $("forceFs");

@@ -1632,7 +1632,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v172</div>
+  <div id="versionCorner" aria-hidden="true">v173</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1752,7 +1752,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v172</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v173</div>
   </aside>
 
   <!-- Player -->
@@ -6342,6 +6342,11 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncWakeLock(); });
     $("modalBackdrop").addEventListener("click", (e) => { if (e.target === $("modalBackdrop")) closeModal(); });
+    // Swipe up on bottom radar/satellite image dismisses stack.
+    (() => { const img = $("wxSat"); let y0 = null;
+      img.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+      img.addEventListener("touchmove", (e) => { if (y0 !== null && e.touches[0].clientY - y0 < -60) { y0 = null; $("wxRadarBtn").click(); } }, { passive: true });
+      img.addEventListener("touchend", (e) => { if (y0 !== null && e.changedTouches[0].clientY - y0 < -60) $("wxRadarBtn").click(); y0 = null; }, { passive: true }); })();
     document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if ($("settingsDrawer").classList.contains("open")) closeSettings(); else if ($("modalBackdrop").classList.contains("open") && !document.fullscreenElement) closeModal(); });
     $("fileSelect").addEventListener("change", (e) => {
       const i = Number(e.target.value);

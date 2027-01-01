@@ -1345,7 +1345,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v151</div>
+  <div id="versionCorner" aria-hidden="true">v152</div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -1443,7 +1443,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v151</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v152</div>
   </aside>
 
   <!-- Player -->
@@ -1946,12 +1946,13 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     const VIEWS = { home: "homeView", sports: "sportsView", video: "videoView", search: "searchView", podcasts: "podcastsView", news: "newsView", radio: "radioView", live: "liveView", bookmarks: "bookmarksView", offline: "offlineView" };
     let currentTab = "home";
     function switchTab(tab) {
+      const prevTab = currentTab;
       currentTab = tab;
       document.body.dataset.tab = tab;
-      document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll("button[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab)); // button only: <body data-tab> must never match
       Object.entries(VIEWS).forEach(([t, id]) => { $(id).style.display = t === tab ? "block" : "none"; });
       $("searchControls").style.display = tab === "search" ? "block" : "none";
-      if (typeof closeAudiobookDetail === "function") closeAudiobookDetail();
+      if (tab !== prevTab && typeof closeAudiobookDetail === "function") closeAudiobookDetail();
       $("app").scrollTop = 0;
       if (tab !== "live") closeCam();
       if (tab === "bookmarks") renderBookmarks();
@@ -5281,7 +5282,11 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     window.addEventListener("resize", syncStarfield);
 
     // ---------- Events ----------
-    document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    // v152: button[data-tab] only. Plain [data-tab] also matched <body data-tab="home">,
+    // so EVERY click bubbled to body and re-ran switchTab(currentTab), which
+    // instantly closed the audiobook detail (audiobooks looked unclickable)
+    // and reset scroll on every tap.
+    document.querySelectorAll("button[data-tab]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
     $("viewMode").addEventListener("change", (e) => { settings.view = e.target.value; saveSettings(); applyView(); if (currentTab === "live") renderCams(); });
     $("settingsBtn").addEventListener("click", openSettings);
     // Version badge (top-right): fade out after scrolling, back at the top.

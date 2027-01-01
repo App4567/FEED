@@ -770,8 +770,7 @@ html[data-starfield="on"] #homeWeather.wx-bubble{background:linear-gradient(150d
 
 /* v144 home below tiles: best-six live + BBC/NPR/AP headlines, nothing beneath */
 #homeHeadlines{padding:0.45rem 0.8rem 1.2rem;display:grid;gap:0.7rem}
-.home-headline-group{background:linear-gradient(150deg,color-mix(in srgb,var(--surface-hover) var(--tile-opacity),transparent),color-mix(in srgb,var(--surface) var(--tile-opacity),transparent));border:var(--tile-border) solid var(--border);border-radius:var(--tile-radius);padding:0.55rem 0.75rem}
-html:not([data-starfield="on"]) .home-headline-group{background:linear-gradient(150deg,var(--surface-hover),var(--surface))}
+.home-headline-group{background:linear-gradient(160deg,color-mix(in srgb,var(--surface-hover) calc(var(--tile-opacity)*0.2),transparent),color-mix(in srgb,var(--surface) calc(var(--tile-opacity)*0.2),transparent));border:var(--tile-border) solid color-mix(in srgb,var(--text) 35%,transparent);border-radius:var(--tile-radius);padding:0.55rem 0.75rem}
 .home-headline-source{font-weight:900;letter-spacing:0.08em;text-transform:uppercase;font-size:0.78rem;color:var(--accent-hover);margin-bottom:0.25rem}
 .home-headline{display:flex;justify-content:space-between;gap:0.7rem;align-items:baseline;padding:0.48rem 0;border-top:1px solid color-mix(in srgb,var(--border) 65%,transparent);color:var(--text);text-decoration:none;font-weight:650;font-size:0.9rem;line-height:1.3;min-height:44px}
 .home-headline:first-of-type{border-top:none}
@@ -783,6 +782,55 @@ body[data-scroll-home="off"] .home-below{display:none !important}
 body[data-tab="home"][data-scroll-home="off"] #app{overflow:hidden}
 body[data-tab="home"][data-scroll-home="off"].radar-open #app{overflow-y:auto}
 body[data-scroll-home="off"] #homeView .home-actions{padding-bottom:0.4rem}
+
+/* ===== v145: sleek home tiles — centered SVG icon + label, no emoji,
+   no description, mostly translucent with a clean border. Tile size /
+   count / fit unchanged; translucency slider still drives opacity
+   (scaled x0.2, so default 50% renders ~10% — near-clear, border +
+   icon/label carry it; slider max still only ~20%, always translucent).
+   Weather bubble matches the tiles. ===== */
+.home-action{position:relative;text-align:center;align-items:center;justify-content:center;
+ gap:calc(0.4rem*var(--tile-scale));padding:calc(0.7rem*var(--tile-scale));
+ background:linear-gradient(160deg,color-mix(in srgb,var(--surface-hover) calc(var(--tile-opacity)*0.2),transparent),color-mix(in srgb,var(--surface) calc(var(--tile-opacity)*0.2),transparent));
+ border:var(--tile-border) solid color-mix(in srgb,var(--text) 35%,transparent);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 4px 12px rgba(0,0,0,calc(0.10*var(--tile-shadow)))}
+html[data-starfield="on"] .home-action{background:linear-gradient(160deg,color-mix(in srgb,var(--surface-hover) calc(var(--tile-opacity)*0.2),transparent),color-mix(in srgb,var(--surface) calc(var(--tile-opacity)*0.2),transparent))}
+.home-action .ha-icon{display:grid;place-items:center;width:calc(46px*var(--icon-scale));height:calc(46px*var(--icon-scale));
+ border-radius:50%;color:var(--accent-hover);
+ border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);
+ background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.home-action .ha-icon svg{width:calc(25px*var(--icon-scale));height:calc(25px*var(--icon-scale));display:block}
+.home-action .ha-name{font-weight:700;letter-spacing:0.01em;text-align:center;line-height:1.15;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
+.home-action .ha-badge{position:absolute;top:8px;right:8px;min-width:20px;height:20px;padding:0 6px;
+ display:grid;place-items:center;border-radius:999px;font-size:0.68rem;font-weight:800;
+ color:var(--accent-hover);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);
+ background:color-mix(in srgb,var(--surface) 30%,transparent)}
+.nav-order-row .no-icon{display:grid;place-items:center;color:var(--accent-hover)}
+.nav-order-row .no-icon svg{width:22px;height:22px;display:block}
+#homeWeather.wx-bubble{background:linear-gradient(160deg,color-mix(in srgb,var(--surface-hover) calc(var(--tile-opacity)*0.2),transparent),color-mix(in srgb,var(--surface) calc(var(--tile-opacity)*0.2),transparent));
+ border:var(--tile-border) solid color-mix(in srgb,var(--text) 35%,transparent) !important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 4px 12px rgba(0,0,0,calc(0.10*var(--tile-shadow)))}
+html[data-starfield="on"] #homeWeather.wx-bubble{background:linear-gradient(160deg,color-mix(in srgb,var(--surface-hover) calc(var(--tile-opacity)*0.2),transparent),color-mix(in srgb,var(--surface) calc(var(--tile-opacity)*0.2),transparent))}
+html[data-accent="lowpower"] .home-action,html[data-accent="lowpower"] #homeWeather.wx-bubble{box-shadow:none !important}
+/* v145: weather widget in the same style language as the tiles —
+   near-clear fill, clean border, ringed SVG icon, centered text,
+   outline Radar pill. Same height as before so tiles still fit. */
+#homeWeather.wx-bubble{display:grid;grid-template-columns:auto 1fr auto;align-items:center;
+ gap:0.7rem;text-align:center;padding:0.4rem 0.8rem;margin-top:0.25rem}
+#homeWeather .wx-icon{display:grid;place-items:center;width:calc(46px*var(--icon-scale));height:calc(46px*var(--icon-scale));
+ border-radius:50%;color:var(--accent-hover);flex:none;
+ border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);
+ background:color-mix(in srgb,var(--accent) 6%,transparent)}
+#homeWeather .wx-icon svg{width:calc(25px*var(--icon-scale));height:calc(25px*var(--icon-scale));display:block}
+#homeWeather .wx-main{display:grid;justify-items:center;gap:0.08rem;min-width:0;text-align:center}
+#homeWeather .wx-place{font-weight:700;letter-spacing:0.01em;line-height:1.15;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
+#homeWeather #wxNow{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
+#homeWeather #wxDetail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
+#homeWeather .wx-radar{flex:none;min-height:42px;padding:0.45rem 0.9rem;border-radius:999px;
+ font-weight:700;color:var(--accent-hover);cursor:pointer;
+ border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);
+ background:color-mix(in srgb,var(--surface) 30%,transparent);
+ text-shadow:0 1px 6px rgba(0,0,0,0.65)}
 </style>
 </head>
 <body data-tab="home" data-scroll-home="off">
@@ -832,25 +880,25 @@ body[data-scroll-home="off"] #homeView .home-actions{padding-bottom:0.4rem}
       <!-- Search -->
       <!-- Home -->
       <section id="homeView">
-        <div id="homeWeather" class="banner always wx-bubble"><div class="wx-main"><strong>🌦 Kansas City</strong> <span id="wxNow">Loading weather…</span>
+        <div id="homeWeather" class="banner always wx-bubble"><span class="wx-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="8" cy="8" r="3.2"/><path d="M8 2.5v1.6M2.5 8h1.6M4.2 4.2l1.1 1.1M11.8 4.2l-1.1 1.1"/><path d="M10 20h7.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 8.6 15 3 3 0 0 0 10 20Z"/></svg></span><div class="wx-main"><strong class="wx-place">Kansas City</strong><span id="wxNow">Loading weather…</span>
         <div class="hint" id="wxDetail"></div></div>
-        <button class="secondary small" type="button" id="wxRadarBtn">🛰 Radar</button></div>
+        <button class="wx-radar" type="button" id="wxRadarBtn">Radar</button></div>
         <div id="wxRadarWrap" style="display:none;border-radius:16px;overflow:hidden;margin:0.45rem 0.8rem 0;">
           <iframe id="wxRadar" title="NWS Radar" style="width:100%;height:420px;border:0;" loading="lazy"></iframe>
         </div>
         <div class="home-actions" id="homeGrid">
-          <button class="home-action nav-tile" data-navkey="shuffle" id="homeShuffle" type="button"><span class="ha-icon">🎲</span><span class="ha-name">Shuffle radio</span><span class="ha-desc">Random music station, right now</span></button>
-          <button class="home-action nav-tile" data-navkey="rock" id="homeRock" type="button"><span class="ha-icon">🎸</span><span class="ha-name">98.9 The Rock</span><span class="ha-desc">KQRC, Kansas City</span></button>
-          <button class="home-action nav-tile" data-navkey="sports" data-tab="sports" type="button"><span class="ha-icon">🏟</span><span class="ha-name">Sports</span><span class="ha-desc">Scores, schedules, my teams</span></button>
-          <button class="home-action nav-tile" data-navkey="nfl" id="homeNfl" type="button"><span class="ha-icon">🏈</span><span class="ha-name">NFL news</span><span class="ha-desc">Headlines + scoreboard</span></button>
-          <button class="home-action nav-tile" data-navkey="news" data-tab="news" type="button"><span class="ha-icon">📰</span><span class="ha-name">News</span><span class="ha-desc">Headlines, Reddit, X</span></button>
-          <button class="home-action nav-tile" data-navkey="search" data-tab="search" type="button"><span class="ha-icon">📼</span><span class="ha-name">Archive</span><span class="ha-desc">Search Archive.org</span></button>
-          <button class="home-action nav-tile" data-navkey="live" data-tab="live" type="button"><span class="ha-icon">📺</span><span class="ha-name">Live</span><span class="ha-desc">Live TV + cams</span></button>
-          <button class="home-action nav-tile" data-navkey="radio" data-tab="radio" type="button"><span class="ha-icon">📻</span><span class="ha-name">Radio</span><span class="ha-desc">Stations, favorites, shuffle</span></button>
-          <button class="home-action nav-tile" data-navkey="podcasts" data-tab="podcasts" type="button"><span class="ha-icon">🎙️</span><span class="ha-name">Pods</span><span class="ha-desc">My podcasts + Top 250</span></button>
-          <button class="home-action nav-tile" data-navkey="video" data-tab="video" type="button"><span class="ha-icon">▶️</span><span class="ha-name">Video</span><span class="ha-desc">YouTube watch + listen</span></button>
-          <button class="home-action nav-tile" data-navkey="bookmarks" data-tab="bookmarks" type="button"><span class="ha-icon">⭐</span><span class="ha-name">Saved <span class="ha-count" id="bookmarkCount">0</span></span><span class="ha-desc">Bookmarks</span></button>
-          <button class="home-action nav-tile" data-navkey="offline" data-tab="offline" type="button"><span class="ha-icon">💾</span><span class="ha-name">Offline <span class="ha-count" id="offlineCount">0</span></span><span class="ha-desc">Downloaded library</span></button>
+          <button class="home-action nav-tile" data-navkey="shuffle" id="homeShuffle" type="button" aria-label="Shuffle radio — Random music station"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h4l10 12h4M3 18h4l2.5-3M14.5 9 17 6h4"/><path d="m18 3 3 3-3 3M18 15l3 3-3 3"/></svg></span><span class="ha-name">Shuffle radio</span></button>
+          <button class="home-action nav-tile" data-navkey="rock" id="homeRock" type="button" aria-label="98.9 The Rock — KQRC, Kansas City"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg></span><span class="ha-name">98.9 The Rock</span></button>
+          <button class="home-action nav-tile" data-navkey="sports" data-tab="sports" type="button" aria-label="Sports — Scores, schedules, my teams"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span><span class="ha-name">Sports</span></button>
+          <button class="home-action nav-tile" data-navkey="nfl" id="homeNfl" type="button" aria-label="NFL news — Headlines and scoreboard"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-35 12 12)"/><path d="m9.5 9.5 5 5M10.8 8.6l1.2 1.2M13 10.8l1.2 1.2"/></svg></span><span class="ha-name">NFL news</span></button>
+          <button class="home-action nav-tile" data-navkey="news" data-tab="news" type="button" aria-label="News — Headlines, Reddit, X"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h13v14H6a2 2 0 0 1-2-2V5Z"/><path d="M17 8h2a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12.5h6M7.5 16h4"/></svg></span><span class="ha-name">News</span></button>
+          <button class="home-action nav-tile" data-navkey="search" data-tab="search" type="button" aria-label="Archive — Search Archive.org"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 8.5 5 4h14l1.5 4.5"/><path d="M3.5 8.5h17V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19Z"/><path d="M9.5 12.5h5"/></svg></span><span class="ha-name">Archive</span></button>
+          <button class="home-action nav-tile" data-navkey="live" data-tab="live" type="button" aria-label="Live — Live TV and cams"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8 6.5 2.8M12 8l5.5-5.2"/><circle cx="6" cy="2.4" r="1"/><circle cx="18" cy="2.4" r="1"/><rect x="3" y="8" width="18" height="11" rx="2"/><rect x="6" y="11" width="9" height="5" rx="1"/><path d="M18 12h.01M18 15.5h.01M9 21.5h6M12 19v2.5"/></svg></span><span class="ha-name">Live</span></button>
+          <button class="home-action nav-tile" data-navkey="radio" data-tab="radio" type="button" aria-label="Radio — Stations, favorites, shuffle"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 10 18.5 3.5"/><circle cx="19.3" cy="3" r="1"/><path d="M8.5 10c0-2.8 7-2.8 7 0"/><rect x="3" y="10" width="18" height="10" rx="2"/><circle cx="8" cy="15" r="2.3"/><path d="M13.5 13.5h5"/><circle cx="15" cy="17.3" r="1"/><circle cx="18.3" cy="17.3" r="1"/></svg></span><span class="ha-name">Radio</span></button>
+          <button class="home-action nav-tile" data-navkey="podcasts" data-tab="podcasts" type="button" aria-label="Pods — My podcasts and Top 250"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="ha-name">Pods</span></button>
+          <button class="home-action nav-tile" data-navkey="video" data-tab="video" type="button" aria-label="Video — YouTube watch and listen"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10.5 9.5 4.5 2.5-4.5 2.5Z"/></svg></span><span class="ha-name">Video</span></button>
+          <button class="home-action nav-tile" data-navkey="bookmarks" data-tab="bookmarks" type="button" aria-label="Saved — Bookmarks"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/></svg></span><span class="ha-name">Saved</span><span class="ha-badge" id="bookmarkCount">0</span></button>
+          <button class="home-action nav-tile" data-navkey="offline" data-tab="offline" type="button" aria-label="Offline — Downloaded library"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v10M8 10.5 12 14.5l4-4"/><path d="M4 17v2a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-2"/></svg></span><span class="ha-name">Offline</span><span class="ha-badge" id="offlineCount">0</span></button>
         </div>
         <div class="section-title home-below">📺 Live TV</div>
         <div class="tv-grid home-below" id="homeTvGrid"></div>
@@ -1093,7 +1141,7 @@ body[data-scroll-home="off"] #homeView .home-actions{padding-bottom:0.4rem}
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v144</div>
+  <div id="versionCorner" aria-hidden="true">v145</div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -1191,7 +1239,7 @@ body[data-scroll-home="off"] #homeView .home-actions{padding-bottom:0.4rem}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v144</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v145</div>
   </aside>
 
   <!-- Player -->
@@ -3247,7 +3295,7 @@ body[data-scroll-home="off"] #homeView .home-actions{padding-bottom:0.4rem}
       try {
         const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=39.0997&longitude=-94.5786&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FChicago&forecast_days=3");
         const d = await r.json();
-        const codes = {0:"☀️ Clear",1:"🌤 Mostly clear",2:"⛅ Partly cloudy",3:"☁️ Overcast",45:"🌫 Fog",51:"🌦 Drizzle",61:"🌧 Rain",63:"🌧 Rain",65:"🌧 Heavy rain",71:"🌨 Snow",80:"🌦 Showers",95:"⛈ Thunderstorms"};
+        const codes = {0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",51:"Drizzle",61:"Rain",63:"Rain",65:"Heavy rain",71:"Snow",80:"Showers",95:"Thunderstorms"};
         $("wxNow").textContent = `${Math.round(d.current.temperature_2m)}°F ${codes[d.current.weather_code] || ""} • Wind ${Math.round(d.current.wind_speed_10m)} mph`;
         $("wxDetail").textContent = d.daily.time.map((t, i) =>
           `${["Today","Tomorrow","Next"][i] || t}: ${Math.round(d.daily.temperature_2m_min[i])}–${Math.round(d.daily.temperature_2m_max[i])}°F, rain ${d.daily.precipitation_probability_max[i] ?? 0}%`).join(" • ");
@@ -4705,10 +4753,10 @@ body[data-scroll-home="off"] #homeView .home-actions{padding-bottom:0.4rem}
 
     // ---------- v134: home icon order, starfield, custom colors ----------
     const NAV_ITEMS = [
-      ["sports","🏟","Sports"],["podcasts","🎙️","Pods"],["nfl","🏈","NFL news"],
-      ["video","▶️","Video"],["news","📰","News"],["radio","📻","Radio"],
-      ["live","📺","Live"],["shuffle","🎲","Shuffle radio"],["bookmarks","⭐","Saved"],
-      ["rock","🎸","98.9 The Rock"],["offline","💾","Offline"],["search","📼","Archive"]
+      ["sports",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg>',"Sports"],["podcasts",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',"Pods"],["nfl",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-35 12 12)"/><path d="m9.5 9.5 5 5M10.8 8.6l1.2 1.2M13 10.8l1.2 1.2"/></svg>',"NFL news"],
+      ["video",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10.5 9.5 4.5 2.5-4.5 2.5Z"/></svg>',"Video"],["news",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h13v14H6a2 2 0 0 1-2-2V5Z"/><path d="M17 8h2a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12.5h6M7.5 16h4"/></svg>',"News"],["radio",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 10 18.5 3.5"/><circle cx="19.3" cy="3" r="1"/><path d="M8.5 10c0-2.8 7-2.8 7 0"/><rect x="3" y="10" width="18" height="10" rx="2"/><circle cx="8" cy="15" r="2.3"/><path d="M13.5 13.5h5"/><circle cx="15" cy="17.3" r="1"/><circle cx="18.3" cy="17.3" r="1"/></svg>',"Radio"],
+      ["live",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8 6.5 2.8M12 8l5.5-5.2"/><circle cx="6" cy="2.4" r="1"/><circle cx="18" cy="2.4" r="1"/><rect x="3" y="8" width="18" height="11" rx="2"/><rect x="6" y="11" width="9" height="5" rx="1"/><path d="M18 12h.01M18 15.5h.01M9 21.5h6M12 19v2.5"/></svg>',"Live"],["shuffle",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h4l10 12h4M3 18h4l2.5-3M14.5 9 17 6h4"/><path d="m18 3 3 3-3 3M18 15l3 3-3 3"/></svg>',"Shuffle radio"],["bookmarks",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/></svg>',"Saved"],
+      ["rock",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg>',"98.9 The Rock"],["offline",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v10M8 10.5 12 14.5l4-4"/><path d="M4 17v2a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-2"/></svg>',"Offline"],["search",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 8.5 5 4h14l1.5 4.5"/><path d="M3.5 8.5h17V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19Z"/><path d="M9.5 12.5h5"/></svg>',"Archive"]
     ];
     const NAV_DEFAULT = NAV_ITEMS.map(x => x[0]);
     function navOrder() {

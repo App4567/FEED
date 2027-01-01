@@ -1164,8 +1164,8 @@ body[data-tab="home"] main.container{height:100%;min-height:0}
 body[data-tab="home"] #homeView{display:flex !important;flex-direction:column;height:100%;min-height:0}
 body[data-tab="home"][data-scroll-home="on"] #homeView{height:auto;min-height:100%}
 #homeWeather.wx-bubble{flex:none;margin-top:0.1rem}
-#wxRadarWrap{flex:none;height:calc(100dvh - 210px);display:none;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
-#wxRadarWrap img{flex:none;width:100%;height:auto;background:#000;border-radius:12px}
+#wxRadarWrap{flex:none;height:calc(100dvh - 210px);display:none;overflow:hidden;touch-action:none}
+#wxRadarWrap img{flex:1 1 0;min-height:0;width:100%;object-fit:contain;background:#000;border-radius:12px}
 #homeView .home-actions{flex:1 1 auto;min-height:0;grid-auto-rows:1fr;align-content:stretch;
  padding:0.45rem 0.8rem calc(env(safe-area-inset-bottom) + 0.35rem)}
 body.mini-open[data-tab="home"] #homeView .home-actions{padding-top:0.35rem;padding-bottom:0.35rem}
@@ -1317,7 +1317,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         <button class="wx-radar" type="button" id="wxRadarBtn">Radar</button></div>
         <script>try{var _wp=(window.__bootSettings||{}).weatherPlace;if(_wp&&_wp.name)document.getElementById("wxPlace").textContent=_wp.name;}catch(e){}</script>
         <div id="wxRadarWrap" style="display:none;border-radius:16px;overflow:hidden;margin:0.45rem 0.8rem 0;">
-          <div id="wxRadarInner" style="display:flex;flex-direction:column;gap:6px;transform-origin:50% 0;"><img id="wxRadar" alt="NWS continental radar loop"><img id="wxSat" alt="GOES satellite cloud cover"></div>
+          <div id="wxRadarInner" style="display:flex;flex-direction:column;gap:6px;height:100%;"><img id="wxRadar" alt="NWS continental radar loop"><img id="wxSat" alt="GOES satellite cloud cover"></div>
         </div>
         <div class="home-actions" id="homeGrid">
           <button class="home-action nav-tile" data-navkey="sports" data-tab="sports" type="button" aria-label="Sports — Scores, schedules, my teams"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span><span class="ha-name">Sports</span></button>
@@ -1632,7 +1632,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v171</div>
+  <div id="versionCorner" aria-hidden="true">v172</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1752,7 +1752,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v171</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v172</div>
   </aside>
 
   <!-- Player -->

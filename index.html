@@ -610,6 +610,7 @@ html[data-accent="lowpower"] .card,html[data-accent="lowpower"] .banner,html[dat
 .home-actions{grid-template-columns:repeat(2,1fr)}
 @media (min-width:700px){.home-actions{grid-template-columns:repeat(3,1fr)}}
 .home-action .ha-count{color:var(--accent);font-weight:900}
+.home-action{background:linear-gradient(150deg,color-mix(in srgb,var(--surface-hover) 50%,transparent),color-mix(in srgb,var(--surface) 50%,transparent))}
 #homeFab{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:90;width:64px;height:64px;min-height:64px;border-radius:50%;font-size:1.7rem;padding:0;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:var(--shadow)}
 body[data-tab="home"] #homeFab{display:none}
 body:not([data-tab="home"]) #app{padding-bottom:92px}
@@ -624,6 +625,26 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
 .nav-order-row .no-name{flex:1;font-weight:800}
 .nav-order-row .no-handle{font-size:1.25rem;color:var(--muted);padding:0.4rem;cursor:grab;flex:none}
 .nav-order-row button{min-width:44px;min-height:44px;padding:0;border-radius:12px;flex:none}
+
+/* ===== Appearance tweaks (defaults = current look) ===== */
+:root{--tile-opacity:50%;--tile-scale:1;--icon-scale:1;--tile-radius:18px;--tile-gap:0.6rem;--tile-border:1px;--tile-shadow:1;--header-scale:1;--glow-scale:100%;--bg-dim:0}
+body{background:radial-gradient(900px 500px at 85% -10%,color-mix(in srgb,var(--glow1) var(--glow-scale),transparent),transparent 60%),radial-gradient(800px 520px at -10% 15%,color-mix(in srgb,var(--glow2) var(--glow-scale),transparent),transparent 60%),radial-gradient(700px 500px at 50% 115%,color-mix(in srgb,var(--glow3) var(--glow-scale),transparent),transparent 60%),var(--bg)}
+#bgDim{position:fixed;inset:0;z-index:0;pointer-events:none;background:#000;opacity:var(--bg-dim)}
+.home-actions{gap:var(--tile-gap)}
+body[data-home-cols="1"] .home-actions{grid-template-columns:repeat(1,1fr)}
+body[data-home-cols="2"] .home-actions{grid-template-columns:repeat(2,1fr)}
+body[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
+.home-action{border-radius:var(--tile-radius);padding:calc(0.85rem*var(--tile-scale));min-height:calc(92px*var(--tile-scale));border-width:var(--tile-border);background:linear-gradient(150deg,color-mix(in srgb,var(--surface-hover) var(--tile-opacity),transparent),color-mix(in srgb,var(--surface) var(--tile-opacity),transparent));box-shadow:0 10px 30px rgba(0,0,0,calc(0.45*var(--tile-shadow)))}
+html[data-accent="lowpower"] .home-action{box-shadow:none !important}
+.home-action .ha-icon{font-size:calc(1.6rem*var(--icon-scale))}
+.home-action .ha-name{font-size:calc(0.95rem*var(--tile-scale))}
+.home-action .ha-desc{font-size:calc(0.72rem*var(--tile-scale))}
+.brand{font-size:calc(clamp(15px,1rem,20px)*var(--header-scale))}
+#hudClock{font-size:calc(0.8rem*var(--header-scale))}
+.appear-row{margin:0.55rem 0}
+.appear-row label{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:0.88rem;margin-bottom:0.15rem}
+.appear-row output{color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums}
+.appear-row input[type="range"]{width:100%;min-height:44px;accent-color:var(--accent)}
 </style>
 </head>
 <body data-tab="home">
@@ -929,7 +950,7 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
     <button id="miniStop" class="mini-btn plain" type="button" aria-label="Stop playback">✕</button>
   </div>
 
-  <canvas id="starfield" aria-hidden="true"></canvas>
+  <canvas id="starfield" aria-hidden="true"></canvas><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home">🏠</button>
 
   <!-- Settings -->
@@ -983,6 +1004,24 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
       <div class="hint">Picking a color switches to a custom theme. Saved automatically.</div>
     </div>
     <div class="setting">
+      <label class="set-label">Appearance</label>
+      <div class="appear-row"><label for="appear-tileOpacity">Tile translucency <output id="appear-tileOpacity-out">50%</output></label><input id="appear-tileOpacity" data-appear="tileOpacity" data-unit="%" type="range" min="5" max="100" step="1" value="50" aria-label="Tile translucency" /></div>
+      <div class="appear-row"><label for="appear-tileSize">Tile size <output id="appear-tileSize-out">100%</output></label><input id="appear-tileSize" data-appear="tileSize" data-unit="%" type="range" min="70" max="130" step="1" value="100" aria-label="Tile size" /></div>
+      <div class="appear-row"><label for="appear-iconSize">Icon size <output id="appear-iconSize-out">100%</output></label><input id="appear-iconSize" data-appear="iconSize" data-unit="%" type="range" min="50" max="200" step="5" value="100" aria-label="Icon size" /></div>
+      <div class="appear-row"><label for="appear-tileRadius">Tile corner radius <output id="appear-tileRadius-out">18px</output></label><input id="appear-tileRadius" data-appear="tileRadius" data-unit="px" type="range" min="0" max="36" step="1" value="18" aria-label="Tile corner radius" /></div>
+      <div class="appear-row"><label for="appear-gridGap">Grid gap <output id="appear-gridGap-out">0.6rem</output></label><input id="appear-gridGap" data-appear="gridGap" data-unit="rem" type="range" min="0" max="1.5" step="0.05" value="0.6" aria-label="Grid gap" /></div>
+      <div class="appear-row"><label for="appear-tileBorder">Tile border width <output id="appear-tileBorder-out">1px</output></label><input id="appear-tileBorder" data-appear="tileBorder" data-unit="px" type="range" min="0" max="4" step="0.5" value="1" aria-label="Tile border width" /></div>
+      <div class="appear-row"><label for="appear-tileShadow">Tile shadow <output id="appear-tileShadow-out">100%</output></label><input id="appear-tileShadow" data-appear="tileShadow" data-unit="%" type="range" min="0" max="100" step="5" value="100" aria-label="Tile shadow" /></div>
+      <div class="appear-row"><label for="appear-headerSize">Header size <output id="appear-headerSize-out">100%</output></label><input id="appear-headerSize" data-appear="headerSize" data-unit="%" type="range" min="70" max="150" step="5" value="100" aria-label="Header size" /></div>
+      <div class="appear-row"><label for="appear-starSpeed">Starfield speed <output id="appear-starSpeed-out">100%</output></label><input id="appear-starSpeed" data-appear="starSpeed" data-unit="%" type="range" min="0" max="300" step="10" value="100" aria-label="Starfield speed" /></div>
+      <div class="appear-row"><label for="appear-starDensity">Starfield density <output id="appear-starDensity-out">150 stars</output></label><input id="appear-starDensity" data-appear="starDensity" data-unit=" stars" type="range" min="25" max="400" step="25" value="150" aria-label="Starfield density" /></div>
+      <div class="appear-row"><label for="appear-bgDim">Background dim <output id="appear-bgDim-out">0%</output></label><input id="appear-bgDim" data-appear="bgDim" data-unit="%" type="range" min="0" max="80" step="5" value="0" aria-label="Background dim" /></div>
+      <div class="appear-row"><label for="appear-glow">Accent glow <output id="appear-glow-out">100%</output></label><input id="appear-glow" data-appear="glow" data-unit="%" type="range" min="0" max="200" step="10" value="100" aria-label="Accent glow" /></div>
+      <div class="appear-row"><label for="appear-homeCols">Home columns</label><select id="appear-homeCols" aria-label="Home columns"><option value="auto" selected>Auto (2, 3 on wide)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+      <button id="appearanceReset" class="secondary wide" type="button" style="margin-top:0.55rem;">Reset appearance</button>
+      <div class="hint">Defaults are the current look. Plain translucency, no blur — negligible battery cost. Saved automatically.</div>
+    </div>
+    <div class="setting">
       <label class="set-label">Home icons</label>
       <div class="hint" style="margin:0 0 0.5rem;">Drag ☰ to rearrange, or use ▲▼. Order applies to the Home grid.</div>
       <div id="navOrderList"></div>
@@ -997,7 +1036,7 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v134</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v135</div>
   </aside>
 
   <!-- Player -->
@@ -1177,7 +1216,7 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
     let currentObjectUrl = null, activeOfflineKey = null, offlineQueue = [];
     let bmFilter = "all", offFilter = "all";
     let bulk = { running: false, cancel: false, ctrl: null };
-    let settings = { view: "m", fontScale: 1, accent: "ember", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000" };
+    let settings = { view: "m", fontScale: 1, accent: "ember", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", appearance: null };
     let podFeed = null, podShown = 50;
     let newsActive = null, newsLoadedOnce = false;
     let liveFilter = "all";
@@ -1297,6 +1336,40 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
     const thumbFor = (id) => `https://archive.org/services/img/${encodeURIComponent(id)}`;
 
     // ---------- Settings: text size, accent, view ----------
+
+    const APPEAR_DEFAULTS = { tileOpacity:50, tileSize:100, iconSize:100, tileRadius:18, gridGap:0.6, tileBorder:1, tileShadow:100, headerSize:100, starSpeed:100, starDensity:150, bgDim:0, glow:100, homeCols:"auto" };
+    function appearance() {
+      const a = { ...APPEAR_DEFAULTS, ...(settings.appearance && typeof settings.appearance === "object" ? settings.appearance : {}) };
+      const num = (k, lo, hi) => { const v = Number(a[k]); a[k] = Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : APPEAR_DEFAULTS[k])); };
+      num("tileOpacity",5,100); num("tileSize",70,130); num("iconSize",50,200); num("tileRadius",0,36);
+      num("gridGap",0,1.5); num("tileBorder",0,4); num("tileShadow",0,100); num("headerSize",70,150);
+      num("starSpeed",0,300); num("starDensity",25,400); num("bgDim",0,80); num("glow",0,200);
+      if (!["auto","1","2","3"].includes(String(a.homeCols))) a.homeCols = "auto";
+      a.homeCols = String(a.homeCols);
+      settings.appearance = a;
+      return a;
+    }
+    function applyAppearance() {
+      const a = appearance(), root = document.documentElement;
+      root.style.setProperty("--tile-opacity", a.tileOpacity + "%");
+      root.style.setProperty("--tile-scale", a.tileSize / 100);
+      root.style.setProperty("--icon-scale", a.iconSize / 100);
+      root.style.setProperty("--tile-radius", a.tileRadius + "px");
+      root.style.setProperty("--tile-gap", a.gridGap + "rem");
+      root.style.setProperty("--tile-border", a.tileBorder + "px");
+      root.style.setProperty("--tile-shadow", a.tileShadow / 100);
+      root.style.setProperty("--header-scale", a.headerSize / 100);
+      root.style.setProperty("--bg-dim", a.bgDim / 100);
+      root.style.setProperty("--glow-scale", a.glow + "%");
+      document.body.dataset.homeCols = a.homeCols;
+      document.querySelectorAll("[data-appear]").forEach(inp => {
+        const k = inp.dataset.appear;
+        inp.value = a[k];
+        const out = $("appear-" + k + "-out");
+        if (out) out.textContent = a[k] + (inp.dataset.unit || "");
+      });
+      const cols = $("appear-homeCols"); if (cols) cols.value = a.homeCols;
+    }
     function applySettings() {
       const scale = Math.min(1.5, Math.max(0.85, Number(settings.fontScale) || 1));
       settings.fontScale = scale;
@@ -1312,6 +1385,7 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
       document.querySelectorAll(".swatch").forEach(b => b.classList.toggle("active", b.dataset.accent === (settings.accent || "ember")));
       if ($("customAccent")) $("customAccent").value = settings.customAccent || "#2fd68a";
       if ($("customBg")) $("customBg").value = settings.customBg || "#000000";
+      applyAppearance();
       if (typeof applyNavOrder === "function") applyNavOrder();
       if (typeof syncStarfield === "function") syncStarfield();
       applyView();
@@ -3049,7 +3123,7 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
     // Spaceship HUD + warp on shuffle
     (function(){
       const hud=document.createElement("div"); hud.id="hudClock";
-      hud.style.cssText="position:fixed;top:calc(env(safe-area-inset-top) + 0.4rem);right:0.8rem;z-index:130;pointer-events:none;";
+      hud.style.cssText="position:fixed;top:calc(env(safe-area-inset-top) + 0.4rem);right:0.8rem;z-index:130;pointer-events:none;white-space:nowrap;";
       document.body.appendChild(hud);
       const tick=()=>{ const d=new Date(); const ver=currentTab==="home" ? " • "+((($("appVersion").textContent.match(/v\d+/)||[])[0])||"") : ""; hud.textContent="◉ "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+"  SYS NOMINAL"+ver; };
       window.__hudTick=tick;
@@ -4264,10 +4338,10 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
 
     // ---------- v134: home icon order, starfield, custom colors ----------
     const NAV_ITEMS = [
-      ["shuffle","🎲","Shuffle radio"],["rock","🎸","98.9 The Rock"],["sports","🏟","Sports"],
-      ["nfl","🏈","NFL news"],["news","📰","News"],["search","📼","Archive"],
-      ["live","📺","Live"],["radio","📻","Radio"],["podcasts","🎙️","Pods"],
-      ["video","▶️","Video"],["bookmarks","⭐","Saved"],["offline","💾","Offline"]
+      ["sports","🏟","Sports"],["podcasts","🎙️","Pods"],["nfl","🏈","NFL news"],
+      ["video","▶️","Video"],["news","📰","News"],["radio","📻","Radio"],
+      ["live","📺","Live"],["shuffle","🎲","Shuffle radio"],["bookmarks","⭐","Saved"],
+      ["search","📼","Archive"],["offline","💾","Offline"],["rock","🎸","98.9 The Rock"]
     ];
     const NAV_DEFAULT = NAV_ITEMS.map(x => x[0]);
     function navOrder() {
@@ -4333,6 +4407,20 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
     ["customAccent","customBg"].forEach(id => $(id).addEventListener("input", (e) => {
       settings[id] = e.target.value; settings.accent = "custom"; applySettings(); saveSettings();
     }));
+
+    document.querySelectorAll("[data-appear]").forEach(inp => inp.addEventListener("input", (e) => {
+      const a = appearance(); a[e.target.dataset.appear] = Number(e.target.value);
+      settings.appearance = a; applyAppearance(); saveSettings();
+      if (typeof syncStarfield === "function") syncStarfield();
+    }));
+    $("appear-homeCols").addEventListener("change", (e) => {
+      const a = appearance(); a.homeCols = e.target.value;
+      settings.appearance = a; applyAppearance(); saveSettings();
+    });
+    $("appearanceReset").addEventListener("click", () => {
+      settings.appearance = { ...APPEAR_DEFAULTS }; applyAppearance(); saveSettings();
+      if (typeof syncStarfield === "function") syncStarfield();
+    });
     // Windows Starfield screensaver, recreated on canvas: stars fly toward
     // the viewer from center. Runs only in Starfield theme, visible, and
     // not while the player sheet covers the screen. ~30fps, DPR capped 1.
@@ -4350,12 +4438,13 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
       const cv = $("starfield"), ctx = cv.getContext("2d");
       const W = window.innerWidth, H = window.innerHeight;
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-      if (!stars.length) stars = Array.from({ length: 150 }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() }));
+      const wantStars = Math.round(appearance().starDensity);
+      if (stars.length !== wantStars) stars = Array.from({ length: wantStars }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() }));
       ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
       const cx = W / 2, cy = H / 2, focal = Math.min(W, H) * 0.7;
       for (const st of stars) {
         const px = cx + (st.x / st.z) * focal, py = cy + (st.y / st.z) * focal;
-        st.z -= 0.006;
+        st.z -= 0.006 * (appearance().starSpeed / 100);
         if (st.z <= 0.02 || px < 0 || px > W || py < 0 || py > H) { st.x = Math.random() * 2 - 1; st.y = Math.random() * 2 - 1; st.z = 1; continue; }
         const nx = cx + (st.x / st.z) * focal, ny = cy + (st.y / st.z) * focal;
         const bright = Math.min(1, (1 - st.z) * 1.4);
@@ -4370,13 +4459,13 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
         const cv = $("starfield"); cv.width = window.innerWidth; cv.height = window.innerHeight;
         const ctx = cv.getContext("2d"); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
         ctx.fillStyle = "#fff";
-        for (let i = 0; i < 180; i++) ctx.fillRect(Math.random() * cv.width, Math.random() * cv.height, 1.6, 1.6);
+        for (let i = 0; i < Math.round(appearance().starDensity); i++) ctx.fillRect(Math.random() * cv.width, Math.random() * cv.height, 1.6, 1.6);
         return;
       }
       if (starfieldActive() && !starRaf) starRaf = requestAnimationFrame(drawStars);
       if (!starfieldActive() && starRaf) { cancelAnimationFrame(starRaf); starRaf = 0; }
     }
-    document.addEventListener("visibilitychange", syncStarfield);
+    document.addEventListener("visibilitychange", () => { syncStarfield(); });
     window.addEventListener("resize", syncStarfield);
 
     // ---------- Events ----------

@@ -1,4 +1,4 @@
-// Feed service worker v159: no version flip-flop.
+// Feed service worker v160: no version flip-flop.
 // Old flow was cache-first stale-while-revalidate + caches.match()
 // across ALL caches + install c.add() through the HTTP cache, so a
 // stale shell (e.g. v156) could be served, re-cached into the new
@@ -6,7 +6,7 @@
 // Now: install fetches the shell no-store, index/navigation is
 // network-first (fresh version sticks immediately), cache fallback
 // reads ONLY the current shell cache, clips stay download-once.
-const CACHE = "archive-explorer-shell-v159";
+const CACHE = "archive-explorer-shell-v160";
 const CLIP_CACHE = "feed-saver-clips-v1";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
@@ -34,7 +34,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.endsWith("/saver-clips-v1.js")) {
+  if (/\/saver-clips?-.*-v1\.js$/.test(url.pathname)) {
     e.respondWith(caches.open(CLIP_CACHE).then(async (c) => {
       const hit = await c.match(req, { ignoreSearch: true });
       if (hit) return hit;

@@ -9,26 +9,32 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Feed" />
   <link rel="manifest" href="./manifest.json" />
-  <!-- v158: saver start fix (no empty-src load/error fallback, clips parsed once). v157: screensaver clips are local. saver-clips-v1.js (1.5MB text)
-       downloads ONCE, is kept forever in the feed-saver-clips-v1 cache
-       by the service worker, and plays as a local blob — instant start,
-       no streaming, no data use after first download. Preloaded first
-       thing; DASH warm-up remains only for Flying Windows. -->
+  <!-- v159: combo as fast as single. Clips split per-video
+       (saver-clip-starfield-v1.js / saver-clip-pipes-v1.js): cold start
+       downloads/parses ONLY the clip that plays first, exactly like a
+       single mode. The old combined 1.5MB bundle made combo (the
+       default at app open) parse both clips before first frame, while
+       single modes tested after open were already parsed = instant.
+       Each clip downloads ONCE, kept forever in feed-saver-clips-v1
+       cache, plays as a local blob. In swap mode the other clip is
+       prefetched/decoded in idle time after first play, so the 60s
+       swap is instant too. DASH warm-up remains only for Flying. -->
   <link rel="preconnect" href="https://cdn.dashjs.org" crossorigin />
   <link rel="preconnect" href="https://yt.chocolatemoo53.com" crossorigin />
   <link rel="preconnect" href="https://archive.org" crossorigin />
-  <link rel="preload" as="script" href="./saver-clips-v1.js" />
   <script>
-    // Early saver warm-up (before body/app script): if the saved
-    // screensaver is a DASH video (swap default starts Starfield),
-    // fetch dash.js + the manifest now, not after app init.
+    // Early saver warm-up (before body/app script): load only the
+    // first clip (swap + starfield-video start on Starfield, pipes
+    // starts on Pipes), not after app init.
     try {
       var _sv = JSON.parse(localStorage.getItem("ArchiveExplorerSettingsV1") || "{}").screensaver;
-      if (_sv !== "off" && _sv !== "starfield" && _sv !== "flying") {
-        window.__saverClipsPromise = new Promise(function(resolve, reject) {
+      var _firstClip = _sv === "pipes" ? "pipes" : (_sv === "swap" || _sv === "starfield-video" || !_sv) ? "starfield" : null;
+      if (_firstClip) {
+        window.__saverClipKey = _firstClip;
+        window.__saverClipPromise = new Promise(function(resolve, reject) {
           var _cs = document.createElement("script");
-          _cs.src = "./saver-clips-v1.js"; _cs.async = true;
-          _cs.onload = function() { resolve(window.FEED_SAVER_CLIPS); };
+          _cs.src = "./saver-clip-" + _firstClip + "-v1.js"; _cs.async = true;
+          _cs.onload = function() { resolve(window["FEED_SAVER_CLIP_" + _firstClip.toUpperCase()]); };
           _cs.onerror = reject;
           document.head.appendChild(_cs);
         });
@@ -1406,7 +1412,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted autoplay loop playsinline preload="auto" disablepictureinpicture disableremoteplayback></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v158</div>
+  <div id="versionCorner" aria-hidden="true">v159</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1526,7 +1532,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v158</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v159</div>
   </aside>
 
   <!-- Player -->
@@ -5564,39 +5570,56 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       "starfield-video": { clip: "starfield", yt: "mvDveDf0Wbk" },
       flying: { yt: "_P00jYB81ZQ" }
     };
-    // v157 local clips: saver-clips-v1.js carries both portrait loops
-    // (Starfield 45s/656KB seamless crossfade, Pipes 28s/421KB fresh
-    // set trimmed before its grainy dissolve) as base64 text so they
-    // can ship through the text-only push path; the service worker
-    // caches that file once in feed-saver-clips-v1 (never evicted by
-    // shell updates) and playback is a local blob — fastest possible
-    // start, zero streaming. Streaming specs above remain as fallback
-    // if the clip file cannot load (e.g. not pushed yet / first run
-    // offline). Base64 in index.html was rejected: +1.5MB on every
-    // shell download/parse instead of once.
-    let saverClipPromise = null; const saverClipUrls = {};
+    // v159 per-clip local loops (see head): each clip is its own
+    // script, downloaded once + cached forever, played as a blob.
+    // Combo cold start therefore parses only Starfield (same work as
+    // single Starfield); Pipes prefetches in idle after first play.
+    const saverClipPromises = {}; const saverClipUrls = {};
+    function saverClipGlobal(key) { return window["FEED_SAVER_CLIP_" + key.toUpperCase()]; }
     function loadSaverClip(key) {
       if (saverClipUrls[key]) return Promise.resolve(saverClipUrls[key]);
-      if (!saverClipPromise && window.FEED_SAVER_CLIPS) saverClipPromise = Promise.resolve(window.FEED_SAVER_CLIPS);
-      if (!saverClipPromise && window.__saverClipsPromise) saverClipPromise = Promise.race([window.__saverClipsPromise, new Promise((_, reject) => setTimeout(() => reject(new Error("clips timeout")), 6000))]).catch(e => { saverClipPromise = null; throw e; });
-      if (!saverClipPromise) saverClipPromise = new Promise((resolve, reject) => {
-        if (window.FEED_SAVER_CLIPS) return resolve(window.FEED_SAVER_CLIPS);
+      if (saverClipPromises[key]) return saverClipPromises[key];
+      let uriPromise;
+      if (saverClipGlobal(key)) uriPromise = Promise.resolve(saverClipGlobal(key));
+      else if (window.__saverClipPromise && window.__saverClipKey === key)
+        uriPromise = Promise.race([window.__saverClipPromise, new Promise((_, reject) => setTimeout(() => reject(new Error("clip timeout")), 6000))]);
+      else uriPromise = new Promise((resolve, reject) => {
+        if (saverClipGlobal(key)) return resolve(saverClipGlobal(key));
         const sc = document.createElement("script");
-        sc.src = "./saver-clips-v1.js"; sc.async = true;
-        sc.onload = () => window.FEED_SAVER_CLIPS ? resolve(window.FEED_SAVER_CLIPS) : reject(new Error("clips empty"));
-        sc.onerror = () => { saverClipPromise = null; reject(new Error("clips load")); };
+        sc.src = "./saver-clip-" + key + "-v1.js"; sc.async = true;
+        sc.onload = () => saverClipGlobal(key) ? resolve(saverClipGlobal(key)) : reject(new Error("clip empty"));
+        sc.onerror = () => reject(new Error("clip load"));
         document.head.appendChild(sc);
       });
-      return saverClipPromise.then(clips => {
+      saverClipPromises[key] = uriPromise.then(async uri => {
         if (saverClipUrls[key]) return saverClipUrls[key];
-        const uri = clips && clips[key];
         if (!uri) throw new Error("clip missing");
-        const b64 = uri.slice(uri.indexOf(",") + 1), bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        saverClipUrls[key] = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+        // Native data-URI decode (async, off the critical path)
+        // instead of a synchronous atob + per-byte charCode loop.
+        let blob;
+        try { blob = await (await fetch(uri)).blob(); }
+        catch (e) {
+          const b64 = uri.slice(uri.indexOf(",") + 1), bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          blob = new Blob([bytes], { type: "video/mp4" });
+        }
+        saverClipUrls[key] = URL.createObjectURL(blob);
         return saverClipUrls[key];
-      });
+      }).catch(e => { delete saverClipPromises[key]; throw e; });
+      return saverClipPromises[key];
+    }
+    // Swap only: after first clip is playing, idle-prefetch + decode
+    // the other clip so the 60s swap starts instantly. Blob decode
+    // only — nothing plays/decodes video frames while unseen.
+    let saverPrefetched = false;
+    function saverPrefetchOther() {
+      if (saverPrefetched || settings.screensaver !== "swap") return;
+      saverPrefetched = true;
+      const other = saverSwapCurrent === "pipes" ? "starfield" : "pipes";
+      const go = () => { loadSaverClip(other).catch(() => { saverPrefetched = false; }); };
+      if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 });
+      else setTimeout(go, 1500);
     }
     let saverDash = null, saverVideoMode = "";
     // v155 freeze fix + efficiency. Root causes of "plays a few seconds
@@ -5684,7 +5707,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     (() => {
       const v = $("saverVideo"); if (!v || v._saverBound) return; v._saverBound = true;
       ["canplay", "loadeddata"].forEach(ev => v.addEventListener(ev, () => saverTryPlay()));
-      v.addEventListener("playing", () => { v.classList.add("saver-playing"); saverLoading = false; saverLastAdvanceAt = Date.now(); saverLastTime = v.currentTime || 0; });
+      v.addEventListener("playing", () => { v.classList.add("saver-playing"); saverLoading = false; saverLastAdvanceAt = Date.now(); saverLastTime = v.currentTime || 0; saverPrefetchOther(); });
       v.addEventListener("pause", () => {
         if (saverIntentionalPause || !saverWantVideo()) return;
         setTimeout(saverTryPlay, 300);

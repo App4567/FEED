@@ -1006,6 +1006,16 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
 #audioTimeRow{display:none}
 .modal.is-audiobook:not(.is-video):not(.is-station) #audioTimeRow{display:flex;justify-content:space-between;gap:1rem;color:var(--muted);font-family:ui-monospace,monospace;font-size:0.95rem;padding:0.35rem 2px 0}
 #audioTimeRow #audioElapsed{color:#2fd68a}
+
+/* ===== v150: swipe home + radio transport cleanup =====
+   Radio: -15s/+15s removed (live radio can't seek; they only
+   duplicated Prev/Next). Prev / Play-Pause / Next fill the row.
+   Audiobook/podcast/video keep their seek buttons. Swipe-right
+   back to Home from any category is JS-only (see touch handler);
+   it never fires while the player sheet is open, so the station
+   swipe and swipe-down minimise are untouched. */
+.modal.is-station #wmRew,.modal.is-station #wmFf{display:none !important}
+.modal.is-station .wm-buttons{grid-template-columns:repeat(3,1fr)}
 </style>
 </head>
 <body data-tab="home" data-scroll-home="off">
@@ -1315,8 +1325,8 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
   </div>
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
-  <button id="homeFab" type="button" aria-label="Home">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v149</div>
+  <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
+  <div id="versionCorner" aria-hidden="true">v150</div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -1414,7 +1424,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v149</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v150</div>
   </aside>
 
   <!-- Player -->
@@ -1961,14 +1971,31 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       if (playerHist) { playerHist = false; if ($("modalBackdrop").classList.contains("open")) closeModal(); return; }
       if (histDepth > 0) histDepth--; if (colStack.length) exitCollectionNow();
     });
-    let tsX = 0, tsY = 0, tsT = 0;
-    document.addEventListener("touchstart", (e) => { const t = e.touches[0]; tsX = t.clientX; tsY = t.clientY; tsT = Date.now(); }, { passive: true });
+    // Swipe right = back. Inside a category it goes Home; nested
+    // screens keep their own back step first (collection -> results,
+    // podcast feed -> podcast list, Podcasts Top 250 -> My podcasts,
+    // handled by that view's own swipe). Easy on purpose: starts
+    // anywhere in the left ~45% of the screen, 70px of mostly-
+    // horizontal travel. Never fires with the player sheet, settings,
+    // audiobook detail or fullscreen open, so the station swipe
+    // (top 60% of the player) and swipe-down minimise can't clash,
+    // and never from form controls or sideways-scrolling chip rows.
+    let tsX = 0, tsY = 0, tsT = 0, tsSkip = false, tsPodTop = false;
+    document.addEventListener("touchstart", (e) => {
+      const t = e.touches[0]; tsX = t.clientX; tsY = t.clientY; tsT = Date.now();
+      tsSkip = e.touches.length !== 1 || !!(e.target.closest && e.target.closest("input,select,textarea,.chip-row,#nflScores,#settingsDrawer,#audiobookDetail,#forceFs"));
+      tsPodTop = currentTab === "podcasts" && podPage === "top" && $("podFeedView").style.display === "none";
+    }, { passive: true });
     document.addEventListener("touchend", (e) => {
+      if (tsSkip || currentTab === "home") return;
       if ($("modalBackdrop").classList.contains("open")) return;
+      if ($("settingsDrawer").classList.contains("open") || $("audiobookDetail").classList.contains("open") || $("forceFs").classList.contains("open")) return;
       const t = e.changedTouches[0], dx = t.clientX - tsX, dy = t.clientY - tsY;
-      if (!(dx > 90 && Math.abs(dy) < 60 && Date.now() - tsT < 700 && tsX < window.innerWidth * 0.4)) return;
+      if (!(dx >= 70 && Math.abs(dy) <= 55 && dx > Math.abs(dy) * 1.4 && Date.now() - tsT < 800 && tsX <= window.innerWidth * 0.45)) return;
       if (currentTab === "search" && colStack.length) goBackCollection();
       else if (currentTab === "podcasts" && $("podFeedView").style.display !== "none") podBack();
+      else if (tsPodTop) return; // that view's swipe steps Top -> My first
+      else switchTab("home");
     }, { passive: true });
 
     // ---------- Search ----------

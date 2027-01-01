@@ -1316,7 +1316,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         <button class="wx-radar" type="button" id="wxRadarBtn">Radar</button></div>
         <script>try{var _wp=(window.__bootSettings||{}).weatherPlace;if(_wp&&_wp.name)document.getElementById("wxPlace").textContent=_wp.name;}catch(e){}</script>
         <div id="wxRadarWrap" style="display:none;border-radius:16px;overflow:hidden;margin:0.45rem 0.8rem 0;">
-          <iframe id="wxRadar" title="NWS Radar" style="width:100%;height:420px;border:0;" loading="lazy"></iframe>
+          <img id="wxRadar" alt="NWS continental radar loop" style="width:100%;height:auto;display:block;background:#000;">
         </div>
         <div class="home-actions" id="homeGrid">
           <button class="home-action nav-tile" data-navkey="sports" data-tab="sports" type="button" aria-label="Sports — Scores, schedules, my teams"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span><span class="ha-name">Sports</span></button>
@@ -1631,7 +1631,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v167</div>
+  <div id="versionCorner" aria-hidden="true">v168</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1751,7 +1751,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v167</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v168</div>
   </aside>
 
   <!-- Player -->
@@ -4049,10 +4049,8 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       wrap.style.display = open ? "block" : "none";
       document.body.classList.toggle("radar-open", open);
       if (open) {
-        const pl = wxPlace();
-        const cfg = { agenda:{id:null,center:[pl.lon,pl.lat],location:null,zoom:9}, animating:false, base:"standard", artcc:false, county:false, cwa:false, countyStation:false, rfc:false, state:false, menu:true, shortFusedOnly:true, opacity:{alerts:0.8,local:0.6,localStations:0.8,rfc:0.6,state:0.8} };
-        frame.src = "https://radar.weather.gov/?settings=v1_" + encodeURIComponent(JSON.stringify(cfg));
-      }
+        frame.src = "https://radar.weather.gov/ridge/standard/CONUS_loop.gif?t=" + Date.now();
+      } else { frame.removeAttribute("src"); }
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && $("wxExpand").classList.contains("open")) closeWxExpand();

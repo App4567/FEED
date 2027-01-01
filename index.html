@@ -1317,7 +1317,11 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         <button class="wx-radar" type="button" id="wxRadarBtn">Radar</button></div>
         <script>try{var _wp=(window.__bootSettings||{}).weatherPlace;if(_wp&&_wp.name)document.getElementById("wxPlace").textContent=_wp.name;}catch(e){}</script>
         <div id="wxRadarWrap" style="display:none;border-radius:16px;overflow:hidden;margin:0.45rem 0.8rem 0;">
-          <img id="wxRadar" alt="NWS continental radar loop"><img id="wxSat" alt="GOES satellite cloud cover"><img id="wxRadarLocal" alt="NWS Kansas City radar loop">
+          <img id="wxRadar" alt="NWS continental radar loop"><img id="wxSat" alt="GOES satellite cloud cover">
+        </div>
+        <div id="wxZoom" style="display:none;position:fixed;inset:0;z-index:200;background:#000;overflow:auto;-webkit-overflow-scrolling:touch;">
+          <img id="wxZoomImg" alt="Radar zoom" style="width:100%;height:auto;display:block;">
+          <button id="wxZoomX" type="button" aria-label="Close zoom" style="position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:14px;width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;border:2px solid #fff;font-size:26px;">✕</button>
         </div>
         <div class="home-actions" id="homeGrid">
           <button class="home-action nav-tile" data-navkey="sports" data-tab="sports" type="button" aria-label="Sports — Scores, schedules, my teams"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span><span class="ha-name">Sports</span></button>
@@ -1632,7 +1636,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v169</div>
+  <div id="versionCorner" aria-hidden="true">v170</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1658,10 +1662,10 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     <div class="setting">
       <label class="set-label" for="wxZipInput">Weather ZIP code</label>
       <div class="wx-zip-row">
-        <input id="wxZipInput" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="64110" aria-label="Weather ZIP code" />
+        <input id="wxZipInput" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="ZIP code" aria-label="Weather ZIP code" />
         <button id="wxZipSave" type="button">Save</button>
       </div>
-      <div class="hint" id="wxZipHint">Home weather location. Default 64110 (Kansas City).</div>
+      <div class="hint" id="wxZipHint">Home weather location. Blank until you enter a ZIP code.</div>
     </div>
     <div class="setting">
       <label class="set-label" for="fontRange">Text size <span id="fontReadout">100%</span></label>
@@ -1752,7 +1756,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v169</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v170</div>
   </aside>
 
   <!-- Player -->
@@ -1937,7 +1941,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     let currentObjectUrl = null, activeOfflineKey = null, offlineQueue = [];
     let bmFilter = "all", offFilter = "all";
     let bulk = { running: false, cancel: false, ctrl: null };
-    let settings = { view: "m", fontScale: 1, accent: "lowpower", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, scrollHome: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", starfield: null, screensaver: null, appearance: null, tvFavs: [], tvRecent: [], weatherZip: "64110", weatherPlace: null };
+    let settings = { view: "m", fontScale: 1, accent: "lowpower", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, scrollHome: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", starfield: null, screensaver: null, appearance: null, tvFavs: [], tvRecent: [], weatherZip: null, weatherPlace: null };
     // v160 combo state: ONE backdrop for this whole open, picked in
     // <head> (alternating per open); never loads the other clip.
     let saverSwapCurrent = window.__saverComboMode || "starfield-video", lastPipesPick = -1;
@@ -2114,7 +2118,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       $("tiktokToggle").checked = !!settings.tiktokSwipe;
       settings.scrollHome = settings.scrollHome === true;
       if ($("scrollHomeToggle")) $("scrollHomeToggle").checked = settings.scrollHome;
-      if ($("wxZipInput") && document.activeElement !== $("wxZipInput")) $("wxZipInput").value = settings.weatherZip || "64110";
+      if ($("wxZipInput") && document.activeElement !== $("wxZipInput")) $("wxZipInput").value = settings.weatherZip || "";
       document.body.dataset.scrollHome = settings.scrollHome ? "on" : "off";
       if (typeof applyAspect === "function") applyAspect();
       document.querySelectorAll(".swatch").forEach(b => b.classList.toggle("active", b.dataset.accent === (settings.accent || "lowpower")));
@@ -3986,12 +3990,13 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     function wxPlace() {
       const pl = settings.weatherPlace;
       if (pl && isFinite(pl.lat) && isFinite(pl.lon)) return pl;
-      return { name: "Kansas City", lat: 39.0997, lon: -94.5786 };
+      return null;
     }
     function renderWxDays() {
       const box = $("wxDays"); if (!box) return;
       const pl = wxPlace();
-      $("wxXPlace").textContent = pl.name || "Weather";
+      $("wxXPlace").textContent = (pl && pl.name) || "Weather";
+      if (!pl) { box.innerHTML = '<div class="hint" style="padding:0.5rem 0;">Enter a ZIP code in Settings.</div>'; return; }
       if (!wxData || !wxData.daily) { box.innerHTML = '<div class="hint" style="padding:0.5rem 0;">Loading forecast…</div>'; return; }
       const d = wxData.daily;
       box.innerHTML = d.time.slice(0, 10).map((t, i) => {
@@ -4005,9 +4010,10 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       }).join("");
     }
     async function loadWeather(force) {
-      if (wxLoaded && !force) return; wxLoaded = true;
       const pl = wxPlace();
-      if ($("wxPlace")) $("wxPlace").textContent = pl.name || "Kansas City";
+      if (!pl) { if ($("wxPlace")) $("wxPlace").textContent = ""; if ($("wxNow")) $("wxNow").textContent = "Enter ZIP in Settings"; if ($("wxDetail")) $("wxDetail").textContent = ""; return; }
+      if (wxLoaded && !force) return; wxLoaded = true;
+      if ($("wxPlace")) $("wxPlace").textContent = pl.name || "";
       try {
         const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pl.lat}&longitude=${pl.lon}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=10`);
         const d = await r.json();
@@ -4054,9 +4060,16 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       if (open) {
         frame.src = "https://radar.weather.gov/ridge/standard/CONUS-LARGE_loop.gif?t=" + Date.now();
         $("wxSat").src = "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/CONUS/GEOCOLOR/1250x750.jpg?t=" + Date.now();
-        $("wxRadarLocal").src = "https://radar.weather.gov/ridge/standard/KEAX_loop.gif?t=" + Date.now();
-      } else { frame.removeAttribute("src"); $("wxSat").removeAttribute("src"); $("wxRadarLocal").removeAttribute("src"); }
+      } else { frame.removeAttribute("src"); $("wxSat").removeAttribute("src"); }
     });
+    // Tap radar/satellite image: full-screen zoom view, pinch/double-tap.
+    (() => { const z = $("wxZoom"), zi = $("wxZoomImg"); let big = false;
+      const close = () => { z.style.display = "none"; zi.removeAttribute("src"); big = false; zi.style.width = "100%"; };
+      $("wxZoomX").addEventListener("click", close);
+      ["wxRadar","wxSat"].forEach((id) => $(id).addEventListener("click", () => {
+        if (!$(id).src) return; zi.src = $(id).src; z.style.display = "block"; z.scrollTop = 0; }));
+      zi.addEventListener("dblclick", () => { big = !big; zi.style.width = big ? "250%" : "100%"; });
+    })();
     // Swipe up on radar stack dismisses it.
     (() => { const w = $("wxRadarWrap"); let y0 = null;
       w.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; }, { passive: true });
@@ -4086,7 +4099,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         wxLoaded = false; wxData = null;
         $("wxRadarWrap").style.display = "none"; document.body.classList.remove("radar-open");
         loadWeather(true);
-      } catch { hint.textContent = "Couldn't find ZIP " + zip + " — keeping " + (settings.weatherZip || "64110") + "."; }
+      } catch { hint.textContent = "Couldn't find ZIP " + zip + " — keeping " + (settings.weatherZip || "") + "."; }
     }
     if ($("wxZipSave")) $("wxZipSave").addEventListener("click", saveWxZip);
     if ($("wxZipInput")) $("wxZipInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveWxZip(); } });
@@ -6645,6 +6658,10 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     }
     settings = { ...settings, ...loadJSON(SETTINGS_KEY, {}), aspect: "original" };
     migrateDefaultsV147(); migrateDefaultsV154(); migrateDefaultsV158();
+    if (!settings.defaultsV170) { settings.defaultsV170 = true;
+      if (settings.defaultsV154 && !settings.weatherPlace) { settings.weatherZip = settings.weatherZip || "64110";
+        settings.weatherPlace = { name: "Kansas City", lat: 39.0997, lon: -94.5786 }; }
+      saveSettings(); }
     applySettings(); setupMediaSessionHandlers(); updateBookmarkCount(); renderRadioChips(); switchTab("home");
     dbReady = openDB().then(async () => {
       await restoreFromKv();

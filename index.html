@@ -121,7 +121,6 @@
     .chip { border:1px solid rgba(150,200,255,0.4); background:rgba(16,32,72,0.65); color:#cfe6ff; }
     .chip.active { background:linear-gradient(180deg,#dff2ff,#6db4ff); color:#04122e; box-shadow:0 0 14px rgba(90,170,255,0.8); }
     body.warp::before { animation-duration: 2.2s; opacity:1; }
-    #hudClock { font-family:ui-monospace,monospace; color:#8fd8ff; text-shadow:0 0 10px rgba(0,180,255,0.9); font-size:0.8rem; letter-spacing:0.12em; }
 
     .container { max-width: 1200px; margin: 0 auto; width: 100%; }
     .brand-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem; }
@@ -565,6 +564,9 @@
 .modal.is-live-tv #vidBack,.modal.is-live-tv #vidFwd{display:none}
 .modal.is-live-tv #vidChUp,.modal.is-live-tv #vidChDown{display:block;grid-column:2;font-size:.95rem}
 .modal.is-live-tv #lcdScrubWrap,.modal.is-live-tv #vidTimeRow{display:none}
+.modal.is-live-tv #vidSpeed{display:none}
+.modal.is-live-tv #vidAspect{display:none}
+.modal.is-live-tv #vidFs{grid-column:2}
 #vidPlay{grid-column:1/-1;background:#ff3b30 !important;font-size:1.3rem;min-height:72px}
 #vidControls button:disabled{opacity:.4;cursor:default}
 #lcdScrub:disabled{opacity:.35}
@@ -663,7 +665,6 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
 .home-action .ha-name{font-size:calc(0.95rem*var(--tile-scale))}
 .home-action .ha-desc{font-size:calc(0.72rem*var(--tile-scale))}
 .brand{font-size:calc(clamp(15px,1rem,20px)*var(--header-scale))}
-#hudClock{font-size:calc(0.8rem*var(--header-scale))}
 .appear-row{margin:0.55rem 0}
 .appear-row label{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:0.88rem;margin-bottom:0.15rem}
 .appear-row output{color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums}
@@ -682,7 +683,6 @@ header{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 16%,var
 .banner{background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 18%,transparent),color-mix(in srgb,var(--accent2) 14%,transparent)),color-mix(in srgb,var(--surface) 72%,transparent)}
 .card,.banner{border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border)) !important}
 .section-title{color:var(--accent-hover);text-shadow:0 0 12px color-mix(in srgb,var(--accent) 55%,transparent)}
-#hudClock{color:var(--accent-hover);text-shadow:0 0 10px color-mix(in srgb,var(--accent) 60%,transparent)}
 button.primary,.primary{background:var(--grad) !important;color:#fff !important;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 0 16px color-mix(in srgb,var(--accent) 38%,transparent),inset 0 1px 0 rgba(255,255,255,0.35)}
 button.secondary,.secondary{background:linear-gradient(180deg,color-mix(in srgb,var(--surface-hover) 88%,transparent),var(--surface)) !important;border:1px solid color-mix(in srgb,var(--accent) 32%,var(--border)) !important;color:var(--text) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14)}
 button.chip,.subtabs button{border:1px solid color-mix(in srgb,var(--accent) 32%,var(--border));background:color-mix(in srgb,var(--surface) 82%,transparent);color:var(--text)}
@@ -752,14 +752,16 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
  box-shadow:none}
 .brand-row{margin-bottom:0}
 .brand{transform:translateY(-9px)}
-#hudClock{top:calc(env(safe-area-inset-top) - 16px) !important;right:4.7rem !important}
 #homeWeather.wx-bubble{margin:0.35rem 0.8rem 0;padding:0.45rem 0.75rem;min-height:52px;flex-wrap:nowrap;border-radius:16px}
 #homeWeather .wx-main{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:0.95rem}
 #homeWeather .wx-main strong{white-space:nowrap}
 #wxNow{font-weight:700;white-space:nowrap}
 #wxDetail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.74rem}
 #wxRadarBtn{flex:none;min-height:42px}
-#homeView .home-actions{padding-top:0.5rem}
+#homeView .home-actions{padding-top:0.5rem;padding-bottom:9vh}
+/* v142: no orange HUD line (notch/aftermarket screen); version lives
+   in the bottom-left corner, clear of clock/battery/settings. */
+#versionCorner{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:90;pointer-events:none;font-family:ui-monospace,monospace;font-size:0.68rem;letter-spacing:0.08em;color:var(--muted);opacity:0.75}
 </style>
 </head>
 <body data-tab="home">
@@ -829,8 +831,6 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
           <button class="home-action nav-tile" data-navkey="bookmarks" data-tab="bookmarks" type="button"><span class="ha-icon">⭐</span><span class="ha-name">Saved <span class="ha-count" id="bookmarkCount">0</span></span><span class="ha-desc">Bookmarks</span></button>
           <button class="home-action nav-tile" data-navkey="offline" data-tab="offline" type="button"><span class="ha-icon">💾</span><span class="ha-name">Offline <span class="ha-count" id="offlineCount">0</span></span><span class="ha-desc">Downloaded library</span></button>
         </div>
-        <div class="section-title">⭐ My Teams</div>
-        <div id="homeTeams"></div>
         <div class="section-title">🚀 Space</div>
         <div id="homeSpace"></div>
         <div class="section-title">🔥 Trending videos</div>
@@ -844,7 +844,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
         <div class="banner always">
           <div>
             <strong>🏟 Sports</strong>
-            <div class="hint">Scores and schedules by sport. Tap a team for its full schedule; ⭐ to follow it across Home and Sports.</div>
+            <div class="hint">Scores and schedules by sport. Tap a team for its full schedule; ⭐ to follow it in Sports.</div>
           </div>
         </div>
         <div class="section-title">⭐ My Teams</div>
@@ -1074,6 +1074,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home">🏠</button>
+  <div id="versionCorner" aria-hidden="true">v142</div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -1167,7 +1168,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v141</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v142</div>
   </aside>
 
   <!-- Player -->
@@ -1667,7 +1668,6 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
     let currentTab = "home";
     function switchTab(tab) {
       currentTab = tab;
-      if (window.__hudTick) window.__hudTick();
       document.body.dataset.tab = tab;
       document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       Object.entries(VIEWS).forEach(([t, id]) => { $(id).style.display = t === tab ? "block" : "none"; });
@@ -1678,7 +1678,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       if (tab === "bookmarks") renderBookmarks();
       if (tab === "offline") renderOfflineLibrary();
       if (tab === "live") { renderTv(); renderCams(); }
-      if (tab === "home") { renderTv(); renderMyTeams($("homeTeams")); loadHomeVideos(); loadWeather(); loadSpace(); }
+      if (tab === "home") { renderTv(); loadHomeVideos(); loadWeather(); loadSpace(); }
       if (tab === "sports") initSports();
       if (tab === "video") initVideo();
       if (tab === "radio") initRadio();
@@ -2412,6 +2412,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       if (p) { const playing = !!(m && !m.paused); p.classList.toggle("is-playing", playing);
         p.setAttribute("aria-label", playing ? "Pause" : "Play"); }
       const v = $("forceFsSpeedVal"); if (v) v.textContent = `${settings.speed || 1}×`;
+      const sb = $("forceFsSpeed"); if (sb) sb.style.display = $("modal").classList.contains("is-live-tv") ? "none" : "";
     }
     function syncForceFsScrub() {
       syncForceFsButtons();
@@ -3273,14 +3274,8 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       }
       if (e.target.id === "survivalClose") $("survivalKit").style.display = "none";
     });
-    // Spaceship HUD + warp on shuffle
+    // Warp on shuffle (orange HUD status line removed in v142)
     (function(){
-      const hud=document.createElement("div"); hud.id="hudClock";
-      hud.style.cssText="position:fixed;top:calc(env(safe-area-inset-top) - 16px);right:4.7rem;z-index:130;pointer-events:none;white-space:nowrap;";
-      document.body.appendChild(hud);
-      const tick=()=>{ const d=new Date(); const ver=currentTab==="home" ? " • "+((($("appVersion").textContent.match(/v\d+/)||[])[0])||"") : ""; hud.textContent="◉ "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+"  SYS NOMINAL"+ver; };
-      window.__hudTick=tick;
-      tick(); setInterval(tick,30000);
       document.addEventListener("click",(e)=>{
         if(e.target.closest("#shuffleBtn")||/shuffle/i.test(e.target.textContent||"")){
           document.body.classList.add("warp");
@@ -3630,7 +3625,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       if (isFavTeam(fav.league, fav.teamId)) favs = favs.filter(f => !(f.league === fav.league && String(f.teamId) === String(fav.teamId)));
       else favs.push(fav);
       saveJSON(SPORTS_KEY, { favs });
-      renderMyTeams($("homeTeams")); renderMyTeams($("sportsTeams"));
+      renderMyTeams($("sportsTeams"));
       if (currentTab === "sports") loadSportsGames(true);
     }
     async function espnFetch(path, ms) {

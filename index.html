@@ -644,6 +644,8 @@ body::before,body::after{display:none !important}
 html[data-starfield="on"] #starfield{display:block}
 html[data-screensaver="pipes"] #starfield,html[data-screensaver="starfield-video"] #starfield,html[data-screensaver="flying"] #starfield{display:none}
 html[data-screensaver="pipes"] #saverVideo,html[data-screensaver="starfield-video"] #saverVideo,html[data-screensaver="flying"] #saverVideo{display:block}
+html.saver-fallback #starfield{display:block}
+html.saver-fallback #saverVideo{display:none}
 #screensaverSelect{display:block;width:100%;min-height:56px;font-size:1.05rem;font-weight:800;color:var(--text);background:var(--surface-hover,rgba(255,255,255,.12));border:1px solid var(--border);border-radius:14px;padding:.65rem 2.4rem .65rem .85rem;-webkit-appearance:menulist;appearance:auto}
 header,#app,#miniPlayer{position:relative;z-index:1}
 html[data-accent="lowpower"] body{background:#000}
@@ -1369,9 +1371,9 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     <button id="miniStop" class="mini-btn plain" type="button" aria-label="Stop playback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
 
-  <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
+  <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted autoplay loop playsinline preload="none" disablepictureinpicture disableremoteplayback></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v154</div>
+  <div id="versionCorner" aria-hidden="true">v155</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1491,7 +1493,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v154</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v155</div>
   </aside>
 
   <!-- Player -->
@@ -5361,7 +5363,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
         saverSwapTimer = setTimeout(() => {
           saverSwapTimer = 0; saverSwapRemaining = 60000;
           saverSwapCurrent = saverSwapCurrent === "pipes" ? "starfield-video" : "pipes";
-          saverVideoMode = "";
+          saverVideoMode = ""; saverResetRecovery();
           document.documentElement.dataset.screensaver = saverEffectiveMode();
           syncSaverVideo();
         }, saverSwapRemaining);
@@ -5507,15 +5509,16 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       if (now - starLast < 33) return;
       const dt = Math.min(100, now - starLast || 33); starLast = now;
       const { ctx, W, H, resized } = saverCanvas();
-      if (resized || saverMode !== settings.screensaver || !saverState) {
-        resetSaver(settings.screensaver, W, H);
-        if (settings.screensaver === "pipes") { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); }
+      const canvasMode = saverFallback ? "starfield" : settings.screensaver;
+      if (resized || saverMode !== canvasMode || !saverState) {
+        resetSaver(canvasMode, W, H);
+        if (canvasMode === "pipes") { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); }
       }
-      if (settings.screensaver === "pipes") {
+      if (canvasMode === "pipes") {
         saverState.acc += dt / 1000 * 7 * (appearance().starSpeed / 100);
         const steps = Math.floor(saverState.acc); saverState.acc -= steps;
         if (steps) stepPipes(ctx, W, H, Math.min(6, steps));
-      } else if (settings.screensaver === "flying") drawFlying(ctx, W, H, true);
+      } else if (canvasMode === "flying") drawFlying(ctx, W, H, true);
       else drawStarfield(ctx, W, H, true);
     }
     // Real recordings: Pipes = Archive.org 720p h264 MP4; Starfield/Flying
@@ -5530,53 +5533,174 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       flying: { yt: "_P00jYB81ZQ" }
     };
     let saverDash = null, saverVideoMode = "";
+    // v155 freeze fix + efficiency. Root causes of "plays a few seconds
+    // then freezes": (1) play() was requested once, before the DASH
+    // manifest / MP4 metadata arrived, and nothing retried on canplay —
+    // iOS drops that early request; (2) deep random seeks (Pipes up to
+    // 568s into a 40MB file after metadata, Starfield up to 3600s in
+    // DASH) starved the buffer; (3) no stall/pause recovery at all, so
+    // any iOS interruption or buffer stall froze it for good.
+    // Efficiency: DASH capped at 300kbps (backdrop behind translucent
+    // tiles does not need 800kbps), small buffers, Pipes starts via a
+    // media fragment so the range request begins at the fresh pipe set
+    // instead of downloading/seeking from 0, watchdog runs only while
+    // the backdrop is actually visible, pause-unseen unchanged. A baked
+    // small MP4 loop would be better still, but binary hosting is not
+    // available through the text-only push path (base64 would bloat
+    // every shell download), so low-bitrate streams + canvas fallback
+    // are the efficient option here.
+    let saverLoading = false, saverIntentionalPause = false, saverFallback = false;
+    let saverWatchTimer = 0, saverLastTime = -1, saverLastAdvanceAt = 0;
+    let saverRecoveries = 0, saverLastRecoveryAt = 0, saverStallTimer = 0;
     function isSaverVideo() { return !!SAVER_VIDEOS[saverEffectiveMode()]; }
+    function saverWantVideo() { return isSaverVideo() && saverActive() && !saverFallback; }
+    function saverResetRecovery() {
+      saverRecoveries = 0; saverLastTime = -1; saverLastAdvanceAt = Date.now();
+      saverFallback = false; document.documentElement.classList.remove("saver-fallback");
+    }
+    function saverTryPlay(force) {
+      const v = $("saverVideo"); if (!v || !saverWantVideo()) return;
+      saverIntentionalPause = false;
+      // iOS autoplay: muted must be true as a property, not only the
+      // attribute, or play() is rejected / playback is interrupted.
+      v.muted = true; v.defaultMuted = true; v.playsInline = true;
+      if (force || v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    }
+    function saverPauseIntentional() {
+      const v = $("saverVideo"); if (!v) return;
+      saverIntentionalPause = true;
+      if (!v.paused) v.pause();
+    }
+    // Escalating stall recovery, bounded: play -> nudge -> reload ->
+    // built-in canvas starfield (motion guaranteed, near-zero cost).
+    // Cooldown prevents reload loops; swap/mode change resets the count.
+    function saverRecover(reason) {
+      if (!saverWantVideo()) return;
+      const now = Date.now();
+      if (now - saverLastRecoveryAt < 4000) return;
+      saverLastRecoveryAt = now; saverRecoveries++;
+      const v = $("saverVideo");
+      saverLastAdvanceAt = now; saverLastTime = v ? v.currentTime : -1;
+      if (saverRecoveries === 1) { saverTryPlay(); return; }
+      if (saverRecoveries === 2) {
+        try { if (v && isFinite(v.duration) && v.duration > 0) v.currentTime = Math.min(v.duration - 0.1, v.currentTime + 0.25); } catch (e) {}
+        saverTryPlay(); return;
+      }
+      if (saverRecoveries === 3) { saverVideoMode = ""; syncSaverVideo(); return; }
+      saverFallback = true;
+      document.documentElement.classList.add("saver-fallback");
+      saverPauseIntentional(); stopSaverWatchdog(); syncStarfield();
+    }
+    function saverWatchTick() {
+      if (!saverWantVideo()) { stopSaverWatchdog(); return; }
+      const v = $("saverVideo"); if (!v) return;
+      const t = v.currentTime || 0, now = Date.now();
+      if (Math.abs(t - saverLastTime) > 0.05) { saverLastTime = t; saverLastAdvanceAt = now; return; }
+      if (!saverLastAdvanceAt) { saverLastAdvanceAt = now; saverLastTime = t; return; }
+      // Frozen/paused while visible for >5s (allow initial load 8s).
+      const limit = saverLoading ? 8000 : 5000;
+      if (now - saverLastAdvanceAt > limit) saverRecover("watchdog");
+    }
+    function startSaverWatchdog() {
+      if (saverWatchTimer || !saverWantVideo()) return;
+      saverLastAdvanceAt = Date.now(); saverLastTime = -1;
+      saverWatchTimer = setInterval(saverWatchTick, 2000);
+    }
+    function stopSaverWatchdog() {
+      if (saverWatchTimer) { clearInterval(saverWatchTimer); saverWatchTimer = 0; }
+      if (saverStallTimer) { clearTimeout(saverStallTimer); saverStallTimer = 0; }
+    }
+    // Bind once: canplay is the reliable moment to (re)start on iOS;
+    // an unexpected pause while visible (interruption) resumes; a
+    // stall that does not clear in 3.5s escalates; ended restarts the
+    // loop (DASH does not always honour the loop attribute).
+    (() => {
+      const v = $("saverVideo"); if (!v || v._saverBound) return; v._saverBound = true;
+      ["canplay", "loadeddata"].forEach(ev => v.addEventListener(ev, () => saverTryPlay()));
+      v.addEventListener("playing", () => { saverLoading = false; saverLastAdvanceAt = Date.now(); saverLastTime = v.currentTime || 0; });
+      v.addEventListener("pause", () => {
+        if (saverIntentionalPause || !saverWantVideo()) return;
+        setTimeout(saverTryPlay, 300);
+      });
+      ["waiting", "stalled"].forEach(ev => v.addEventListener(ev, () => {
+        if (!saverWantVideo() || saverStallTimer) return;
+        const at = v.currentTime || 0;
+        saverStallTimer = setTimeout(() => {
+          saverStallTimer = 0;
+          if (saverWantVideo() && Math.abs((v.currentTime || 0) - at) <= 0.05) saverRecover(ev);
+        }, 3500);
+      }));
+      v.addEventListener("error", () => { if (saverWantVideo()) saverRecover("error"); });
+      v.addEventListener("ended", () => {
+        if (!saverWantVideo()) return;
+        try { v.currentTime = 0; } catch (e) {}
+        saverTryPlay(true);
+      });
+    })();
     async function syncSaverVideo() {
       const v = $("saverVideo"); if (!v) return;
       manageSaverSwap();
       const mode = saverEffectiveMode(), spec = SAVER_VIDEOS[mode];
-      const want = !!spec && saverActive();
-      // Only load/init while visible; when covered we just pause below
+      const want = !!spec && saverActive() && !saverFallback;
+      if (!want) { saverPauseIntentional(); stopSaverWatchdog(); return; }
+      startSaverWatchdog();
+      // Only load/init while visible; when covered we just pause above
       // and keep the loaded video for instant resume (no unload).
-      if (spec && saverVideoMode !== mode && want) {
-        saverVideoMode = mode;
+      if (saverVideoMode !== mode) {
+        saverVideoMode = mode; saverLoading = true;
+        saverLastAdvanceAt = Date.now(); saverLastTime = -1;
         if (saverDash) { try { saverDash.reset(); } catch (e) {} saverDash = null; }
         v.removeAttribute("src"); v.srcObject = null; v.load();
         if (spec.url) {
-          v.preload = "metadata"; v.src = spec.url;
+          v.preload = "auto";
           // Random fresh pipe set each load/swap, never the same twice.
+          // Media fragment: first range request starts at the fresh set
+          // (efficient + no post-metadata deep seek to stall on).
           let pick = Math.floor(Math.random() * PIPES_STARTS.length);
           if (pick === lastPipesPick) pick = (pick + 1) % PIPES_STARTS.length;
           lastPipesPick = pick;
           const startAt = PIPES_STARTS[pick];
-          v.addEventListener("loadedmetadata", () => { try { v.currentTime = startAt; } catch (e) {} }, { once: true });
+          v.src = spec.url + "#t=" + startAt;
+          v.addEventListener("loadedmetadata", () => {
+            try { if (v.currentTime < startAt - 0.5 || v.currentTime > startAt + 2) v.currentTime = startAt; } catch (e) {}
+            saverTryPlay();
+          }, { once: true });
         }
         else if (typeof loadDashLib === "function") {
           try {
             await loadDashLib();
             if (saverVideoMode !== mode) return;
-            if (!saverActive()) { saverVideoMode = ""; return; } // covered meanwhile: do not load
+            if (!saverActive()) { saverVideoMode = ""; saverLoading = false; saverPauseIntentional(); return; } // covered meanwhile: do not load
             saverDash = dashjs.MediaPlayer().create();
-            saverDash.updateSettings({ streaming: { abr: { maxBitrate: { video: 800000 }, initialBitrate: { video: 400 } }, buffer: { initialBufferLevel: 4, bufferToKeep: 12 } }, debug: { logLevel: dashjs.Debug.LOG_LEVEL_NONE } });
-            saverDash.initialize(v, "https://yt.chocolatemoo53.com/api/manifest/dash/id/" + spec.yt + "?local=true", false);
-            v.addEventListener("loadedmetadata", () => { try { if (v.duration > 600) v.currentTime = Math.random() * 3600; } catch (e) {} }, { once: true });
-          } catch (e) { /* canvas fallback stays hidden; black backdrop */ }
+            // Backdrop efficiency: 300kbps cap, start at 200, small
+            // buffers, gap jumping + segment retries for stall-proofing.
+            saverDash.updateSettings({ streaming: { abr: { maxBitrate: { video: 300000 }, initialBitrate: { video: 200 }, limitBitrateByPortal: true }, buffer: { initialBufferLevel: 3, stableBufferTime: 6, bufferTimeAtTopQuality: 8, bufferTimeAtTopQualityLongForm: 8, bufferToKeep: 8, fastSwitchEnabled: false }, gaps: { jumpGaps: true, jumpLargeGaps: true, smallGapLimit: 1.5 }, retryAttempts: { MPD: 3, MediaSegment: 4, InitializationSegment: 3 } }, debug: { logLevel: dashjs.Debug.LOG_LEVEL_NONE } });
+            try {
+              const ev = dashjs.MediaPlayer.events;
+              if (ev.CAN_PLAY) saverDash.on(ev.CAN_PLAY, saverTryPlay);
+              if (ev.PLAYBACK_STARTED) saverDash.on(ev.PLAYBACK_STARTED, saverTryPlay);
+              if (ev.ERROR) saverDash.on(ev.ERROR, () => saverRecover("dash-error"));
+            } catch (e) {}
+            // Small start offset only — the old random seek up to an
+            // hour into the DASH stream was a guaranteed stall.
+            saverDash.initialize(v, "https://yt.chocolatemoo53.com/api/manifest/dash/id/" + spec.yt + "?local=true", true, 5);
+          } catch (e) { saverLoading = false; saverRecover("dash-load"); return; }
         }
       }
-      if (spec) v.playbackRate = Math.max(0.25, Math.min(3, appearance().starSpeed / 100));
-      if (want && v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
-      if (!want && !v.paused) v.pause();
+      v.playbackRate = Math.max(0.25, Math.min(3, appearance().starSpeed / 100));
+      saverTryPlay();
     }
     function syncStarfield() {
       syncSaverVideo();
-      if (isSaverVideo()) { if (starRaf) { cancelAnimationFrame(starRaf); starRaf = 0; } return; }
+      if (isSaverVideo() && !saverFallback) { if (starRaf) { cancelAnimationFrame(starRaf); starRaf = 0; } return; }
       if (saverActive() && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         // One static frame, no loop.
         const { ctx, W, H } = saverCanvas();
-        resetSaver(settings.screensaver, W, H);
+        const canvasMode = saverFallback ? "starfield" : settings.screensaver;
+        resetSaver(canvasMode, W, H);
         ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
-        if (settings.screensaver === "pipes") stepPipes(ctx, W, H, 90);
-        else if (settings.screensaver === "flying") drawFlying(ctx, W, H, false);
+        if (canvasMode === "pipes") stepPipes(ctx, W, H, 90);
+        else if (canvasMode === "flying") drawFlying(ctx, W, H, false);
         else { ctx.fillStyle = "#fff"; for (let i = 0; i < Math.round(appearance().starDensity); i++) ctx.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6); }
         return;
       }
@@ -5588,6 +5712,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     new MutationObserver(() => syncSaverVideo()).observe($("forceFs"), { attributes: true, attributeFilter: ["class"] });
     if ($("wxExpand")) new MutationObserver(() => syncSaverVideo()).observe($("wxExpand"), { attributes: true, attributeFilter: ["class"] });
     if ($("settingsDrawer")) new MutationObserver(() => syncSaverVideo()).observe($("settingsDrawer"), { attributes: true, attributeFilter: ["class"] });
+    if ($("audiobookDetail")) new MutationObserver(() => syncSaverVideo()).observe($("audiobookDetail"), { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("resize", syncStarfield);
 
     // ---------- Events ----------
@@ -5616,7 +5741,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     $("settingsBackdrop").addEventListener("click", closeSettings);
     $("fontRange").addEventListener("input", (e) => { settings.fontScale = Number(e.target.value) / 100; applySettings(); saveSettings(); });
     document.querySelectorAll(".swatch").forEach(b => b.addEventListener("click", () => { settings.accent = b.dataset.accent; if (b.dataset.accent === "starfield") settings.screensaver = "starfield"; applySettings(); saveSettings(); }));
-    $("screensaverSelect").addEventListener("change", (e) => { settings.screensaver = e.target.value; saverMode = ""; saverSwapCurrent = "starfield-video"; saverSwapRemaining = 60000; if (saverSwapTimer) { clearTimeout(saverSwapTimer); saverSwapTimer = 0; } saverVideoMode = ""; applySettings(); saveSettings(); });
+    $("screensaverSelect").addEventListener("change", (e) => { settings.screensaver = e.target.value; saverMode = ""; saverSwapCurrent = "starfield-video"; saverSwapRemaining = 60000; if (saverSwapTimer) { clearTimeout(saverSwapTimer); saverSwapTimer = 0; } saverVideoMode = ""; saverResetRecovery(); applySettings(); saveSettings(); });
     $("autoNextToggle").addEventListener("change", (e) => { settings.autoNext = e.target.checked; saveSettings(); if (settings.autoNext) prepareNext(); });
     $("fullscreenLockToggle").addEventListener("change", (e) => { settings.fullscreenLock = e.target.checked; saveSettings(); if (settings.fullscreenLock) lockFullscreen(); });
     $("tiktokToggle").addEventListener("change", (e) => { settings.tiktokSwipe = e.target.checked; saveSettings(); });

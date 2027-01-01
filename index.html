@@ -779,13 +779,21 @@
 body::before,body::after{display:none !important}
 #bottomNav{display:none !important}
 #starfield,#saverVideo{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;background:#000}
-/* v161: no opacity gate. Hidden-until-playing relied on the "playing"
-   event; when iOS fired it before a listener was bound (early boot
-   playback) the video played invisibly until a touch retriggered it.
-   Element bg is black and native controls/play button are hidden
-   below, so visible-by-default shows nothing until frames arrive. */
-#saverVideo{object-fit:cover;opacity:1}
-#saverVideo.saver-playing{opacity:1}
+/* v163: opacity gate back, reveal fixed. v162 screenshot (Safari,
+   Low Power Mode on — yellow battery): iOS blocks muted autoplay
+   in Low Power until a gesture, and its native play glyph paints
+   ABOVE the black cover and even the tiles — cover z-index cannot
+   beat the native media overlay. Only making the video itself
+   transparent hides the glyph. v160's stuck-invisible bug was the
+   reveal relying on the missable "playing" event; reveal now
+   fires from the early boot script (bound before src is set) on
+   playing/timeupdate-while-not-paused, the main binding, the
+   watchdog time-advance check, and bind-time state — it cannot
+   get stuck while frames move. If autoplay is blocked (Low
+   Power), backdrop stays plain black, no glyph, and the first
+   touch anywhere starts it (pointerdown retry). */
+#saverVideo{object-fit:cover;opacity:0}
+#saverVideo.saver-playing,html.saver-revealed #saverVideo{opacity:1}
 /* v162: iOS still drew its start-playback (play) button over the
    not-yet-playing backdrop once the v161 opacity gate came off —
    the pseudo-element rules below do not suppress it on iOS when
@@ -795,7 +803,7 @@ body::before,body::after{display:none !important}
    alone: playing/timeupdate/watchdog-advance/state-check all lift
    it, so the v161 playing-but-invisible-until-touch bug cannot
    return — worst case the watchdog lifts it within ~2s. */
-#saverCover{position:fixed;inset:0;z-index:0;pointer-events:none;background:#000;display:none}
+#saverCover{position:fixed;inset:0;z-index:0;transform:translateZ(0);pointer-events:none;background:#000;display:none}
 html[data-screensaver="pipes"] #saverCover,html[data-screensaver="starfield-video"] #saverCover,html[data-screensaver="flying"] #saverCover{display:block}
 html.saver-revealed #saverCover,html.saver-fallback #saverCover{display:none !important}
 #saverVideo::-webkit-media-controls,#saverVideo::-webkit-media-controls-enclosure,
@@ -1553,12 +1561,34 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       var _v = document.getElementById("saverVideo");
       var _mode = document.documentElement.dataset.screensaver;
       if (_v && window.__saverClipKey && (_mode === "pipes" || _mode === "starfield-video")) {
+        // Autoplay hardening BEFORE src: muted as property + volume 0
+        // + autoplay attr. iOS only autoplays muted+playsinline, and
+        // Low Power Mode blocks even that until a gesture.
         _v.muted = true; _v.defaultMuted = true; _v.playsInline = true;
+        try { _v.volume = 0; } catch (e) {}
+        _v.setAttribute("muted", ""); _v.setAttribute("autoplay", ""); _v.autoplay = true;
         try { _v.playbackRate = Math.max(0.25, Math.min(3, ((window.__bootAppearance || {}).starSpeed || 100) / 100)); } catch (e) {}
         // Reveal only once frames are moving (playing/timeupdate),
         // never on canplay/play alone: lifting the cover while still
         // paused is exactly when iOS draws its play button.
-        ["playing","timeupdate"].forEach(function(ev) { _v.addEventListener(ev, function() { _v.classList.add("saver-playing"); document.documentElement.classList.add("saver-revealed"); }); });
+        // Guarded reveal: a pre-play seek fires timeupdate while
+        // still paused — v162 lifted the cover then and exposed the
+        // native play glyph. Only reveal when actually not paused.
+        ["playing","timeupdate"].forEach(function(ev) { _v.addEventListener(ev, function() { if (!_v.paused) { _v.classList.add("saver-playing"); document.documentElement.classList.add("saver-revealed"); } }); });
+        // Bounded autoplay retry: play() before metadata / during the
+        // start-offset seek is dropped or AbortError-rejected on iOS
+        // and the rejection was swallowed with no retry until touch.
+        // Retry on every readiness signal + a few short timers while
+        // visible; stops as soon as it is playing. Main script keeps
+        // retrying after that (watchdog/pointerdown).
+        var _tries = 0;
+        var _tryEarly = function() {
+          if (!_v.src || !_v.paused || document.hidden || _tries >= 8) return;
+          _tries++; _v.muted = true;
+          var pr = _v.play(); if (pr && pr.catch) pr.catch(function() {});
+        };
+        ["loadedmetadata","loadeddata","canplay","canplaythrough","seeked"].forEach(function(ev) { _v.addEventListener(ev, _tryEarly); });
+        [350, 900, 2000, 4000].forEach(function(ms) { setTimeout(_tryEarly, ms); });
         var _startSaver = function(url) {
           if (!url || _v.src) return;
           window.__saverEarlyUrl = url; _v.src = url;
@@ -1582,7 +1612,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v162</div>
+  <div id="versionCorner" aria-hidden="true">v163</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1702,7 +1732,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v162</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v163</div>
   </aside>
 
   <!-- Player -->
@@ -5821,6 +5851,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     let saverLoading = false, saverIntentionalPause = false, saverFallback = false;
     let saverWatchTimer = 0, saverLastTime = -1, saverLastAdvanceAt = 0;
     let saverRecoveries = 0, saverLastRecoveryAt = 0, saverStallTimer = 0;
+    let saverPlayRetries = 0, saverPlayRetryTimer = 0;
     function isSaverVideo() { return !!SAVER_VIDEOS[saverEffectiveMode()]; }
     function saverWantVideo() { return isSaverVideo() && saverActive() && !saverFallback; }
     function saverResetRecovery() {
@@ -5828,7 +5859,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       saverFallback = false; document.documentElement.classList.remove("saver-fallback");
     }
     function saverRevealBackdrop(v) {
-      v = v || $("saverVideo"); if (!v) return;
+      v = v || $("saverVideo"); if (!v || v.paused) return; // never reveal a paused frame: iOS draws its play glyph on it
       v.classList.add("saver-playing");
       document.documentElement.classList.add("saver-revealed");
     }
@@ -5838,13 +5869,29 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       // iOS autoplay: muted must be true as a property, not only the
       // attribute, or play() is rejected / playback is interrupted.
       v.muted = true; v.defaultMuted = true; v.playsInline = true;
+      try { v.volume = 0; } catch (e) {}
       if (!v.src && !v.srcObject) return; // clip still decoding: canplay/src-set will retry
       if (!v.paused && v.readyState >= 3) saverRevealBackdrop(v); // already moving: lift cover
-      if (force || v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
+      if (force || v.paused) {
+        const pr = v.play();
+        if (pr && pr.catch) pr.catch(() => {
+          // Autoplay rejected (early/seek AbortError, or Low Power
+          // NotAllowedError): bounded sparse retry while the backdrop
+          // is wanted — no polling forever, no battery drain. After
+          // the budget, first touch (pointerdown) / watchdog retries.
+          if (!saverWantVideo() || saverIntentionalPause || saverPlayRetryTimer || saverPlayRetries >= 6) return;
+          saverPlayRetries++;
+          saverPlayRetryTimer = setTimeout(() => { saverPlayRetryTimer = 0; saverTryPlay(); }, 400 * saverPlayRetries);
+        });
+      }
     }
     function saverPauseIntentional() {
       const v = $("saverVideo"); if (!v) return;
       saverIntentionalPause = true;
+      // Re-cover while paused so a paused frame + native play glyph
+      // never shows; reveal re-fires on playing/timeupdate on resume.
+      document.documentElement.classList.remove("saver-revealed");
+      if (v) v.classList.remove("saver-playing");
       if (!v.paused) v.pause();
     }
     // Escalating stall recovery, bounded: play -> nudge -> reload ->
@@ -5892,10 +5939,14 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     // loop (DASH does not always honour the loop attribute).
     (() => {
       const v = $("saverVideo"); if (!v || v._saverBound) return; v._saverBound = true;
-      const saverReveal = () => { saverRevealBackdrop(v); saverLoading = false; saverLastAdvanceAt = Date.now(); saverLastTime = v.currentTime || 0; };
-      // canplay/loadeddata: retry play, but do NOT lift the cover
-      // yet — paused-with-frames is when iOS draws its play button.
-      ["canplay", "loadeddata"].forEach(ev => v.addEventListener(ev, () => { saverLoading = false; saverTryPlay(); }));
+      const saverReveal = () => { if (v.paused) return; saverRevealBackdrop(v); saverLoading = false; saverPlayRetries = 0; saverLastAdvanceAt = Date.now(); saverLastTime = v.currentTime || 0; };
+      // Readiness signals: retry play, but do NOT lift the cover yet
+      // — paused-with-frames is when iOS draws its play button.
+      // canplaythrough/seeked added v163: the start-offset seek can
+      // abort the first play(), and canplay may fire before this
+      // binding exists (big script parse) — seeked/canplaythrough
+      // are the later signals that still land here.
+      ["canplay", "loadeddata", "canplaythrough", "seeked", "loadedmetadata"].forEach(ev => v.addEventListener(ev, () => { saverLoading = false; saverTryPlay(); }));
       // v162: cover lifts only on moving frames. "playing" alone
       // was missable in v160 (fired before binding); timeupdate
       // fires continuously while playing and the watchdog checks
@@ -5903,6 +5954,9 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       ["playing", "timeupdate"].forEach(ev => v.addEventListener(ev, saverReveal));
       if (!v.paused && v.readyState >= 3) saverReveal(); // already moving before we bound
       v.addEventListener("pause", () => {
+        // Paused for any reason: hide the paused frame/glyph again.
+        document.documentElement.classList.remove("saver-revealed");
+        v.classList.remove("saver-playing");
         if (saverIntentionalPause || !saverWantVideo()) return;
         setTimeout(saverTryPlay, 300);
       });
@@ -5944,6 +5998,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
           loadSaverClip(spec.clip).then(url => {
             if (saverVideoMode !== mode) return;
             if (!saverActive()) { saverVideoMode = ""; saverLoading = false; saverPauseIntentional(); return; }
+            v.muted = true; v.defaultMuted = true; v.playsInline = true; try { v.volume = 0; } catch (e) {}
             v.src = url; saverApplyRandomStart(v, spec.clip); saverTryPlay();
           }).catch(() => {
             // Clip file unavailable: fall back to streaming once.

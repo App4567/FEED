@@ -649,7 +649,7 @@ body:not([data-tab="home"]) #app{padding-bottom:92px}
 .nav-order-row button{min-width:44px;min-height:44px;padding:0;border-radius:12px;flex:none}
 
 /* ===== Appearance tweaks (defaults = current look) ===== */
-:root{--tile-opacity:50%;--tile-scale:1;--icon-scale:1;--tile-radius:18px;--tile-gap:0.6rem;--tile-border:1px;--tile-shadow:1;--header-scale:1;--glow-scale:100%;--bg-dim:0}
+:root{--tile-opacity:50%;--tile-scale:1.18;--icon-scale:1;--tile-radius:18px;--tile-gap:0.6rem;--tile-border:1px;--tile-shadow:1;--header-scale:1;--glow-scale:100%;--bg-dim:0}
 body{background:radial-gradient(900px 500px at 85% -10%,color-mix(in srgb,var(--glow1) var(--glow-scale),transparent),transparent 60%),radial-gradient(800px 520px at -10% 15%,color-mix(in srgb,var(--glow2) var(--glow-scale),transparent),transparent 60%),radial-gradient(700px 500px at 50% 115%,color-mix(in srgb,var(--glow3) var(--glow-scale),transparent),transparent 60%),var(--bg)}
 #bgDim{position:fixed;inset:0;z-index:0;pointer-events:none;background:#000;opacity:var(--bg-dim)}
 .home-actions{gap:var(--tile-gap)}
@@ -861,6 +861,63 @@ body.mini-open[data-tab="home"] #homeWeather.wx-bubble{padding:0.25rem 0.8rem;mi
 body.mini-open[data-tab="home"] #homeWeather .wx-icon{width:calc(36px*var(--icon-scale));height:calc(36px*var(--icon-scale))}
 body.mini-open[data-tab="home"] #homeWeather .wx-icon svg{width:calc(20px*var(--icon-scale));height:calc(20px*var(--icon-scale))}
 html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
+
+/* ===== v147: Low Power + 118% tile defaults; sleek translucent
+   aesthetic extended to the radio/audiobook player and Radio tab.
+   Same language as home tiles/mini player: near-clear fill driven by
+   the tile-opacity slider (x0.2), clean 35% text-mix border, outline
+   icons, no chunky gradient/orange. Tape-deck elements (cassette,
+   reels, LCD, deck keys) are kept but made translucent. ===== */
+:root{--sleek-fill:linear-gradient(160deg,color-mix(in srgb,var(--surface-hover) calc(var(--tile-opacity)*0.2),transparent),color-mix(in srgb,var(--surface) calc(var(--tile-opacity)*0.2),transparent));--sleek-border:var(--tile-border) solid color-mix(in srgb,var(--text) 35%,transparent)}
+/* --- Radio / audiobook (audio) player --- */
+.modal-backdrop{background:rgba(0,0,0,0.55)}
+.modal:not(.is-video){background:var(--sleek-fill);border:var(--sleek-border);box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 4px 12px rgba(0,0,0,calc(0.10*var(--tile-shadow)))}
+.modal:not(.is-video) .modal-header{background:transparent;border-bottom:var(--sleek-border)}
+.modal:not(.is-video) .sheet-close{background:color-mix(in srgb,var(--accent) 6%,transparent);border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);color:var(--accent-hover);box-shadow:none}
+.modal:not(.is-video) .walkman{background:var(--sleek-fill);border:var(--sleek-border);border-radius:var(--tile-radius);box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 4px 12px rgba(0,0,0,calc(0.10*var(--tile-shadow)))}
+.modal:not(.is-video) .walkman::before,.modal:not(.is-video) .walkman::after{display:none}
+.modal:not(.is-video) .wm-top{border-bottom:var(--sleek-border);box-shadow:none}
+.modal:not(.is-video) .wm-brand{text-shadow:0 1px 6px rgba(0,0,0,0.65)}
+.modal:not(.is-video) .wm-badge{background:transparent;color:var(--muted);border:1px solid color-mix(in srgb,var(--text) 35%,transparent);box-shadow:none;border-radius:999px}
+.modal:not(.is-video) .wm-window{background:transparent;border:var(--sleek-border);border-radius:var(--tile-radius);box-shadow:none}
+.modal:not(.is-video) .stage.audio{background:radial-gradient(420px 220px at 50% 0%,color-mix(in srgb,var(--accent) 6%,transparent),transparent 65%)}
+.modal:not(.is-video) .artwork-box{background:var(--sleek-fill);border:var(--sleek-border);box-shadow:none}
+.modal:not(.is-video) .artwork-box::before{background:linear-gradient(118deg,rgba(255,255,255,0.10),transparent 46%)}
+.modal:not(.is-video) .cassette{background:var(--sleek-fill);border:var(--sleek-border);box-shadow:none}
+.modal:not(.is-video) .c-label{background:color-mix(in srgb,#fffdf2 14%,transparent);color:var(--text);border-bottom:1px solid color-mix(in srgb,var(--accent) 50%,transparent);box-shadow:none;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
+.modal:not(.is-video) .c-window{background:color-mix(in srgb,var(--surface) 18%,transparent);border:var(--sleek-border);box-shadow:none}
+.modal:not(.is-video) .reel{opacity:0.85;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 35%,transparent)}
+.modal:not(.is-video) .wm-lcd{background:var(--sleek-fill);border:var(--sleek-border);color:var(--accent-hover);box-shadow:none;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
+.modal:not(.is-video) .wm-btn{background:color-mix(in srgb,var(--accent) 6%,transparent);border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);border-radius:16px;color:var(--accent-hover);box-shadow:none}
+.modal:not(.is-video) .wm-btn:active{transform:none;background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:none}
+.modal:not(.is-video) .wm-btn.play{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent-hover);border:1px solid color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:none}
+.modal:not(.is-video) .wm-label{text-shadow:0 1px 6px rgba(0,0,0,0.65)}
+.modal:not(.is-video) .player-extras button,.modal:not(.is-video) .primary-actions button,.modal:not(.is-video) .file-controls button,.modal:not(.is-video) .file-controls a.btn{background:var(--sleek-fill) !important;border:var(--sleek-border) !important;color:var(--text) !important;box-shadow:none !important;border-radius:999px}
+.modal:not(.is-video) .file-controls select{background:var(--sleek-fill);border:var(--sleek-border);color:var(--text);border-radius:var(--tile-radius)}
+.modal:not(.is-video) #playerInfo,.modal:not(.is-video) .meta-desc{background:var(--sleek-fill);border:var(--sleek-border);border-radius:var(--tile-radius)}
+html[data-accent="lowpower"] .modal:not(.is-video),html[data-accent="lowpower"] .modal:not(.is-video) .walkman{box-shadow:none !important}
+/* --- Radio tab --- */
+#radioView .banner{background:var(--sleek-fill) !important;border:var(--sleek-border) !important;border-radius:var(--tile-radius);box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 4px 12px rgba(0,0,0,calc(0.10*var(--tile-shadow)))}
+#radioView .banner strong{letter-spacing:0.01em;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
+#radioView .radio-shuffle-row button{background:color-mix(in srgb,var(--accent) 6%,transparent) !important;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent) !important;color:var(--accent-hover) !important;box-shadow:none !important;border-radius:999px}
+#radioView .inline-form input{background:var(--sleek-fill);border:var(--sleek-border);border-radius:999px;color:var(--text)}
+#radioView .inline-form button{background:color-mix(in srgb,var(--accent) 6%,transparent) !important;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent) !important;color:var(--accent-hover) !important;box-shadow:none !important;border-radius:999px}
+#radioView .radio-cat-wrap{background:var(--sleek-fill);border:var(--sleek-border);border-radius:var(--tile-radius);box-shadow:inset 0 1px 0 rgba(255,255,255,0.08)}
+#radioView .radio-cat-label{color:var(--muted);font-weight:700}
+#radioView #radioGenreSelect{background:var(--sleek-fill);border:var(--sleek-border);border-radius:var(--tile-radius);color:var(--text);font-weight:700}
+#radioView .status-bar select{background:var(--sleek-fill);border:var(--sleek-border);border-radius:999px;color:var(--text)}
+#radioView .radio-row{background:var(--sleek-fill);border:var(--sleek-border);border-radius:var(--tile-radius);box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 4px 12px rgba(0,0,0,calc(0.10*var(--tile-shadow)))}
+#radioView .radio-row:hover{border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+#radioView .radio-row.now-playing{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--surface) calc(var(--tile-opacity)*0.2),transparent));border:1px solid color-mix(in srgb,var(--accent) 65%,transparent)}
+#radioView .radio-logo,#radioView .radio-logo-fallback{border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);background:color-mix(in srgb,var(--accent) 6%,transparent);color:var(--accent-hover)}
+#radioView .row-sub{color:var(--muted)}
+#radioView .radio-actions button{background:color-mix(in srgb,var(--accent) 6%,transparent) !important;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent) !important;color:var(--accent-hover) !important;box-shadow:none !important;border-radius:50%}
+#radioView .pagination button{background:var(--sleek-fill) !important;border:var(--sleek-border) !important;color:var(--text) !important;box-shadow:none !important;border-radius:999px}
+html[data-accent="lowpower"] #radioView .banner,html[data-accent="lowpower"] #radioView .radio-row{box-shadow:none !important}
+/* --- Live TV only: no Loop / Details, no description/bottom stuff,
+   just title + video + buttons --- */
+.modal.is-live-tv #loopBtn,.modal.is-live-tv #infoBtn{display:none !important}
+.modal.is-live-tv .modal-content,.modal.is-live-tv #modalMeta{display:none !important}
 </style>
 </head>
 <body data-tab="home" data-scroll-home="off">
@@ -1100,9 +1157,9 @@ html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
       <section id="radioView" style="display:none;">
         <div class="banner always">
           <div>
-            <strong>📻 Radio</strong>
+            <strong>Radio</strong>
             <div class="hint"><span id="radioCount">70,000+</span> live internet stations, organised by genre. Search any station by name, or paste a station ID to pull it up exactly. Tap a station to tune in — ⏭ surfs to the next one, even from the lock screen. Star the keepers.</div>
-            <div class="radio-shuffle-row"><button id="radioShuffleBtn" type="button">🎲 Shuffle — random music station</button><button id="radioShuffleAllBtn" class="secondary" type="button">🌀 Shuffle All Radio</button></div>
+            <div class="radio-shuffle-row"><button id="radioShuffleBtn" type="button">Shuffle — random music station</button><button id="radioShuffleAllBtn" class="secondary" type="button">Shuffle All Radio</button></div>
           </div>
         </div>
         <form id="radioSearchForm" class="inline-form">
@@ -1111,7 +1168,7 @@ html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
           <button id="radioClear" class="secondary" type="button" style="display:none;">✕</button>
         </form>
         <div class="radio-cat-wrap">
-          <label class="radio-cat-label" for="radioGenreSelect">📻 Category — tap to choose</label>
+          <label class="radio-cat-label" for="radioGenreSelect">Category — tap to choose</label>
           <select id="radioGenreSelect" aria-label="Station category"><option value="top">🏆 Top 40</option></select>
         </div>
         <div class="status-bar"><span id="radioStatus"></span>
@@ -1171,7 +1228,7 @@ html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v146</div>
+  <div id="versionCorner" aria-hidden="true">v147</div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -1241,7 +1298,7 @@ html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
     <div class="setting">
       <label class="set-label">Appearance</label>
       <div class="appear-row"><label for="appear-tileOpacity">Tile translucency <output id="appear-tileOpacity-out">50%</output></label><input id="appear-tileOpacity" data-appear="tileOpacity" data-unit="%" type="range" min="5" max="100" step="1" value="50" aria-label="Tile translucency" /></div>
-      <div class="appear-row"><label for="appear-tileSize">Tile size <output id="appear-tileSize-out">100%</output></label><input id="appear-tileSize" data-appear="tileSize" data-unit="%" type="range" min="70" max="130" step="1" value="100" aria-label="Tile size" /></div>
+      <div class="appear-row"><label for="appear-tileSize">Tile size <output id="appear-tileSize-out">118%</output></label><input id="appear-tileSize" data-appear="tileSize" data-unit="%" type="range" min="70" max="130" step="1" value="118" aria-label="Tile size" /></div>
       <div class="appear-row"><label for="appear-iconSize">Icon size <output id="appear-iconSize-out">100%</output></label><input id="appear-iconSize" data-appear="iconSize" data-unit="%" type="range" min="50" max="200" step="5" value="100" aria-label="Icon size" /></div>
       <div class="appear-row"><label for="appear-tileRadius">Tile corner radius <output id="appear-tileRadius-out">18px</output></label><input id="appear-tileRadius" data-appear="tileRadius" data-unit="px" type="range" min="0" max="36" step="1" value="18" aria-label="Tile corner radius" /></div>
       <div class="appear-row"><label for="appear-gridGap">Grid gap <output id="appear-gridGap-out">0.6rem</output></label><input id="appear-gridGap" data-appear="gridGap" data-unit="rem" type="range" min="0" max="1.5" step="0.05" value="0.6" aria-label="Grid gap" /></div>
@@ -1269,7 +1326,7 @@ html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v146</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v147</div>
   </aside>
 
   <!-- Player -->
@@ -1452,7 +1509,7 @@ html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
     let currentObjectUrl = null, activeOfflineKey = null, offlineQueue = [];
     let bmFilter = "all", offFilter = "all";
     let bulk = { running: false, cancel: false, ctrl: null };
-    let settings = { view: "m", fontScale: 1, accent: "ember", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, scrollHome: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", starfield: null, screensaver: null, appearance: null, tvFavs: [], tvRecent: [] };
+    let settings = { view: "m", fontScale: 1, accent: "lowpower", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, scrollHome: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", starfield: null, screensaver: null, appearance: null, tvFavs: [], tvRecent: [] };
     let podFeed = null, podShown = 50;
     let newsActive = null, newsLoadedOnce = false;
     let liveFilter = "all";
@@ -1573,7 +1630,7 @@ html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
 
     // ---------- Settings: text size, accent, view ----------
 
-    const APPEAR_DEFAULTS = { tileOpacity:50, tileSize:100, iconSize:100, tileRadius:18, gridGap:0.6, tileBorder:1, tileShadow:100, headerSize:100, starSpeed:100, starDensity:150, bgDim:0, glow:100, homeCols:"auto" };
+    const APPEAR_DEFAULTS = { tileOpacity:50, tileSize:118, iconSize:100, tileRadius:18, gridGap:0.6, tileBorder:1, tileShadow:100, headerSize:100, starSpeed:100, starDensity:150, bgDim:0, glow:100, homeCols:"auto" };
     function appearance() {
       const a = { ...APPEAR_DEFAULTS, ...(settings.appearance && typeof settings.appearance === "object" ? settings.appearance : {}) };
       const num = (k, lo, hi) => { const v = Number(a[k]); a[k] = Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : APPEAR_DEFAULTS[k])); };
@@ -1610,7 +1667,7 @@ html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
       const scale = Math.min(1.5, Math.max(0.85, Number(settings.fontScale) || 1));
       settings.fontScale = scale;
       document.documentElement.style.fontSize = (16 * scale) + "px";
-      document.documentElement.dataset.accent = settings.accent || "ember";
+      document.documentElement.dataset.accent = settings.accent || "lowpower";
       // Screensaver wallpaper selector, independent of theme. Migrate old
       // saves: boolean starfield toggle / Starfield theme -> "starfield".
       if (!["off","starfield","starfield-video","pipes","flying"].includes(settings.screensaver))
@@ -1629,7 +1686,7 @@ html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
       if ($("scrollHomeToggle")) $("scrollHomeToggle").checked = settings.scrollHome;
       document.body.dataset.scrollHome = settings.scrollHome ? "on" : "off";
       if (typeof applyAspect === "function") applyAspect();
-      document.querySelectorAll(".swatch").forEach(b => b.classList.toggle("active", b.dataset.accent === (settings.accent || "ember")));
+      document.querySelectorAll(".swatch").forEach(b => b.classList.toggle("active", b.dataset.accent === (settings.accent || "lowpower")));
       if ($("customAccent")) $("customAccent").value = settings.customAccent || "#2fd68a";
       if ($("customBg")) $("customBg").value = settings.customBg || "#000000";
       applyAppearance();
@@ -4690,7 +4747,7 @@ html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
         row.className = "row radio-row" + (nowUrl && nowUrl === st.url ? " now-playing" : "");
         const logo = st.favicon
           ? `<img class="radio-logo" src="${escapeHtml(st.favicon)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="">`
-          : `<div class="radio-logo-fallback">📻</div>`;
+          : `<div class="radio-logo-fallback"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M6 10a6 6 0 0 1 12 0"/><path d="m15 10 5-6"/><circle cx="20" cy="4" r="0.6" fill="currentColor"/><circle cx="8.5" cy="15" r="2.4"/><path d="M14 13.5h4M14 17h4"/></svg></div>`;
         const sub = [radioGenreLine(st), st.country].filter(Boolean).join(" • ");
         const meta = [[st.codec, st.bitrate ? st.bitrate + " kbps" : ""].filter(Boolean).join(" "),
           st.clicks ? `▶ ${st.clicks.toLocaleString()}` : "", nowUrl === st.url ? "● ON AIR" : ""].filter(Boolean).join(" • ");
@@ -4698,13 +4755,13 @@ html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
           <div class="radio-actions">
             <button class="secondary fav-btn" type="button" aria-label="Favorite station" style="font-size:1.25rem;">${isRadioFav(st.uuid) ? "★" : "☆"}</button>
             <button class="secondary id-btn" type="button" aria-label="Copy station ID">⧉</button>
-            <button class="play-btn" type="button" aria-label="Play station">▶</button>
+            <button class="play-btn" type="button" aria-label="Play station"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
           </div>`;
         row.querySelector(".row-title").textContent = st.name;
         row.querySelector(".row-sub").textContent = sub;
         row.querySelector(".row-snip").textContent = meta;
         const img = row.querySelector("img.radio-logo");
-        if (img) img.addEventListener("error", () => { const d = document.createElement("div"); d.className = "radio-logo-fallback"; d.textContent = "📻"; img.replaceWith(d); });
+        if (img) img.addEventListener("error", () => { const d = document.createElement("div"); d.className = "radio-logo-fallback"; d.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M6 10a6 6 0 0 1 12 0"/><path d="m15 10 5-6"/><circle cx="20" cy="4" r="0.6" fill="currentColor"/><circle cx="8.5" cy="15" r="2.4"/><path d="M14 13.5h4M14 17h4"/></svg>`; img.replaceWith(d); });
         const play = () => openRadioStation(list, i);
         row.onclick = play;
         row.querySelector(".play-btn").onclick = (e) => { e.stopPropagation(); play(); };
@@ -5520,12 +5577,23 @@ html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
     });
 
     // ---------- Init ----------
+    // v147 defaults migration (once): Low Power theme + 118% tiles.
+    // Later user changes persist; flag prevents re-applying.
+    function migrateDefaultsV147() {
+      if (settings.defaultsV147) return;
+      settings.defaultsV147 = true;
+      settings.accent = "lowpower";
+      settings.appearance = { ...(settings.appearance && typeof settings.appearance === "object" ? settings.appearance : {}), tileSize: 118 };
+      saveSettings();
+    }
     settings = { ...settings, ...loadJSON(SETTINGS_KEY, {}), aspect: "original" };
+    migrateDefaultsV147();
     applySettings(); setupMediaSessionHandlers(); updateBookmarkCount(); renderRadioChips(); switchTab("home");
     dbReady = openDB().then(async () => {
       await restoreFromKv();
       if (localStorage.getItem(PODS_KEY) === null) saveJSON(PODS_KEY, DEFAULT_PODS); // seed once
       settings = { ...settings, ...loadJSON(SETTINGS_KEY, {}), aspect: "original" };
+      migrateDefaultsV147();
       applySettings(); updateBookmarkCount(); updateStorageStats(); if (currentTab === "podcasts") renderPodSubs();
     });
     dbReady.catch(console.error);

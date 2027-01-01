@@ -585,20 +585,17 @@
 .modal:not(.is-video) #infoBtn,.modal:not(.is-video) #toggleEmbedBtn,
 .modal:not(.is-video) #zipLink,.modal:not(.is-video) #downloadLink{display:none !important}
 /* Modern clean video cards: tap thumbnail to watch, small 🎧 only */
-#ytResults .card,#homeVideos .card{background:#111;border:1px solid #222;border-radius:18px;overflow:hidden;box-shadow:none;cursor:pointer}
-#ytResults .card img,#homeVideos .card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#222}
-#ytResults .card-body,#homeVideos .card-body{padding:12px 14px 14px}
-#ytResults .card-title,#homeVideos .card-title{color:#fff;font-size:1rem;line-height:1.35}
-#ytResults .card-meta,#homeVideos .card-meta{color:#aaa;font-size:.88rem;margin-top:4px}
+#ytResults .card{background:#111;border:1px solid #222;border-radius:18px;overflow:hidden;box-shadow:none;cursor:pointer}
+#ytResults .card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#222}
+#ytResults .card-body{padding:12px 14px 14px}
+#ytResults .card-title{color:#fff;font-size:1rem;line-height:1.35}
+#ytResults .card-meta{color:#aaa;font-size:.88rem;margin-top:4px}
 .vid-thumb{position:relative}
 .vid-dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);color:#fff;font-size:.78rem;font-weight:700;padding:2px 7px;border-radius:6px}
 .vid-meta-row{display:flex;align-items:center;gap:10px}
 .vid-meta-row .card-meta{flex:1;min-width:0;white-space:normal;line-height:1.3;font-size:.84rem;margin-top:0}
 .vid-meta-row .card-meta span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#homeVideos .card-meta{white-space:normal;line-height:1.3}
 .yt-listen{flex:none;width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:#222;color:#fff;font-size:1.15rem;box-shadow:none}
-#homeVideos .card-actions{justify-content:flex-end}
-#homeVideos .card-actions button{flex:none;width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:#222 !important;color:#fff !important;font-size:1.15rem;box-shadow:none}
 /* Audiobook detail screen (shown before the player) */
 #audiobookDetail{position:fixed;inset:0;z-index:150;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);padding:calc(env(safe-area-inset-top) + 0.7rem) 0.9rem calc(env(safe-area-inset-bottom) + 1.2rem)}
 #audiobookDetail.open{display:block}
@@ -765,9 +762,30 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
    as high as it can sit without touching clock/battery.) */
 #versionCorner{position:fixed;right:12px;top:max(2px,calc(env(safe-area-inset-top) - 19px));z-index:90;pointer-events:none;font-family:ui-monospace,monospace;font-size:0.68rem;letter-spacing:0.08em;color:var(--muted);opacity:0.8;transition:opacity 0.35s ease !important}
 #versionCorner.scrolled{opacity:0}
+/* v144: weather bubble matches the home tiles exactly — same surface
+   gradient and translucency (tile-opacity slider in screensaver mode,
+   solid semi-3D otherwise), no orange/brown banner gradient. */
+#homeWeather.wx-bubble{background:linear-gradient(150deg,var(--surface-hover),var(--surface));border:var(--tile-border) solid var(--border) !important;border-radius:var(--tile-radius);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),inset 0 -10px 18px rgba(0,0,0,0.28),0 10px 30px rgba(0,0,0,calc(0.45*var(--tile-shadow)))}
+html[data-starfield="on"] #homeWeather.wx-bubble{background:linear-gradient(150deg,color-mix(in srgb,var(--surface-hover) var(--tile-opacity),transparent),color-mix(in srgb,var(--surface) var(--tile-opacity),transparent))}
+
+/* v144 home below tiles: best-six live + BBC/NPR/AP headlines, nothing beneath */
+#homeHeadlines{padding:0.45rem 0.8rem 1.2rem;display:grid;gap:0.7rem}
+.home-headline-group{background:linear-gradient(150deg,color-mix(in srgb,var(--surface-hover) var(--tile-opacity),transparent),color-mix(in srgb,var(--surface) var(--tile-opacity),transparent));border:var(--tile-border) solid var(--border);border-radius:var(--tile-radius);padding:0.55rem 0.75rem}
+html:not([data-starfield="on"]) .home-headline-group{background:linear-gradient(150deg,var(--surface-hover),var(--surface))}
+.home-headline-source{font-weight:900;letter-spacing:0.08em;text-transform:uppercase;font-size:0.78rem;color:var(--accent-hover);margin-bottom:0.25rem}
+.home-headline{display:flex;justify-content:space-between;gap:0.7rem;align-items:baseline;padding:0.48rem 0;border-top:1px solid color-mix(in srgb,var(--border) 65%,transparent);color:var(--text);text-decoration:none;font-weight:650;font-size:0.9rem;line-height:1.3;min-height:44px}
+.home-headline:first-of-type{border-top:none}
+.home-headline time{flex:none;color:var(--muted);font-size:0.72rem;font-weight:600}
+.home-headline-status{color:var(--muted);font-size:0.85rem;padding:0.35rem 0}
+/* Scrollable home screen toggle (Settings, default OFF): off = home is
+   locked to weather + 12 tiles, nothing below shown or loaded. */
+body[data-scroll-home="off"] .home-below{display:none !important}
+body[data-tab="home"][data-scroll-home="off"] #app{overflow:hidden}
+body[data-tab="home"][data-scroll-home="off"].radar-open #app{overflow-y:auto}
+body[data-scroll-home="off"] #homeView .home-actions{padding-bottom:0.4rem}
 </style>
 </head>
-<body data-tab="home">
+<body data-tab="home" data-scroll-home="off">
   <header>
     <div class="container">
       <div class="brand-row">
@@ -834,12 +852,10 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
           <button class="home-action nav-tile" data-navkey="bookmarks" data-tab="bookmarks" type="button"><span class="ha-icon">⭐</span><span class="ha-name">Saved <span class="ha-count" id="bookmarkCount">0</span></span><span class="ha-desc">Bookmarks</span></button>
           <button class="home-action nav-tile" data-navkey="offline" data-tab="offline" type="button"><span class="ha-icon">💾</span><span class="ha-name">Offline <span class="ha-count" id="offlineCount">0</span></span><span class="ha-desc">Downloaded library</span></button>
         </div>
-        <div class="section-title">🚀 Space</div>
-        <div id="homeSpace"></div>
-        <div class="section-title">🔥 Trending videos</div>
-        <div id="homeVideos" class="grid"></div>
-        <div class="section-title">📺 Live TV</div>
-        <div class="tv-grid" data-tv-grid></div>
+        <div class="section-title home-below">📺 Live TV</div>
+        <div class="tv-grid home-below" id="homeTvGrid"></div>
+        <div class="section-title home-below">📰 Top headlines</div>
+        <div class="home-below" id="homeHeadlines"><div class="home-headline-status">Headlines load as you scroll here…</div></div>
       </section>
 
       <!-- Sports -->
@@ -1077,12 +1093,16 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v143</div>
+  <div id="versionCorner" aria-hidden="true">v144</div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
   <aside id="settingsDrawer" aria-label="Settings">
     <div class="settings-head"><h2>⚙ Settings</h2><button id="settingsClose" class="secondary icon-btn" type="button" aria-label="Close settings">✕</button></div>
+    <div class="setting">
+      <label class="switch-row">Scrollable home screen <input id="scrollHomeToggle" type="checkbox" /></label>
+      <div class="hint">Off (default): Home is locked to the weather and icons — nothing below loads. On: scroll past the icons for Live TV and top headlines.</div>
+    </div>
     <div class="setting">
       <label class="set-label" for="fontRange">Text size <span id="fontReadout">100%</span></label>
       <div class="font-row"><span class="a-small">A</span><input id="fontRange" type="range" min="85" max="150" step="5" value="100" aria-label="Text size" /><span class="a-big">A</span></div>
@@ -1171,7 +1191,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v143</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v144</div>
   </aside>
 
   <!-- Player -->
@@ -1354,7 +1374,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
     let currentObjectUrl = null, activeOfflineKey = null, offlineQueue = [];
     let bmFilter = "all", offFilter = "all";
     let bulk = { running: false, cancel: false, ctrl: null };
-    let settings = { view: "m", fontScale: 1, accent: "ember", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", starfield: null, screensaver: null, appearance: null, tvFavs: [], tvRecent: [] };
+    let settings = { view: "m", fontScale: 1, accent: "ember", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, scrollHome: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", starfield: null, screensaver: null, appearance: null, tvFavs: [], tvRecent: [] };
     let podFeed = null, podShown = 50;
     let newsActive = null, newsLoadedOnce = false;
     let liveFilter = "all";
@@ -1527,6 +1547,9 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       $("autoNextToggle").checked = settings.autoNext !== false;
       $("fullscreenLockToggle").checked = settings.fullscreenLock !== false;
       $("tiktokToggle").checked = !!settings.tiktokSwipe;
+      settings.scrollHome = settings.scrollHome === true;
+      if ($("scrollHomeToggle")) $("scrollHomeToggle").checked = settings.scrollHome;
+      document.body.dataset.scrollHome = settings.scrollHome ? "on" : "off";
       if (typeof applyAspect === "function") applyAspect();
       document.querySelectorAll(".swatch").forEach(b => b.classList.toggle("active", b.dataset.accent === (settings.accent || "ember")));
       if ($("customAccent")) $("customAccent").value = settings.customAccent || "#2fd68a";
@@ -1681,7 +1704,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       if (tab === "bookmarks") renderBookmarks();
       if (tab === "offline") renderOfflineLibrary();
       if (tab === "live") { renderTv(); renderCams(); }
-      if (tab === "home") { renderTv(); loadHomeVideos(); loadWeather(); loadSpace(); }
+      if (tab === "home") { if (settings.scrollHome) { renderTv(); armHomeHeadlines(); } loadWeather(); }
       if (tab === "sports") initSports();
       if (tab === "video") initVideo();
       if (tab === "radio") initRadio();
@@ -3235,32 +3258,9 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       const wrap = $("wxRadarWrap"), frame = $("wxRadar");
       const open = wrap.style.display === "none";
       wrap.style.display = open ? "block" : "none";
+      document.body.classList.toggle("radar-open", open);
       if (open && !frame.src) frame.src = "https://radar.weather.gov/?settings=v1_eyJhZ2VuZGEiOnsiaWQiOm51bGwsImNlbnRlciI6Wy05My42NTcsNDYuMjM5XSwibG9jYXRpb24iOm51bGwsInpvb20iOjN9LCJhbmltYXRpbmciOmZhbHNlLCJiYXNlIjoic3RhbmRhcmQiLCJhcnRjYyI6ZmFsc2UsImNvdW50eSI6ZmFsc2UsImN3YSI6ZmFsc2UsInJmYyI6ZmFsc2UsInN0YXRlIjpmYWxzZSwibWVudSI6dHJ1ZSwic2hvcnRGdXNlZE9ubHkiOmZhbHNlLCJvcGFjaXR5Ijp7ImFsZXJ0cyI6MC44LCJsb2NhbCI6MC42LCJsb2NhbFN0YXRpb25zIjowLjgsIm5hdGlvbmFsIjowLjZ9fQ%3D%3D";
     });
-    let spaceLoaded = false;
-    async function loadSpace() {
-      if (spaceLoaded) return; spaceLoaded = true;
-      const el = $("homeSpace");
-      let apod = "", launches = "";
-      try {
-        const r = await fetch("https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY");
-        const d = await r.json();
-        if (d.url) apod = `<div class="card" style="margin-bottom:0.6rem;"><img src="${d.media_type === "image" ? d.url : (d.thumbnail_url || "")}" alt="" style="width:100%;border-radius:12px;" loading="lazy"><div class="title">🌌 ${d.title || "Astronomy Picture of the Day"}</div><div class="hint">${(d.explanation || "").slice(0, 220)}…</div></div>`;
-      } catch {}
-      try {
-        const r = await fetch("https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=4&mode=list");
-        const d = await r.json();
-        launches = (d.results || []).map((l) => {
-          const when = new Date(l.net).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-          return `<div class="banner always" style="margin-bottom:0.4rem;"><div><strong>🚀 ${l.name}</strong><div class="hint">${when} • ${l.launch_service_provider?.name || ""}</div></div></div>`;
-        }).join("");
-      } catch {}
-      const links = `<div class="banner always"><div><strong>🛰 Live space</strong><div class="hint">ISS tracker, NASA TV &amp; more</div></div>
-        <button class="secondary small" type="button" onclick="window.open('https://www.nasa.gov/live/','_blank')">NASA Live</button>
-        <button class="secondary small" type="button" onclick="window.open('https://spotthestation.nasa.gov/','_blank')">ISS Passes</button></div>`;
-      el.innerHTML = apod + launches + links;
-      if (!apod && !launches) spaceLoaded = false;
-    }
     // Hidden survival kit: theme code Ember → Lagoon → Ember → Forest → Noir
     const SURVIVAL_CODE = ["ember","lagoon","ember","forest","noir"];
     let codeTrail = [];
@@ -3286,20 +3286,6 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
         }
       });
     })();
-    let homeVideosLoaded = false;
-    async function loadHomeVideos() {
-      if (homeVideosLoaded) return; homeVideosLoaded = true;
-      try {
-        const items = await ytFetchPool("trending videos today");
-        const box = $("homeVideos"); box.innerHTML = "";
-        items.slice(0, 6).forEach(v => {
-          box.appendChild(cardEl({ thumb: v.thumbnail, title: v.title, cls: "vid-card",
-            metas: [[v.uploaderName || "YouTube", fmtUpload(v), v.duration ? fmtDur(v.duration) : ""].filter(Boolean).join(" • ")],
-            actions: [{ label: "🎧", fn: () => listenYt(v) }],
-            onClick: () => streamYt(v) }));
-        });
-      } catch { homeVideosLoaded = false; }
-    }
     function initVideo() {
       if (!ytLoadedOnce) { ytLoadedOnce = true; ytSearch(""); }
     }
@@ -3852,6 +3838,9 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
     const NEWS_FEEDS = [
       { id: "bbc", name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
       { id: "npr", name: "NPR", url: "https://feeds.npr.org/1001/rss.xml" },
+      // AP killed its own public RSS; this is AP's verified Flipboard
+      // Top Stories magazine feed, items link straight to apnews.com.
+      { id: "ap", name: "AP", url: "https://flipboard.com/@associatedpress/top-stories-u7govdf1z.rss" },
       { id: "nfl", name: "🏈 NFL", feeds: [
         { name: "ESPN NFL", url: "https://www.espn.com/espn/rss/nfl/news" },
         { name: "ProFootballTalk", url: "https://profootballtalk.nbcsports.com/feed/" },
@@ -4009,6 +3998,75 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       });
     }
 
+
+    // Home headlines: top 5 each from BBC / NPR / AP, grouped by source.
+    // Lazy — nothing fetches until the section nears the viewport, and a
+    // fresh (<5 min) News cache renders with zero network. Sequential
+    // fetches (feed bridge rate-limits parallel conversions); results are
+    // written back into the shared News cache.
+    let homeHeadlinesArmed = false, homeHeadlinesLoaded = false, homeHeadlinesIO = null;
+    function armHomeHeadlines() {
+      if (!settings.scrollHome) return;
+      if (homeHeadlinesArmed || homeHeadlinesLoaded) return;
+      const box = $("homeHeadlines"); if (!box) return;
+      homeHeadlinesArmed = true;
+      if (!("IntersectionObserver" in window)) { loadHomeHeadlines(); return; }
+      homeHeadlinesIO = new IntersectionObserver((entries) => {
+        if (entries.some(e => e.isIntersecting)) { homeHeadlinesIO.disconnect(); loadHomeHeadlines(); }
+      }, { rootMargin: "400px 0px" });
+      homeHeadlinesIO.observe(box);
+    }
+    async function loadHomeHeadlines() {
+      if (!settings.scrollHome) return;
+      if (homeHeadlinesLoaded) return; homeHeadlinesLoaded = true;
+      const box = $("homeHeadlines"); if (!box) return;
+      const sources = ["bbc", "npr", "ap"].map(id => NEWS_FEEDS.find(f => f.id === id)).filter(Boolean);
+      box.innerHTML = "";
+      const groups = {};
+      for (const src of sources) {
+        const g = document.createElement("div"); g.className = "home-headline-group"; g.dataset.source = src.id;
+        g.innerHTML = `<div class="home-headline-source"></div><div class="home-headline-status">Loading…</div>`;
+        g.querySelector(".home-headline-source").textContent = src.id === "bbc" ? "BBC" : src.name;
+        box.appendChild(g); groups[src.id] = g;
+      }
+      const renderGroup = (src, items) => {
+        const g = groups[src.id]; if (!g) return;
+        g.querySelectorAll(".home-headline,.home-headline-status").forEach(n => n.remove());
+        const top = (items || []).filter(it => it && it.title).slice(0, 5);
+        if (!top.length) {
+          const d = document.createElement("div"); d.className = "home-headline-status";
+          d.textContent = "Couldn't load headlines."; g.appendChild(d); return;
+        }
+        top.forEach(it => {
+          const a = document.createElement(it.link ? "a" : "div"); a.className = "home-headline";
+          if (it.link) { a.href = it.link; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+          const t = document.createElement("span"); t.textContent = it.title; a.appendChild(t);
+          if (it.date) { const tm = document.createElement("time"); tm.textContent = dateNice(it.date); a.appendChild(tm); }
+          g.appendChild(a);
+        });
+      };
+      for (const src of sources) {
+        const cached = newsCache[src.id] || loadJSON(NEWS_CACHE_KEY, {})[src.id];
+        if (cached && cached.items && cached.items.length) {
+          newsCache[src.id] = cached; renderGroup(src, cached.items);
+          if (Date.now() - cached.t < 300000) continue;
+        }
+        try {
+          const items = (await fetchFeed(src.url)).items.slice(0, 40);
+          newsCache[src.id] = { t: Date.now(), items };
+          try {
+            const all = loadJSON(NEWS_CACHE_KEY, {});
+            all[src.id] = newsCache[src.id];
+            localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(all));
+          } catch {}
+          renderGroup(src, items);
+        } catch (e) {
+          console.warn("Home headlines failed", src.id, e);
+          if (!(cached && cached.items && cached.items.length)) renderGroup(src, []);
+        }
+      }
+    }
+
     // ---------- Live cams ----------
     // Direct links to the real sites only — no YouTube search pages. Most of these
     // block embedding, so tiles open the site itself; your own added cams can still
@@ -4059,15 +4117,31 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
         sel.addEventListener("change", () => { tvCat = sel.value; renderTv(); });
       }
       document.querySelectorAll("[data-tv-grid]").forEach(grid => renderTvInto(grid));
+      const homeGrid = $("homeTvGrid");
+      if (homeGrid) { if (settings.scrollHome) renderTvInto(homeGrid, true); else homeGrid.innerHTML = ""; }
       renderYtNews();
     }
-    function renderTvInto(grid) {
+    // Home shows only the best six live channels: favorites/recent first,
+    // then this curated lineup. The Live tab keeps the full grid.
+    const HOME_TV_BEST = ["CBS News 24/7", "BBC News", "LiveNOW from FOX", "Scripps News", "Bloomberg TV", "FOX Weather"];
+    function renderTvInto(grid, homeBest) {
       grid.innerHTML = "";
       const favs = tvFavs(), recent = tvRecent();
       const rank = (ch) => favs.includes(ch.name) ? 0 : recent.includes(ch.name) ? 1 : 2;
-      TV_CHANNELS.map((ch, i) => ({ ch, i }))
-        .filter(({ ch }) => tvCat === "all" || ch.cat === tvCat)
-        .sort((a, b) => rank(a.ch) - rank(b.ch) || recent.indexOf(a.ch.name) - recent.indexOf(b.ch.name) || a.i - b.i)
+      let pool = TV_CHANNELS.map((ch, i) => ({ ch, i }));
+      if (homeBest) {
+        const byName = new Map(pool.map(x => [x.ch.name, x]));
+        const seen = new Set(), picked = [];
+        [...favs, ...recent, ...HOME_TV_BEST].forEach(name => {
+          if (seen.has(name) || !byName.has(name) || picked.length >= 6) return;
+          seen.add(name); picked.push(byName.get(name));
+        });
+        pool = picked;
+      } else {
+        pool = pool.filter(({ ch }) => tvCat === "all" || ch.cat === tvCat)
+          .sort((a, b) => rank(a.ch) - rank(b.ch) || recent.indexOf(a.ch.name) - recent.indexOf(b.ch.name) || a.i - b.i);
+      }
+      pool
         .forEach(({ ch, i }) => {
           const onair = !!(activeItem && activeItem._tv && activeItem.title === ch.name);
           const fav = favs.includes(ch.name);
@@ -4957,6 +5031,17 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
     $("autoNextToggle").addEventListener("change", (e) => { settings.autoNext = e.target.checked; saveSettings(); if (settings.autoNext) prepareNext(); });
     $("fullscreenLockToggle").addEventListener("change", (e) => { settings.fullscreenLock = e.target.checked; saveSettings(); if (settings.fullscreenLock) lockFullscreen(); });
     $("tiktokToggle").addEventListener("change", (e) => { settings.tiktokSwipe = e.target.checked; saveSettings(); });
+    $("scrollHomeToggle").addEventListener("change", (e) => {
+      settings.scrollHome = e.target.checked; saveSettings(); applySettings();
+      if (settings.scrollHome) { if (currentTab === "home") { renderTv(); armHomeHeadlines(); } }
+      else {
+        if (homeHeadlinesIO) homeHeadlinesIO.disconnect();
+        homeHeadlinesArmed = false; homeHeadlinesLoaded = false;
+        const hg = $("homeTvGrid"); if (hg) hg.innerHTML = "";
+        const hh = $("homeHeadlines"); if (hh) hh.innerHTML = '<div class="home-headline-status">Headlines load as you scroll here…</div>';
+        $("app").scrollTop = 0;
+      }
+    });
     $("settingsFullscreenBtn").addEventListener("click", toggleFullscreen);
     $("exitCollectionBtn").addEventListener("click", goBackCollection);
     $("bookmarkSort").addEventListener("change", renderBookmarks);

@@ -9,6 +9,28 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Feed" />
   <link rel="manifest" href="./manifest.json" />
+  <!-- v156: screensaver video is the first thing loading — preconnect +
+       preload dash.js and warm the Starfield manifest in parallel with
+       parsing, so playback starts immediately on open. -->
+  <link rel="preconnect" href="https://cdn.dashjs.org" crossorigin />
+  <link rel="preconnect" href="https://yt.chocolatemoo53.com" crossorigin />
+  <link rel="preconnect" href="https://archive.org" crossorigin />
+  <link rel="preload" as="script" href="https://cdn.dashjs.org/v4.7.4/dash.all.min.js" />
+  <script>
+    // Early saver warm-up (before body/app script): if the saved
+    // screensaver is a DASH video (swap default starts Starfield),
+    // fetch dash.js + the manifest now, not after app init.
+    try {
+      var _sv = JSON.parse(localStorage.getItem("ArchiveExplorerSettingsV1") || "{}").screensaver;
+      if (_sv !== "off" && _sv !== "starfield" && _sv !== "pipes") {
+        var _id = _sv === "flying" ? "_P00jYB81ZQ" : "mvDveDf0Wbk";
+        var _sc = document.createElement("script");
+        _sc.src = "https://cdn.dashjs.org/v4.7.4/dash.all.min.js"; _sc.async = true;
+        document.head.appendChild(_sc);
+        fetch("https://yt.chocolatemoo53.com/api/manifest/dash/id/" + _id + "?local=true").catch(function(){});
+      }
+    } catch (e) {}
+  </script>
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <title>Feed</title>
@@ -640,7 +662,11 @@
 body::before,body::after{display:none !important}
 #bottomNav{display:none !important}
 #starfield,#saverVideo{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;background:#000}
-#saverVideo{object-fit:cover}
+#saverVideo{object-fit:cover;opacity:0}
+#saverVideo.saver-playing{opacity:1}
+#saverVideo::-webkit-media-controls{display:none !important}
+#saverVideo::-webkit-media-controls-start-playback-button{display:none !important;-webkit-appearance:none}
+#saverVideo::-webkit-media-controls-overlay-play-button{display:none !important;-webkit-appearance:none}
 html[data-starfield="on"] #starfield{display:block}
 html[data-screensaver="pipes"] #starfield,html[data-screensaver="starfield-video"] #starfield,html[data-screensaver="flying"] #starfield{display:none}
 html[data-screensaver="pipes"] #saverVideo,html[data-screensaver="starfield-video"] #saverVideo,html[data-screensaver="flying"] #saverVideo{display:block}
@@ -822,10 +848,6 @@ html[data-starfield="on"] .home-action{background:linear-gradient(160deg,color-m
  background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .home-action .ha-icon svg{width:calc(25px*var(--icon-scale));height:calc(25px*var(--icon-scale));display:block}
 .home-action .ha-name{font-weight:700;letter-spacing:0.01em;text-align:center;line-height:1.15;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
-.home-action .ha-badge{position:absolute;top:8px;right:8px;min-width:20px;height:20px;padding:0 6px;
- display:grid;place-items:center;border-radius:999px;font-size:0.68rem;font-weight:800;
- color:var(--accent-hover);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);
- background:color-mix(in srgb,var(--surface) 30%,transparent)}
 .nav-order-row .no-icon{display:grid;place-items:center;color:var(--accent-hover)}
 .nav-order-row .no-icon svg{width:22px;height:22px;display:block}
 #homeWeather.wx-bubble{background:linear-gradient(160deg,color-mix(in srgb,var(--surface-hover) calc(var(--tile-opacity)*0.2),transparent),color-mix(in srgb,var(--surface) calc(var(--tile-opacity)*0.2),transparent));
@@ -1129,8 +1151,8 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
           <button class="home-action nav-tile" data-navkey="radio" data-tab="radio" type="button" aria-label="Radio — Stations, favorites, shuffle"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 10 18.5 3.5"/><circle cx="19.3" cy="3" r="1"/><path d="M8.5 10c0-2.8 7-2.8 7 0"/><rect x="3" y="10" width="18" height="10" rx="2"/><circle cx="8" cy="15" r="2.3"/><path d="M13.5 13.5h5"/><circle cx="15" cy="17.3" r="1"/><circle cx="18.3" cy="17.3" r="1"/></svg></span><span class="ha-name">Radio</span></button>
           <button class="home-action nav-tile" data-navkey="podcasts" data-tab="podcasts" type="button" aria-label="Pods — My podcasts and Top 250"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="ha-name">Pods</span></button>
           <button class="home-action nav-tile" data-navkey="video" data-tab="video" type="button" aria-label="Video — YouTube watch and listen"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10.5 9.5 4.5 2.5-4.5 2.5Z"/></svg></span><span class="ha-name">Video</span></button>
-          <button class="home-action nav-tile" data-navkey="bookmarks" data-tab="bookmarks" type="button" aria-label="Saved — Bookmarks"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/></svg></span><span class="ha-name">Saved</span><span class="ha-badge" id="bookmarkCount">0</span></button>
-          <button class="home-action nav-tile" data-navkey="offline" data-tab="offline" type="button" aria-label="Offline — Downloaded library"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v10M8 10.5 12 14.5l4-4"/><path d="M4 17v2a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-2"/></svg></span><span class="ha-name">Offline</span><span class="ha-badge" id="offlineCount">0</span></button>
+          <button class="home-action nav-tile" data-navkey="bookmarks" data-tab="bookmarks" type="button" aria-label="Saved — Bookmarks"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/></svg></span><span class="ha-name">Saved</span></button>
+          <button class="home-action nav-tile" data-navkey="offline" data-tab="offline" type="button" aria-label="Offline — Downloaded library"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v10M8 10.5 12 14.5l4-4"/><path d="M4 17v2a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-2"/></svg></span><span class="ha-name">Offline</span></button>
         </div>
         <div class="section-title home-below">📺 Live TV</div>
         <div class="tv-grid home-below" id="homeTvGrid"></div>
@@ -1371,9 +1393,9 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     <button id="miniStop" class="mini-btn plain" type="button" aria-label="Stop playback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
 
-  <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted autoplay loop playsinline preload="none" disablepictureinpicture disableremoteplayback></video><div id="bgDim" aria-hidden="true"></div>
+  <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted autoplay loop playsinline preload="auto" disablepictureinpicture disableremoteplayback></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v155</div>
+  <div id="versionCorner" aria-hidden="true">v156</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1493,7 +1515,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v155</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v156</div>
   </aside>
 
   <!-- Player -->
@@ -1766,7 +1788,6 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
 
     async function updateStorageStats() {
       const items = await dbGetAllMeta();
-      $("offlineCount").textContent = new Set(items.map(i => i.identifier)).size;
       const used = items.reduce((s, x) => s + (x.size || 0), 0);
       let text = `${formatBytes(used)} saved`;
       try {
@@ -1943,7 +1964,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       if (i >= 0) { list.splice(i, 1); setBookmarks(list); return false; }
       list.unshift({ ...entry, savedAt: Date.now() }); setBookmarks(list); return true;
     }
-    function updateBookmarkCount() { $("bookmarkCount").textContent = getBookmarks().length; }
+    function updateBookmarkCount() { /* v156: corner count badges removed */ }
     function syncActiveBookmarkButtons() {
       if (activeCollection) {
         const s = isBookmarked("collection", activeCollection.id);
@@ -5617,7 +5638,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     (() => {
       const v = $("saverVideo"); if (!v || v._saverBound) return; v._saverBound = true;
       ["canplay", "loadeddata"].forEach(ev => v.addEventListener(ev, () => saverTryPlay()));
-      v.addEventListener("playing", () => { saverLoading = false; saverLastAdvanceAt = Date.now(); saverLastTime = v.currentTime || 0; });
+      v.addEventListener("playing", () => { v.classList.add("saver-playing"); saverLoading = false; saverLastAdvanceAt = Date.now(); saverLastTime = v.currentTime || 0; });
       v.addEventListener("pause", () => {
         if (saverIntentionalPause || !saverWantVideo()) return;
         setTimeout(saverTryPlay, 300);
@@ -5647,7 +5668,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       // Only load/init while visible; when covered we just pause above
       // and keep the loaded video for instant resume (no unload).
       if (saverVideoMode !== mode) {
-        saverVideoMode = mode; saverLoading = true;
+        saverVideoMode = mode; saverLoading = true; v.classList.remove("saver-playing");
         saverLastAdvanceAt = Date.now(); saverLastTime = -1;
         if (saverDash) { try { saverDash.reset(); } catch (e) {} saverDash = null; }
         v.removeAttribute("src"); v.srcObject = null; v.load();
@@ -5674,7 +5695,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
             saverDash = dashjs.MediaPlayer().create();
             // Backdrop efficiency: 300kbps cap, start at 200, small
             // buffers, gap jumping + segment retries for stall-proofing.
-            saverDash.updateSettings({ streaming: { abr: { maxBitrate: { video: 300000 }, initialBitrate: { video: 200 }, limitBitrateByPortal: true }, buffer: { initialBufferLevel: 3, stableBufferTime: 6, bufferTimeAtTopQuality: 8, bufferTimeAtTopQualityLongForm: 8, bufferToKeep: 8, fastSwitchEnabled: false }, gaps: { jumpGaps: true, jumpLargeGaps: true, smallGapLimit: 1.5 }, retryAttempts: { MPD: 3, MediaSegment: 4, InitializationSegment: 3 } }, debug: { logLevel: dashjs.Debug.LOG_LEVEL_NONE } });
+            saverDash.updateSettings({ streaming: { abr: { maxBitrate: { video: 300000 }, initialBitrate: { video: 50 }, limitBitrateByPortal: true }, buffer: { initialBufferLevel: 0.5, stableBufferTime: 3, bufferTimeAtTopQuality: 8, bufferTimeAtTopQualityLongForm: 8, bufferToKeep: 8, fastSwitchEnabled: false }, gaps: { jumpGaps: true, jumpLargeGaps: true, smallGapLimit: 1.5 }, retryAttempts: { MPD: 3, MediaSegment: 4, InitializationSegment: 3 } }, debug: { logLevel: dashjs.Debug.LOG_LEVEL_NONE } });
             try {
               const ev = dashjs.MediaPlayer.events;
               if (ev.CAN_PLAY) saverDash.on(ev.CAN_PLAY, saverTryPlay);
@@ -5683,7 +5704,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
             } catch (e) {}
             // Small start offset only — the old random seek up to an
             // hour into the DASH stream was a guaranteed stall.
-            saverDash.initialize(v, "https://yt.chocolatemoo53.com/api/manifest/dash/id/" + spec.yt + "?local=true", true, 5);
+            saverDash.initialize(v, "https://yt.chocolatemoo53.com/api/manifest/dash/id/" + spec.yt + "?local=true", true, 0);
           } catch (e) { saverLoading = false; saverRecover("dash-load"); return; }
         }
       }

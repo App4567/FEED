@@ -415,19 +415,19 @@
        real rotation): dvw/dvh change as Safari chrome shows/hides, which
        resized the rotated box and made the video drift/move. */
     #forceFs .force-inner { position: absolute; top: 50%; left: 50%; background: #000; overflow: hidden; }
-    #forceFs.rotated .force-inner { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(90deg); }
+    #forceFs.rotated .force-inner { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(-90deg); }
     #forceFs:not(.rotated) .force-inner { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
-    #forceFs video, #forceFs iframe { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: contain; object-position: center center; background: #000; border: 0; display: block; }
+    #forceFs video, #forceFs iframe { position: absolute; inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; margin: 0; object-fit: contain !important; object-position: center center; background: #000; border: 0; display: block; }
+    #forceFs.fs-fill video { object-fit: cover !important; }
+    #forceFs.fs-stretch video { object-fit: fill !important; }
     #forceFs.portrait-video .force-inner { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
     #forceFs.portrait-video video { object-fit: contain; }
-    #forceFs.fs-fill video { object-fit: cover; }
-    #forceFs.fs-stretch video { object-fit: fill; }
     #forceFsControls { position: absolute; top: 50%; left: 50%; z-index: 2; pointer-events: none; }
     #forceFsScrubRow, #forceFsBar { opacity: 0; transition: opacity 0.25s; }
-    #forceFs.rotated #forceFsControls { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(90deg); }
+    #forceFs.rotated #forceFsControls { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(-90deg); }
     #forceFs:not(.rotated) #forceFsControls { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
     #forceFs.show-controls #forceFsScrubRow, #forceFs.show-controls #forceFsBar { opacity: 1; }
-    #forceFs.show-controls #forceFsExit { opacity: 1; }
+    #forceFs.show-controls #forceFsExit { opacity: 1; pointer-events: auto; }
     #forceFs.show-controls #forceFsControls button { pointer-events: auto; }
     #forceFs.rotated #forceFsBar { bottom: 18px; }
     #forceFsBar { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%);
@@ -449,7 +449,7 @@
     #forceFs.rotated #forceFsExit { top: 14px; }
     #forceFsExit { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 14px; z-index: 2;
       width: 52px; height: 52px; border-radius: 50%; font-size: 1.15rem; background: rgba(0,0,0,0.55);
-      color: #fff; border: 1px solid rgba(255,255,255,0.5); opacity: 0.35; pointer-events: auto !important;
+      color: #fff; border: 1px solid rgba(255,255,255,0.5); opacity: 0; pointer-events: none;
       touch-action: manipulation; transition: opacity 0.25s; }
     #forceFsExit::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
     video::-webkit-media-controls, video::-webkit-media-controls-enclosure,
@@ -918,7 +918,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v130</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v131</div>
   </aside>
 
   <!-- Player -->
@@ -2042,7 +2042,7 @@
       forceFsFlashTimer = setTimeout(() => f.classList.remove("show"), 650);
     }
     function forceFsScrubFraction(e) { const r = $("forceFsScrub").getBoundingClientRect();
-      const f = $("forceFs").classList.contains("rotated") ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
+      const f = $("forceFs").classList.contains("rotated") ? 1 - (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
       return Math.max(0, Math.min(1, f || 0)); }
     function forceFsScrubPreview(e) { const m = forceFsVideo(); const f = forceFsScrubFraction(e);
       $("forceFsScrub").value = Math.round(f * 1000);
@@ -2062,7 +2062,7 @@
       if (forceFsTapTimer) { // second tap within 250ms = double-tap seek
         clearTimeout(forceFsTapTimer); forceFsTapTimer = 0;
         const m = forceFsVideo(); if (!m) return; // embed: inert
-        const fwd = box.classList.contains("rotated") ? e.clientY > innerHeight / 2 : e.clientX > innerWidth / 2;
+        const fwd = box.classList.contains("rotated") ? e.clientY < innerHeight / 2 : e.clientX > innerWidth / 2;
         m.currentTime = Math.max(0, Math.min(isFinite(m.duration) ? m.duration : 1e9, m.currentTime + (fwd ? 10 : -10)));
         flashForceFsSeek(fwd ? "⏩ +10s" : "⏪ -10s", fwd);
         syncForceFsScrub(); pokeForceFsControls();

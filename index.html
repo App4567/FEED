@@ -918,6 +918,78 @@ html[data-accent="lowpower"] #radioView .banner,html[data-accent="lowpower"] #ra
    just title + video + buttons --- */
 .modal.is-live-tv #loopBtn,.modal.is-live-tv #infoBtn{display:none !important}
 .modal.is-live-tv .modal-content,.modal.is-live-tv #modalMeta{display:none !important}
+
+/* ===== v148: scalable home — always fills exactly one screen =====
+   Home is a flex column filling #app (which already shrinks when the
+   mini player opens, since the mini player is a flex sibling). The
+   tile grid takes all leftover height with 1fr rows, so tiles stretch
+   to the bottom with no mini player and compress a little with one.
+   Tile-size slider still drives padding/gap/label/icon proportions. */
+body[data-tab="home"] #app{padding-bottom:0}
+body[data-tab="home"] main.container{height:100%;min-height:0}
+body[data-tab="home"] #homeView{display:flex !important;flex-direction:column;height:100%;min-height:0}
+body[data-tab="home"][data-scroll-home="on"] #homeView{height:auto;min-height:100%}
+#homeWeather.wx-bubble{flex:none;margin-top:0.1rem}
+#wxRadarWrap{flex:none}
+#homeView .home-actions{flex:1 1 auto;min-height:0;grid-auto-rows:1fr;align-content:stretch;
+ padding:0.45rem 0.8rem calc(env(safe-area-inset-bottom) + 0.35rem)}
+body.mini-open[data-tab="home"] #homeView .home-actions{padding-top:0.35rem;padding-bottom:0.35rem}
+#homeView .home-action{height:100%;min-height:0;overflow:hidden}
+body.mini-open[data-tab="home"] .home-action{min-height:0}
+#homeView .home-action .ha-icon{width:min(calc(46px*var(--icon-scale)),7dvh);height:min(calc(46px*var(--icon-scale)),7dvh);flex:none}
+#homeView .home-action .ha-icon svg{width:min(calc(25px*var(--icon-scale)),3.8dvh);height:min(calc(25px*var(--icon-scale)),3.8dvh)}
+body.mini-open[data-tab="home"] .home-action .ha-icon{width:min(calc(46px*var(--icon-scale)),5.6dvh);height:min(calc(46px*var(--icon-scale)),5.6dvh)}
+body.mini-open[data-tab="home"] .home-action .ha-icon svg{width:min(calc(25px*var(--icon-scale)),3.1dvh);height:min(calc(25px*var(--icon-scale)),3.1dvh)}
+
+/* ===== v148 (paired): radio/audiobook player fully SOLID =====
+   Justin likes the sleek look but wants no translucency in the media
+   player at all. Every fill/border inside the audio player is an
+   opaque theme color (no tile-opacity, no transparent mixes, no
+   glass sheen, no backdrop blur); outline icons/borders and the
+   tape-deck shapes stay. Home tiles/weather/mini player/Radio tab
+   keep their translucent sleek fills. Starfield theme surfaces are
+   rgba, so the player gets opaque equivalents there. */
+.modal:not(.is-video){--player-surface:var(--surface);--player-surface-hover:var(--surface-hover);
+ --player-fill:linear-gradient(160deg,var(--player-surface-hover),var(--player-surface));
+ --player-border:var(--tile-border) solid color-mix(in srgb,var(--text) 35%,var(--player-surface));
+ --player-btn:color-mix(in srgb,var(--accent) 14%,var(--player-surface));
+ --player-btn-active:color-mix(in srgb,var(--accent) 26%,var(--player-surface));
+ --player-btn-border:1px solid color-mix(in srgb,var(--accent) 65%,var(--player-surface));
+ background:var(--player-fill);border:var(--player-border)}
+html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--player-surface-hover:#121a30}
+.modal-backdrop:has(>.modal:not(.is-video)){background:#000}
+.modal:not(.is-video) .modal-header{background:var(--player-surface);border-bottom:var(--player-border);backdrop-filter:none;-webkit-backdrop-filter:none}
+.modal:not(.is-video) .sheet-close{background:var(--player-btn);border:var(--player-btn-border)}
+.modal:not(.is-video) .modal-content{background:var(--player-surface)}
+.modal:not(.is-video) .walkman{background:var(--player-fill);border:var(--player-border)}
+.modal:not(.is-video) .wm-top{border-bottom:var(--player-border)}
+.modal:not(.is-video) .wm-badge{background:var(--player-surface-hover);border:var(--player-border)}
+.modal:not(.is-video) .wm-badge::before{animation:none !important;opacity:1}
+.modal:not(.is-video) .wm-window{background:#050607;border:var(--player-border)}
+.modal:not(.is-video) .stage.audio{background:linear-gradient(180deg,var(--player-surface-hover),var(--player-surface))}
+.modal:not(.is-video) .artwork-box{background:var(--player-surface-hover);border:var(--player-border)}
+.modal:not(.is-video) .artwork-box::before{display:none}
+.modal:not(.is-video) .artwork-box:empty::after{opacity:1}
+.modal:not(.is-video) .cassette{background:linear-gradient(180deg,#2b2f36,#14171c 58%,#090b0e);border:1px solid #050607}
+.modal:not(.is-video) .c-label{background:#fffdf2;border-bottom:1px solid color-mix(in srgb,var(--accent) 65%,#fffdf2)}
+.modal:not(.is-video) .c-window{background:#07080a;border:var(--player-border)}
+.modal:not(.is-video) .reel{opacity:1;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 35%,#07080a)}
+.modal:not(.is-video) .wm-lcd{background:#050807;border:var(--player-border)}
+.modal:not(.is-video) #lcdScrub::-webkit-slider-runnable-track{background:color-mix(in srgb,#2fd68a 45%,#050807)}
+.modal:not(.is-video) #lcdScrub::-webkit-slider-thumb{animation:none}
+.modal:not(.is-video) #lcdScrub:disabled{opacity:1}
+.modal:not(.is-video) .wm-btn{background:var(--player-btn);border:var(--player-btn-border)}
+.modal:not(.is-video) .wm-btn:active{background:var(--player-btn-active)}
+.modal:not(.is-video) .wm-btn.play{background:color-mix(in srgb,var(--accent) 24%,var(--player-surface));border:var(--player-btn-border)}
+.modal:not(.is-video) .wm-btn .wm-label{opacity:1}
+.modal:not(.is-video) button:disabled{opacity:1}
+.modal:not(.is-video) #vizCanvas{background:#050807;border:var(--player-border)}
+.modal:not(.is-video) .player-extras button,.modal:not(.is-video) .primary-actions button,.modal:not(.is-video) .file-controls button,.modal:not(.is-video) .file-controls a.btn{background:var(--player-btn) !important;border:var(--player-btn-border) !important}
+.modal:not(.is-video) .file-controls select{background:var(--player-surface-hover);border:var(--player-border)}
+.modal:not(.is-video) #playerInfo,.modal:not(.is-video) .meta-desc{background:var(--player-surface-hover);border:var(--player-border)}
+.modal:not(.is-video) .sheet-handle{background:color-mix(in srgb,var(--text) 45%,var(--player-surface))}
+.modal:not(.is-video) .progress-bar-bg{background:var(--player-surface-hover);border:var(--player-border)}
+.modal:not(.is-video) .progress-bar-fill{background:var(--accent)}
 </style>
 </head>
 <body data-tab="home" data-scroll-home="off">
@@ -1228,7 +1300,7 @@ html[data-accent="lowpower"] #radioView .banner,html[data-accent="lowpower"] #ra
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v147</div>
+  <div id="versionCorner" aria-hidden="true">v148</div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -1326,7 +1398,7 @@ html[data-accent="lowpower"] #radioView .banner,html[data-accent="lowpower"] #ra
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v147</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v148</div>
   </aside>
 
   <!-- Player -->

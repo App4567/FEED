@@ -110,6 +110,15 @@
       _root.dataset.starfield = _sv !== "off" ? "on" : "off";
       if (_firstClip) {
         window.__saverClipKey = _firstClip;
+        // Different clip feel every boot, zero extra cost: combo
+        // already alternates Pipes/Starfield each open (above); add
+        // a random start offset into this open's ONE local clip, so
+        // no two boots open on the same frames. One Math.random()
+        // in head, one seek on the already-loaded blob — no second
+        // clip, no timers, no battery. End guard keeps the start
+        // clear of the Pipes dissolve / Starfield loop crossfade.
+        window.__saverStartFrac = Math.random();
+        window.__saverStartAt = window.__saverStartFrac * (_firstClip === "pipes" ? 25.5 : 42);
         window.__saverClipPromise = new Promise(function(resolve, reject) {
           var _cs = document.createElement("script");
           _cs.src = "./saver-clip-" + _firstClip + "-v1.js"; _cs.async = true;
@@ -765,7 +774,12 @@
 body::before,body::after{display:none !important}
 #bottomNav{display:none !important}
 #starfield,#saverVideo{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;background:#000}
-#saverVideo{object-fit:cover;opacity:0}
+/* v161: no opacity gate. Hidden-until-playing relied on the "playing"
+   event; when iOS fired it before a listener was bound (early boot
+   playback) the video played invisibly until a touch retriggered it.
+   Element bg is black and native controls/play button are hidden
+   below, so visible-by-default shows nothing until frames arrive. */
+#saverVideo{object-fit:cover;opacity:1}
 #saverVideo.saver-playing{opacity:1}
 #saverVideo::-webkit-media-controls{display:none !important}
 #saverVideo::-webkit-media-controls-start-playback-button{display:none !important;-webkit-appearance:none}
@@ -1520,10 +1534,21 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       if (_v && window.__saverClipKey && (_mode === "pipes" || _mode === "starfield-video")) {
         _v.muted = true; _v.defaultMuted = true; _v.playsInline = true;
         try { _v.playbackRate = Math.max(0.25, Math.min(3, ((window.__bootAppearance || {}).starSpeed || 100) / 100)); } catch (e) {}
-        _v.addEventListener("playing", function() { _v.classList.add("saver-playing"); });
+        ["playing","play","canplay","loadeddata","timeupdate"].forEach(function(ev) { _v.addEventListener(ev, function() { _v.classList.add("saver-playing"); }); });
         var _startSaver = function(url) {
           if (!url || _v.src) return;
           window.__saverEarlyUrl = url; _v.src = url;
+          // Random per-boot start (picked in head): seek before play
+          // so first frames are already the offset; loadedmetadata
+          // corrects once if iOS ignored the pre-metadata seek.
+          var _at = Number(window.__saverStartAt) || 0;
+          window.__saverStartApplied = true;
+          if (_at > 0.05) {
+            try { _v.currentTime = _at; } catch (e) {}
+            _v.addEventListener("loadedmetadata", function() {
+              try { if (Math.abs(_v.currentTime - _at) > 1.5 && _at < _v.duration - 1) _v.currentTime = _at; } catch (e) {}
+            }, { once: true });
+          }
           var _pr = _v.play(); if (_pr && _pr.catch) _pr.catch(function() {});
         };
         if (window.__saverClipBlobPromise) window.__saverClipBlobPromise.then(_startSaver).catch(function() {});
@@ -1533,7 +1558,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v160</div>
+  <div id="versionCorner" aria-hidden="true">v161</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1610,7 +1635,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         <option value="flying">🪟 Flying Windows Video (real)</option>
         <option value="swap">✨🔩 Starfield Real / 3D Pipes (one per open)</option>
       </select>
-      <div class="hint">Independent of theme: screensaver behind translucent tiles; Off gives solid backdrop with semi-3D tiles. Works with any theme or custom colors. Pauses when the player/fullscreen is open or the app is hidden. Combo picks one backdrop per app open, alternating Starfield Real and 3D Pipes each open, and loads only that one.</div>
+      <div class="hint">Independent of theme: screensaver behind translucent tiles; Off gives solid backdrop with semi-3D tiles. Works with any theme or custom colors. Pauses when the player/fullscreen is open or the app is hidden. Combo picks one backdrop per app open, alternating Starfield Real and 3D Pipes each open, loads only that one, and starts it at a random point each boot.</div>
       <div class="appear-row"><label for="appear-starSpeed">Screensaver speed <output id="appear-starSpeed-out">100%</output></label><input id="appear-starSpeed" data-appear="starSpeed" data-unit="%" type="range" min="0" max="300" step="10" value="100" aria-label="Screensaver speed" /></div>
       <div class="appear-row"><label for="appear-starDensity">Screensaver density <output id="appear-starDensity-out">150</output></label><input id="appear-starDensity" data-appear="starDensity" data-unit="" type="range" min="25" max="400" step="25" value="150" aria-label="Screensaver density" /></div>
     </div>
@@ -1653,7 +1678,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v160</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v161</div>
   </aside>
 
   <!-- Player -->
@@ -5718,6 +5743,21 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       }).catch(e => { delete saverClipPromises[key]; throw e; });
       return saverClipPromises[key];
     }
+    // Random start offset for a local clip load (per boot in head;
+    // fresh roll when switching modes mid-session). One seek on the
+    // local blob, end guard avoids the Pipes dissolve / Starfield
+    // crossfade. Boot clip already seeked by the early script.
+    function saverApplyRandomStart(v, clipKey) {
+      if (window.__saverStartApplied && window.__saverClipKey === clipKey) return;
+      const frac = (window.__saverClipKey === clipKey && typeof window.__saverStartFrac === "number")
+        ? window.__saverStartFrac : Math.random();
+      const at = frac * (clipKey === "pipes" ? 25.5 : 42);
+      if (at <= 0.05) return;
+      try { v.currentTime = at; } catch (e) {}
+      v.addEventListener("loadedmetadata", () => {
+        try { if (Math.abs(v.currentTime - at) > 1.5 && at < v.duration - 1) v.currentTime = at; } catch (e) {}
+      }, { once: true });
+    }
     let saverDash = null, saverVideoMode = "";
     // v155 freeze fix + efficiency. Root causes of "plays a few seconds
     // then freezes": (1) play() was requested once, before the DASH
@@ -5751,6 +5791,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       // attribute, or play() is rejected / playback is interrupted.
       v.muted = true; v.defaultMuted = true; v.playsInline = true;
       if (!v.src && !v.srcObject) return; // clip still decoding: canplay/src-set will retry
+      if (!v.paused) v.classList.add("saver-playing"); // playing but gate missed: show it
       if (force || v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
     }
     function saverPauseIntentional() {
@@ -5782,7 +5823,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       if (!saverWantVideo()) { stopSaverWatchdog(); return; }
       const v = $("saverVideo"); if (!v) return;
       const t = v.currentTime || 0, now = Date.now();
-      if (Math.abs(t - saverLastTime) > 0.05) { saverLastTime = t; saverLastAdvanceAt = now; return; }
+      if (Math.abs(t - saverLastTime) > 0.05) { saverLastTime = t; saverLastAdvanceAt = now; v.classList.add("saver-playing"); return; }
       if (!saverLastAdvanceAt) { saverLastAdvanceAt = now; saverLastTime = t; return; }
       // Frozen/paused while visible for >5s (allow initial load 8s).
       const limit = saverLoading ? 8000 : 5000;
@@ -5803,8 +5844,13 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     // loop (DASH does not always honour the loop attribute).
     (() => {
       const v = $("saverVideo"); if (!v || v._saverBound) return; v._saverBound = true;
-      ["canplay", "loadeddata"].forEach(ev => v.addEventListener(ev, () => saverTryPlay()));
-      v.addEventListener("playing", () => { v.classList.add("saver-playing"); saverLoading = false; saverLastAdvanceAt = Date.now(); saverLastTime = v.currentTime || 0; });
+      const saverReveal = () => { v.classList.add("saver-playing"); saverLoading = false; saverLastAdvanceAt = Date.now(); saverLastTime = v.currentTime || 0; };
+      ["canplay", "loadeddata"].forEach(ev => v.addEventListener(ev, () => { saverReveal(); saverTryPlay(); }));
+      // v161: "playing" alone was missable (fired during early boot,
+      // before this binding) leaving a playing-but-invisible backdrop
+      // until touch. Reveal on every playback signal instead.
+      ["playing", "play", "timeupdate"].forEach(ev => v.addEventListener(ev, saverReveal));
+      if (!v.paused || v.readyState >= 2) saverReveal(); // already playing before we bound
       v.addEventListener("pause", () => {
         if (saverIntentionalPause || !saverWantVideo()) return;
         setTimeout(saverTryPlay, 300);
@@ -5838,7 +5884,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         if (!v.paused) v.classList.add("saver-playing");
       }
       else if (saverVideoMode !== mode) {
-        saverVideoMode = mode; saverLoading = true; v.classList.remove("saver-playing");
+        saverVideoMode = mode; saverLoading = true; /* v161: keep visible, no opacity gate */
         saverLastAdvanceAt = Date.now(); saverLastTime = -1;
         if (saverDash) { try { saverDash.reset(); } catch (e) {} saverDash = null; }
         v.removeAttribute("src"); v.srcObject = null; // no v.load() on empty src: iOS fires error -> recovery -> canvas fallback, video never plays
@@ -5847,7 +5893,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
           loadSaverClip(spec.clip).then(url => {
             if (saverVideoMode !== mode) return;
             if (!saverActive()) { saverVideoMode = ""; saverLoading = false; saverPauseIntentional(); return; }
-            v.src = url; saverTryPlay();
+            v.src = url; saverApplyRandomStart(v, spec.clip); saverTryPlay();
           }).catch(() => {
             // Clip file unavailable: fall back to streaming once.
             if (saverVideoMode !== mode) return;

@@ -1,4 +1,4 @@
-// Feed service worker v161: no version flip-flop.
+// Feed service worker v162: no version flip-flop.
 // Old flow was cache-first stale-while-revalidate + caches.match()
 // across ALL caches + install c.add() through the HTTP cache, so a
 // stale shell (e.g. v156) could be served, re-cached into the new
@@ -6,7 +6,7 @@
 // Now: install fetches the shell no-store, index/navigation is
 // network-first (fresh version sticks immediately), cache fallback
 // reads ONLY the current shell cache, clips stay download-once.
-const CACHE = "archive-explorer-shell-v161";
+const CACHE = "archive-explorer-shell-v162";
 const CLIP_CACHE = "feed-saver-clips-v1";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 

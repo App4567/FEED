@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Feed" />
   <link rel="manifest" href="./manifest.json" />
-  <!-- v157: screensaver clips are local. saver-clips-v1.js (1.5MB text)
+  <!-- v158: saver start fix (no empty-src load/error fallback, clips parsed once). v157: screensaver clips are local. saver-clips-v1.js (1.5MB text)
        downloads ONCE, is kept forever in the feed-saver-clips-v1 cache
        by the service worker, and plays as a local blob — instant start,
        no streaming, no data use after first download. Preloaded first
@@ -25,9 +25,13 @@
     try {
       var _sv = JSON.parse(localStorage.getItem("ArchiveExplorerSettingsV1") || "{}").screensaver;
       if (_sv !== "off" && _sv !== "starfield" && _sv !== "flying") {
-        var _cs = document.createElement("script");
-        _cs.src = "./saver-clips-v1.js"; _cs.async = true;
-        document.head.appendChild(_cs);
+        window.__saverClipsPromise = new Promise(function(resolve, reject) {
+          var _cs = document.createElement("script");
+          _cs.src = "./saver-clips-v1.js"; _cs.async = true;
+          _cs.onload = function() { resolve(window.FEED_SAVER_CLIPS); };
+          _cs.onerror = reject;
+          document.head.appendChild(_cs);
+        });
       }
       if (_sv === "flying") {
         var _id = "_P00jYB81ZQ";
@@ -1402,7 +1406,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted autoplay loop playsinline preload="auto" disablepictureinpicture disableremoteplayback></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v157</div>
+  <div id="versionCorner" aria-hidden="true">v158</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1522,7 +1526,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v157</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v158</div>
   </aside>
 
   <!-- Player -->
@@ -5573,6 +5577,8 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     let saverClipPromise = null; const saverClipUrls = {};
     function loadSaverClip(key) {
       if (saverClipUrls[key]) return Promise.resolve(saverClipUrls[key]);
+      if (!saverClipPromise && window.FEED_SAVER_CLIPS) saverClipPromise = Promise.resolve(window.FEED_SAVER_CLIPS);
+      if (!saverClipPromise && window.__saverClipsPromise) saverClipPromise = Promise.race([window.__saverClipsPromise, new Promise((_, reject) => setTimeout(() => reject(new Error("clips timeout")), 6000))]).catch(e => { saverClipPromise = null; throw e; });
       if (!saverClipPromise) saverClipPromise = new Promise((resolve, reject) => {
         if (window.FEED_SAVER_CLIPS) return resolve(window.FEED_SAVER_CLIPS);
         const sc = document.createElement("script");
@@ -5624,6 +5630,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       // iOS autoplay: muted must be true as a property, not only the
       // attribute, or play() is rejected / playback is interrupted.
       v.muted = true; v.defaultMuted = true; v.playsInline = true;
+      if (!v.src && !v.srcObject) return; // clip still decoding: canplay/src-set will retry
       if (force || v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
     }
     function saverPauseIntentional() {
@@ -5690,7 +5697,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
           if (saverWantVideo() && Math.abs((v.currentTime || 0) - at) <= 0.05) saverRecover(ev);
         }, 3500);
       }));
-      v.addEventListener("error", () => { if (saverWantVideo()) saverRecover("error"); });
+      v.addEventListener("error", () => { if (saverWantVideo() && (v.src || v.srcObject) && !saverLoading) saverRecover("error"); });
       v.addEventListener("ended", () => {
         if (!saverWantVideo()) return;
         try { v.currentTime = 0; } catch (e) {}
@@ -5710,7 +5717,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
         saverVideoMode = mode; saverLoading = true; v.classList.remove("saver-playing");
         saverLastAdvanceAt = Date.now(); saverLastTime = -1;
         if (saverDash) { try { saverDash.reset(); } catch (e) {} saverDash = null; }
-        v.removeAttribute("src"); v.srcObject = null; v.load();
+        v.removeAttribute("src"); v.srcObject = null; // no v.load() on empty src: iOS fires error -> recovery -> canvas fallback, video never plays
         if (spec.clip) {
           v.preload = "auto";
           loadSaverClip(spec.clip).then(url => {
@@ -5781,6 +5788,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       if (!saverActive() && starRaf) { cancelAnimationFrame(starRaf); starRaf = 0; }
     }
     document.addEventListener("visibilitychange", () => { document.body.classList.toggle("anim-paused", document.hidden); syncStarfield(); });
+    document.addEventListener("pointerdown", () => saverTryPlay(), { passive: true });
     new MutationObserver(() => syncSaverVideo()).observe($("modalBackdrop"), { attributes: true, attributeFilter: ["class"] });
     new MutationObserver(() => syncSaverVideo()).observe($("forceFs"), { attributes: true, attributeFilter: ["class"] });
     if ($("wxExpand")) new MutationObserver(() => syncSaverVideo()).observe($("wxExpand"), { attributes: true, attributeFilter: ["class"] });
@@ -6236,8 +6244,8 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       navigator.serviceWorker.addEventListener("controllerchange", () => {
         if (swReloaded) return; swReloaded = true; location.reload();
       });
-      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js")
-        .then((reg) => reg.update()).catch(() => {}));
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+        .then((reg) => { reg.update(); document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update(); }); }).catch(() => {}));
     }
     window.addEventListener("offline", () => {
       if (currentTab === "search" && !$("modalBackdrop").classList.contains("open")) switchTab("offline");
@@ -6263,14 +6271,20 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       if (!settings.weatherZip) settings.weatherZip = "64110";
       saveSettings();
     }
+    function migrateDefaultsV158() {
+      if (settings.defaultsV158) return;
+      settings.defaultsV158 = true;
+      settings.screensaver = "swap"; settings.starfield = true;
+      saveSettings();
+    }
     settings = { ...settings, ...loadJSON(SETTINGS_KEY, {}), aspect: "original" };
-    migrateDefaultsV147(); migrateDefaultsV154();
+    migrateDefaultsV147(); migrateDefaultsV154(); migrateDefaultsV158();
     applySettings(); setupMediaSessionHandlers(); updateBookmarkCount(); renderRadioChips(); switchTab("home");
     dbReady = openDB().then(async () => {
       await restoreFromKv();
       if (localStorage.getItem(PODS_KEY) === null) saveJSON(PODS_KEY, DEFAULT_PODS); // seed once
       settings = { ...settings, ...loadJSON(SETTINGS_KEY, {}), aspect: "original" };
-      migrateDefaultsV147(); migrateDefaultsV154();
+      migrateDefaultsV147(); migrateDefaultsV154(); migrateDefaultsV158();
       applySettings(); updateBookmarkCount(); updateStorageStats(); if (currentTab === "podcasts") renderPodSubs();
     });
     dbReady.catch(console.error);

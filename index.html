@@ -800,7 +800,7 @@ body::before,body::after{display:none !important}
    watchdog time-advance check, and bind-time state — it cannot
    get stuck while frames move. If autoplay is blocked (Low
    Power), backdrop stays plain black, no glyph, and the first
-   touch anywhere starts it (pointerdown retry). */
+   touch anywhere starts it (click retry). */
 /* v164 FINAL: screensaver visible WITHOUT touch/playback.
    Low Power blocks autoplay, so motion cannot be the thing that
    makes the backdrop appear. A poster frame (extracted from the
@@ -825,7 +825,13 @@ html.saver-fallback #saverPoster{display:none}
 #saverVideo::-webkit-media-controls-overlay-play-button,
 #saverVideo::-webkit-media-controls-overlay-enclosure{display:none !important;-webkit-appearance:none;opacity:0 !important;visibility:hidden !important}
 html[data-starfield="on"] #starfield{display:block}
-html[data-screensaver="pipes"] #starfield,html[data-screensaver="starfield-video"] #starfield,html[data-screensaver="flying"] #starfield{display:none}
+/* v165 Low Power motion: iOS blocks video autoplay in Low Power,
+   but canvas animation is allowed. Canvas (pipes/starfield/flying
+   drawing) sits over the poster and animates until the real video
+   is actually playing; once revealed, canvas hides + rAF stops
+   (battery). Pause/blocked again -> canvas motion resumes. */
+html[data-screensaver="pipes"] #starfield,html[data-screensaver="starfield-video"] #starfield,html[data-screensaver="flying"] #starfield{display:block}
+html.saver-revealed #starfield{display:none !important}
 html[data-screensaver="pipes"] #saverVideo,html[data-screensaver="starfield-video"] #saverVideo,html[data-screensaver="flying"] #saverVideo{display:block}
 html.saver-fallback #starfield{display:block}
 html.saver-fallback #saverVideo{display:none}
@@ -1565,7 +1571,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     <button id="miniStop" class="mini-btn plain" type="button" aria-label="Stop playback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
 
-  <canvas id="starfield" aria-hidden="true"></canvas><div id="saverPoster" aria-hidden="true"></div><video id="saverVideo" aria-hidden="true" muted autoplay loop playsinline webkit-playsinline preload="auto" controlslist="nodownload nofullscreen noremoteplayback" disablepictureinpicture disableremoteplayback></video><div id="bgDim" aria-hidden="true"></div>
+  <div id="saverPoster" aria-hidden="true"></div><canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted autoplay loop playsinline webkit-playsinline preload="auto" controlslist="nodownload nofullscreen noremoteplayback" disablepictureinpicture disableremoteplayback></video><div id="bgDim" aria-hidden="true"></div>
   <script>
     // Start the backdrop as soon as its element exists — do not
     // wait for the whole app script to parse/init. Main script
@@ -1593,7 +1599,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         // and the rejection was swallowed with no retry until touch.
         // Retry on every readiness signal + a few short timers while
         // visible; stops as soon as it is playing. Main script keeps
-        // retrying after that (watchdog/pointerdown).
+        // retrying after that (watchdog/click).
         var _tries = 0;
         var _tryEarly = function() {
           if (!_v.src || !_v.paused || document.hidden || _tries >= 8) return;
@@ -1625,7 +1631,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v164</div>
+  <div id="versionCorner" aria-hidden="true">v165</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1745,7 +1751,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v164</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v165</div>
   </aside>
 
   <!-- Player -->
@@ -2168,7 +2174,13 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       else alert("This browser won't do in-page fullscreen (iPhone Safari). Use Share → Add to Home Screen, then open it from the icon for true fullscreen.");
     }
     // First tap anywhere locks to fullscreen (browsers require a user gesture).
-    document.addEventListener("pointerdown", () => lockFullscreen(), { once: true });
+    // v165 first-touch fix: run on click, not pointerdown. Starting
+    // fullscreen/playback during pointerdown can cancel the tap's
+    // click synthesis on iOS, so the first tile tap was swallowed.
+    // Document-level click bubbles after the tapped control's own
+    // handler, so the tile activates AND this still runs inside
+    // the same user gesture.
+    document.addEventListener("click", () => lockFullscreen(), { once: true, passive: true });
     // Kill pinch / double-tap zoom gestures (viewport + touch-action do most of it;
     // this covers iOS Safari, which ignores user-scalable=no).
     document.addEventListener("gesturestart", (e) => e.preventDefault());
@@ -5628,6 +5640,15 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     function saverEffectiveMode() {
       return settings.screensaver === "swap" ? saverSwapCurrent : settings.screensaver;
     }
+    // v165: canvas twin of the video backdrop for Low Power (autoplay
+    // blocked): pipes->pipes drawing, starfield-video->starfield,
+    // flying->flying. Runs only while video is NOT playing.
+    function saverCanvasMode() {
+      if (saverFallback) return "starfield";
+      const m = saverEffectiveMode();
+      return m === "pipes" ? "pipes" : m === "flying" ? "flying" : "starfield";
+    }
+    function stopSaverCanvas() { if (starRaf) { cancelAnimationFrame(starRaf); starRaf = 0; } }
     function saverCanvas() {
       const cv = $("starfield"), W = window.innerWidth, H = window.innerHeight;
       const resized = cv.width !== W || cv.height !== H;
@@ -5761,11 +5782,14 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     function drawScreensaver(now) {
       starRaf = 0;
       if (!saverActive()) return;
+      const _sv = $("saverVideo");
+      if (!saverFallback && isSaverVideo() && _sv && !_sv.paused && document.documentElement.classList.contains("saver-revealed")) return; // video took over
       starRaf = requestAnimationFrame(drawScreensaver);
       if (now - starLast < 33) return;
       const dt = Math.min(100, now - starLast || 33); starLast = now;
       const { ctx, W, H, resized } = saverCanvas();
-      const canvasMode = saverFallback ? "starfield" : settings.screensaver;
+      if (!ctx) return;
+      const canvasMode = saverCanvasMode();
       if (resized || saverMode !== canvasMode || !saverState) {
         resetSaver(canvasMode, W, H);
         if (canvasMode === "pipes") { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); }
@@ -5887,6 +5911,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       v = v || $("saverVideo"); if (!v || v.paused) return; // never reveal a paused frame: iOS draws its play glyph on it
       v.classList.add("saver-playing");
       document.documentElement.classList.add("saver-revealed");
+      stopSaverCanvas(); // v165: real video playing, canvas motion off (battery)
     }
     function saverTryPlay(force) {
       const v = $("saverVideo"); if (!v || !saverWantVideo()) return;
@@ -5903,7 +5928,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
           // Autoplay rejected (early/seek AbortError, or Low Power
           // NotAllowedError): bounded sparse retry while the backdrop
           // is wanted — no polling forever, no battery drain. After
-          // the budget, first touch (pointerdown) / watchdog retries.
+          // the budget, first tap (click) / watchdog retries.
           if (!saverWantVideo() || saverIntentionalPause || saverPlayRetryTimer || saverPlayRetries >= 6) return;
           saverPlayRetries++;
           saverPlayRetryTimer = setTimeout(() => { saverPlayRetryTimer = 0; saverTryPlay(); }, 400 * saverPlayRetries);
@@ -5982,7 +6007,8 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         // Paused for any reason: hide the paused frame/glyph again.
         document.documentElement.classList.remove("saver-revealed");
         v.classList.remove("saver-playing");
-        if (saverIntentionalPause || !saverWantVideo()) return;
+        if (saverIntentionalPause || !saverWantVideo()) { syncStarfield(); return; }
+        syncStarfield(); // v165: canvas motion while video paused/blocked
         setTimeout(saverTryPlay, 300);
       });
       ["waiting", "stalled"].forEach(ev => v.addEventListener(ev, () => {
@@ -6073,11 +6099,21 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     }
     function syncStarfield() {
       syncSaverVideo();
-      if (isSaverVideo() && !saverFallback) { if (starRaf) { cancelAnimationFrame(starRaf); starRaf = 0; } return; }
+      // v165 Low Power: video backdrop selected but not playing
+      // (autoplay blocked/paused) -> animate canvas twin instead.
+      // Video playing+revealed -> canvas off. Unseen -> all off.
+      if (isSaverVideo() && !saverFallback) {
+        const v = $("saverVideo");
+        const playing = v && !v.paused && document.documentElement.classList.contains("saver-revealed");
+        if (playing || !saverActive()) { stopSaverCanvas(); return; }
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { stopSaverCanvas(); return; } // poster stays
+        if (!starRaf) starRaf = requestAnimationFrame(drawScreensaver);
+        return;
+      }
       if (saverActive() && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         // One static frame, no loop.
         const { ctx, W, H } = saverCanvas();
-        const canvasMode = saverFallback ? "starfield" : settings.screensaver;
+        const canvasMode = saverCanvasMode();
         resetSaver(canvasMode, W, H);
         ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
         if (canvasMode === "pipes") stepPipes(ctx, W, H, 90);
@@ -6089,7 +6125,17 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       if (!saverActive() && starRaf) { cancelAnimationFrame(starRaf); starRaf = 0; }
     }
     document.addEventListener("visibilitychange", () => { document.body.classList.toggle("anim-paused", document.hidden); syncStarfield(); });
-    document.addEventListener("pointerdown", () => saverTryPlay(), { passive: true });
+    // v165 first-touch fix: unlock on click, NOT pointerdown.
+    // play() during pointerdown (Low Power autoplay unlock) made
+    // iOS drop the tap's click, so the first home tile tap did
+    // nothing. Capture-phase click runs after the click is
+    // synthesized (nothing left to swallow) but before the
+    // tile's handler switches tabs, so one tap both starts the
+    // backdrop video (gesture-unlocking it for later returns
+    // Home) and activates the tile. No stopPropagation/
+    // preventDefault here, ever. Canvas motion covers the
+    // backdrop until then, so nothing looks frozen.
+    document.addEventListener("click", () => saverTryPlay(), { passive: true, capture: true });
     new MutationObserver(() => syncSaverVideo()).observe($("modalBackdrop"), { attributes: true, attributeFilter: ["class"] });
     new MutationObserver(() => syncSaverVideo()).observe($("forceFs"), { attributes: true, attributeFilter: ["class"] });
     if ($("wxExpand")) new MutationObserver(() => syncSaverVideo()).observe($("wxExpand"), { attributes: true, attributeFilter: ["class"] });

@@ -1164,7 +1164,8 @@ body[data-tab="home"] main.container{height:100%;min-height:0}
 body[data-tab="home"] #homeView{display:flex !important;flex-direction:column;height:100%;min-height:0}
 body[data-tab="home"][data-scroll-home="on"] #homeView{height:auto;min-height:100%}
 #homeWeather.wx-bubble{flex:none;margin-top:0.1rem}
-#wxRadarWrap{flex:none}
+#wxRadarWrap{flex:none;height:calc(100dvh - 210px);display:none;flex-direction:column;gap:6px}
+#wxRadarWrap img{flex:1 1 0;min-height:0;width:100%;object-fit:contain;background:#000;border-radius:12px}
 #homeView .home-actions{flex:1 1 auto;min-height:0;grid-auto-rows:1fr;align-content:stretch;
  padding:0.45rem 0.8rem calc(env(safe-area-inset-bottom) + 0.35rem)}
 body.mini-open[data-tab="home"] #homeView .home-actions{padding-top:0.35rem;padding-bottom:0.35rem}
@@ -1316,7 +1317,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         <button class="wx-radar" type="button" id="wxRadarBtn">Radar</button></div>
         <script>try{var _wp=(window.__bootSettings||{}).weatherPlace;if(_wp&&_wp.name)document.getElementById("wxPlace").textContent=_wp.name;}catch(e){}</script>
         <div id="wxRadarWrap" style="display:none;border-radius:16px;overflow:hidden;margin:0.45rem 0.8rem 0;">
-          <img id="wxRadar" alt="NWS continental radar loop" style="width:100%;height:auto;display:block;background:#000;">
+          <img id="wxRadar" alt="NWS continental radar loop"><img id="wxSat" alt="GOES satellite cloud cover"><img id="wxRadarLocal" alt="NWS Kansas City radar loop">
         </div>
         <div class="home-actions" id="homeGrid">
           <button class="home-action nav-tile" data-navkey="sports" data-tab="sports" type="button" aria-label="Sports — Scores, schedules, my teams"><span class="ha-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span><span class="ha-name">Sports</span></button>
@@ -1631,7 +1632,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v168</div>
+  <div id="versionCorner" aria-hidden="true">v169</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1751,7 +1752,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v168</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v169</div>
   </aside>
 
   <!-- Player -->
@@ -4042,16 +4043,25 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       if ($("wxExpand").classList.contains("open") &&
           ((e.target.closest && e.target.closest(".wx-x-head")) || e.clientY <= 160 ||
            (wxTapSpot && Math.hypot(e.clientX - wxTapSpot.x, e.clientY - wxTapSpot.y) <= 72))) { closeWxExpand(); return; }
-      if (e.target.closest && e.target.closest("#homeWeather") && e.target.id !== "wxRadarBtn") { openWxExpand({ x: e.clientX, y: e.clientY }); return; }
+      if (e.target.closest && e.target.closest("#homeWeather") && e.target.id !== "wxRadarBtn") {
+        if ($("wxRadarWrap").style.display !== "none") { $("wxRadarBtn").click(); return; }
+        openWxExpand({ x: e.clientX, y: e.clientY }); return; }
       if (e.target.id !== "wxRadarBtn") return;
       const wrap = $("wxRadarWrap"), frame = $("wxRadar");
       const open = wrap.style.display === "none";
-      wrap.style.display = open ? "block" : "none";
+      wrap.style.display = open ? "flex" : "none";
       document.body.classList.toggle("radar-open", open);
       if (open) {
-        frame.src = "https://radar.weather.gov/ridge/standard/CONUS_loop.gif?t=" + Date.now();
-      } else { frame.removeAttribute("src"); }
+        frame.src = "https://radar.weather.gov/ridge/standard/CONUS-LARGE_loop.gif?t=" + Date.now();
+        $("wxSat").src = "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/CONUS/GEOCOLOR/1250x750.jpg?t=" + Date.now();
+        $("wxRadarLocal").src = "https://radar.weather.gov/ridge/standard/KEAX_loop.gif?t=" + Date.now();
+      } else { frame.removeAttribute("src"); $("wxSat").removeAttribute("src"); $("wxRadarLocal").removeAttribute("src"); }
     });
+    // Swipe up on radar stack dismisses it.
+    (() => { const w = $("wxRadarWrap"); let y0 = null;
+      w.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+      w.addEventListener("touchend", (e) => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
+        if (dy < -70) $("wxRadarBtn").click(); }, { passive: true }); })();
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && $("wxExpand").classList.contains("open")) closeWxExpand();
       else if ((e.key === "Enter" || e.key === " ") && e.target.id === "homeWeather") { e.preventDefault(); openWxExpand(); }

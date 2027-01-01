@@ -443,7 +443,9 @@
        real rotation): dvw/dvh change as Safari chrome shows/hides, which
        resized the rotated box and made the video drift/move. */
     #forceFs .force-inner { position: absolute; top: 50%; left: 50%; background: #000; overflow: hidden; }
-    #forceFs.rotated .force-inner { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(-90deg); }
+    /* v151: rotate(90deg) so the video top-right corner (the X) lands at
+       the phone bottom-right in a normal portrait hold; video top -> right. */
+    #forceFs.rotated .force-inner { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(90deg); }
     #forceFs:not(.rotated) .force-inner { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
     /* Safe margin inset: edge-to-edge read as slightly zoomed/cropped under
        the Dynamic Island + rounded corners. Contain inside an inset box so
@@ -460,7 +462,7 @@
     #forceFs.portrait-video video { object-fit: contain; }
     #forceFsControls { position: absolute; top: 50%; left: 50%; z-index: 2; pointer-events: none; }
     #forceFsScrubRow, #forceFsBar { opacity: 0; transition: opacity 0.25s; }
-    #forceFs.rotated #forceFsControls { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(-90deg); }
+    #forceFs.rotated #forceFsControls { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(90deg); }
     #forceFs:not(.rotated) #forceFsControls { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
     #forceFs.show-controls #forceFsScrubRow, #forceFs.show-controls #forceFsBar { opacity: 1; }
     #forceFs.show-controls #forceFsExit { opacity: 1; pointer-events: auto; }
@@ -537,7 +539,24 @@
     .live-card .card-meta { white-space: normal; }
     .live-card .thumb-wrap { aspect-ratio: 16 / 7; }
     .live-card .thumb-fallback { font-size: 2.6rem; opacity: 1; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.5)); }
-  </style>
+  
+/* ===== v151: fullscreen X orientation + tap target =====
+   Rotated fullscreen now turns the other way (rotate(90deg) above):
+   X sits at the video top-right, which is the phone bottom-right
+   when held normally in portrait. X gets a much bigger tap target,
+   fades with the rest of the controls (explicit transition beats
+   the global animations-off rule), and sits above scrub/bar so
+   nothing can block it. Hidden = opacity 0 + pointer-events none. */
+#forceFsExit{width:64px;height:64px;font-size:1.35rem;right:18px;z-index:10;
+  opacity:0;pointer-events:none;transition:opacity .25s ease !important}
+#forceFs.rotated #forceFsExit{top:18px}
+#forceFsExit::after{content:"";position:absolute;inset:-20px;border-radius:50%}
+#forceFs.show-controls #forceFsExit{opacity:1;pointer-events:auto}
+#forceFsScrubRow,#forceFsBar{transition:opacity .25s ease !important}
+#forceFs:not(.show-controls) #forceFsScrubRow,
+#forceFs:not(.show-controls) #forceFsBar{opacity:0;pointer-events:none}
+#forceFs:not(.show-controls) #forceFsControls button{pointer-events:none}
+</style>
 <style>#bottomNav{display:flex !important}#bottomNav .tab-btn{flex:1 1 0;min-width:0;padding:4px 0}#bottomNav .tab-btn span{font-size:10px}#bottomNav .tab-btn i{font-size:18px}</style><style>
 /* ===== v115: 789-style video player (video mode only; audio/radio untouched) ===== */
 .modal.is-video{background:#000}
@@ -1326,7 +1345,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v150</div>
+  <div id="versionCorner" aria-hidden="true">v151</div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -1424,7 +1443,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v150</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v151</div>
   </aside>
 
   <!-- Player -->
@@ -2703,7 +2722,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       $("forceFsDur").textContent = fmtClock(isFinite(m.duration) ? m.duration : 0);
     }
     function forceFsScrubFraction(e) { const r = $("forceFsScrub").getBoundingClientRect();
-      const f = $("forceFs").classList.contains("rotated") ? 1 - (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
+      const f = $("forceFs").classList.contains("rotated") ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; // v151: rotated seek runs top->bottom of phone
       return Math.max(0, Math.min(1, f || 0)); }
     function forceFsScrubPreview(e) { const m = forceFsVideo(); const f = forceFsScrubFraction(e);
       $("forceFsScrub").value = Math.round(f * 1000);
@@ -2723,7 +2742,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       if (forceFsTapTimer) { // second tap within 250ms = double-tap seek
         clearTimeout(forceFsTapTimer); forceFsTapTimer = 0;
         const m = forceFsVideo(); if (!m) return; // embed: inert
-        const fwd = box.classList.contains("rotated") ? e.clientY < innerHeight / 2 : e.clientX > innerWidth / 2;
+        const fwd = box.classList.contains("rotated") ? e.clientY > innerHeight / 2 : e.clientX > innerWidth / 2; // v151: video right = phone bottom
         m.currentTime = Math.max(0, Math.min(isFinite(m.duration) ? m.duration : 1e9, m.currentTime + (fwd ? 10 : -10)));
         syncForceFsScrub(); pokeForceFsControls();
         return;

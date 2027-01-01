@@ -990,6 +990,22 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
 .modal:not(.is-video) .sheet-handle{background:color-mix(in srgb,var(--text) 45%,var(--player-surface))}
 .modal:not(.is-video) .progress-bar-bg{background:var(--player-surface-hover);border:var(--player-border)}
 .modal:not(.is-video) .progress-bar-fill{background:var(--accent)}
+
+/* ===== v149: radio player cleanup + audiobook counters =====
+   Radio: no tracking/scrub bar, no description/details panel at the
+   bottom (genres/from/station ID/homepage) — just transport +
+   Favorite/Shuffle. Audiobook: elapsed + remaining/total counters
+   beside the scrub/LCD. */
+.modal.is-station #lcdScrubWrap{display:none !important}
+.modal.is-station .file-controls,.modal.is-station #modalDesc,
+.modal.is-station #playerInfo,.modal.is-station .primary-actions,
+.modal.is-station #saveProgressWrap,.modal.is-station #formatWarning{display:none !important}
+.modal.is-station .modal-content{padding-bottom:calc(env(safe-area-inset-bottom) + 0.9rem)}
+/* Description/details panel removed everywhere, all players/categories. */
+#modalDesc,#playerInfo,#infoBtn{display:none !important}
+#audioTimeRow{display:none}
+.modal.is-audiobook:not(.is-video):not(.is-station) #audioTimeRow{display:flex;justify-content:space-between;gap:1rem;color:var(--muted);font-family:ui-monospace,monospace;font-size:0.95rem;padding:0.35rem 2px 0}
+#audioTimeRow #audioElapsed{color:#2fd68a}
 </style>
 </head>
 <body data-tab="home" data-scroll-home="off">
@@ -1300,7 +1316,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v148</div>
+  <div id="versionCorner" aria-hidden="true">v149</div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -1398,7 +1414,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v148</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v149</div>
   </aside>
 
   <!-- Player -->
@@ -1430,6 +1446,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
         <canvas id="vizCanvas" aria-hidden="true"></canvas>
         <div id="lcdScrubWrap"><div id="wmLcd" class="wm-lcd">— — —</div>
         <input id="lcdScrub" type="range" min="0" max="1000" value="0" aria-label="Scrub" /></div>
+        <div id="audioTimeRow" aria-label="Elapsed and remaining time"><span id="audioElapsed">0:00</span><span id="audioRemain">-0:00 / 0:00</span></div>
         <div id="vidTimeRow"><span id="vidCur">0:00</span><span id="vidDur">0:00</span></div>
         <div id="vidControls">
           <button id="vidPlay" type="button">▶ Play</button>
@@ -2730,7 +2747,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       }
       const qi = offlineQueue.findIndex(x => x.key === key);
       try { localStorage.setItem("AElast::" + record.identifier, record.fileName); } catch {}
-      setModalMode(true, isPod); syncActiveBookmarkButtons(); $("shuffleBtn").style.display = "none"; $("modal").classList.remove("is-station", "is-live-tv");
+      setModalMode(true, isPod); syncActiveBookmarkButtons(); $("shuffleBtn").style.display = "none"; $("modal").classList.remove("is-station", "is-live-tv"); $("modal").classList.toggle("is-audiobook", record.kind === "audio" && !isPod);
       fillSelect(offlineQueue.map(x => ({ name: x.fileName, size: x.size })), true); $("fileSelect").value = qi;
       $("saveProgressWrap").style.display = bulk.running ? "block" : "none"; $("formatWarning").style.display = "none";
       $("modalTitle").textContent = record.title || record.fileName;
@@ -2759,6 +2776,8 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       $("modal").classList.toggle("is-station", isStation);
       // Live TV (HLS lineup + YouTube news live): no ±15s, Channel Up/Down instead.
       $("modal").classList.toggle("is-live-tv", !!item._tv || item._ytNewsIdx != null);
+      // Audiobook (Archive audio, not podcast/radio/YouTube): time counters.
+      $("modal").classList.toggle("is-audiobook", item.mediatype === "audio" && !item._pod && !item._radio && !item._yt && !isStation);
       $("shuffleBtn").style.display = isStation ? "" : "none";
       if (!isStation) $("radioFavBtn").style.display = "none";
       discardPrepared(); hideMini();
@@ -5386,16 +5405,25 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       $("vidCur").textContent = fmtClock(m.currentTime);
       $("vidDur").textContent = fmtClock(m.duration);
     }
+    function syncAudioCounters() {
+      if (!$("modal").classList.contains("is-audiobook")) return;
+      const m = currentMedia();
+      if (!m || !isFinite(m.duration) || !m.duration) {
+        $("audioElapsed").textContent = "0:00"; $("audioRemain").textContent = "-0:00 / 0:00"; return;
+      }
+      $("audioElapsed").textContent = fmtClock(m.currentTime);
+      $("audioRemain").textContent = "-" + fmtClock(Math.max(0, m.duration - m.currentTime)) + " / " + fmtClock(m.duration);
+    }
     setInterval(() => {
       const m = currentMedia();
       if (m && isFinite(m.duration) && m.duration && document.activeElement !== $("lcdScrub"))
         $("lcdScrub").value = Math.round((m.currentTime / m.duration) * 1000);
-      if ($("modalBackdrop").classList.contains("open")) syncVidControls();
+      if ($("modalBackdrop").classList.contains("open")) { syncVidControls(); syncAudioCounters(); }
     }, 500);
     $("lcdScrub").addEventListener("input", (e) => {
       const m = currentMedia(); if (!m || !isFinite(m.duration) || usingEmbed) return;
       m.currentTime = (Number(e.target.value) / 1000) * m.duration;
-      $("vidCur").textContent = fmtClock(m.currentTime);
+      $("vidCur").textContent = fmtClock(m.currentTime); syncAudioCounters();
     });
     $("ytSaveBtn").addEventListener("click", async () => {
       if (!activeItem?._yt) return;

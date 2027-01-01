@@ -737,6 +737,25 @@ html[data-accent="lowpower"] .modal:not(.is-video) .walkman{background:#000;box-
 body.anim-paused .reel,body.anim-paused .wm-lcd,body.anim-paused .wm-badge::before{animation-play-state:paused !important}
 @media (prefers-reduced-motion:reduce){.modal-backdrop.open .walkman:has(.stage.playing) .wm-lcd,.modal-backdrop.open .walkman:has(.stage.playing) .wm-badge::before{animation:none !important}}
 html[data-accent="lowpower"] .modal-backdrop.open .walkman:has(.stage.playing) .wm-lcd,html[data-accent="lowpower"] .modal-backdrop.open .walkman:has(.stage.playing) .wm-badge::before{animation:none !important}
+
+/* ===== v140: compact home header + weather bubble =====
+   Status line sits up beneath the notch, clear of the settings button;
+   satellite/FEED lifted toward the clock; no orange header rule (fade
+   kept); weather bubble replaces the Home banner so all 12 tiles still
+   fit one iPhone 15 Pro Max screen (932px) without scrolling. */
+header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bottom:none !important;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 16%,var(--chrome)),color-mix(in srgb,var(--chrome) 72%,transparent) 72%,transparent);
+ box-shadow:none}
+.brand-row{margin-bottom:0}
+.brand{transform:translateY(-9px)}
+#hudClock{top:calc(env(safe-area-inset-top) - 16px) !important;right:4.7rem !important}
+#homeWeather.wx-bubble{margin:0.35rem 0.8rem 0;padding:0.45rem 0.75rem;min-height:52px;flex-wrap:nowrap;border-radius:16px}
+#homeWeather .wx-main{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:0.95rem}
+#homeWeather .wx-main strong{white-space:nowrap}
+#wxNow{font-weight:700;white-space:nowrap}
+#wxDetail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.74rem}
+#wxRadarBtn{flex:none;min-height:42px}
+#homeView .home-actions{padding-top:0.5rem}
 </style>
 </head>
 <body data-tab="home">
@@ -786,11 +805,11 @@ html[data-accent="lowpower"] .modal-backdrop.open .walkman:has(.stage.playing) .
       <!-- Search -->
       <!-- Home -->
       <section id="homeView">
-        <div class="banner always">
-          <div>
-            <strong>🏠 Home</strong>
-            <div class="hint">Live TV, radio, news and sports up front — the Archive is still here when you want it.</div>
-          </div>
+        <div id="homeWeather" class="banner always wx-bubble"><div class="wx-main"><strong>🌦 Kansas City</strong> <span id="wxNow">Loading weather…</span>
+        <div class="hint" id="wxDetail"></div></div>
+        <button class="secondary small" type="button" id="wxRadarBtn">🛰 Radar</button></div>
+        <div id="wxRadarWrap" style="display:none;border-radius:16px;overflow:hidden;margin:0.45rem 0.8rem 0;">
+          <iframe id="wxRadar" title="NWS Radar" style="width:100%;height:420px;border:0;" loading="lazy"></iframe>
         </div>
         <div class="home-actions" id="homeGrid">
           <button class="home-action nav-tile" data-navkey="shuffle" id="homeShuffle" type="button"><span class="ha-icon">🎲</span><span class="ha-name">Shuffle radio</span><span class="ha-desc">Random music station, right now</span></button>
@@ -805,13 +824,6 @@ html[data-accent="lowpower"] .modal-backdrop.open .walkman:has(.stage.playing) .
           <button class="home-action nav-tile" data-navkey="video" data-tab="video" type="button"><span class="ha-icon">▶️</span><span class="ha-name">Video</span><span class="ha-desc">YouTube watch + listen</span></button>
           <button class="home-action nav-tile" data-navkey="bookmarks" data-tab="bookmarks" type="button"><span class="ha-icon">⭐</span><span class="ha-name">Saved <span class="ha-count" id="bookmarkCount">0</span></span><span class="ha-desc">Bookmarks</span></button>
           <button class="home-action nav-tile" data-navkey="offline" data-tab="offline" type="button"><span class="ha-icon">💾</span><span class="ha-name">Offline <span class="ha-count" id="offlineCount">0</span></span><span class="ha-desc">Downloaded library</span></button>
-        </div>
-        <div class="section-title">🌦 Kansas City Weather</div>
-        <div id="homeWeather" class="banner always"><div><strong id="wxNow">Loading weather…</strong>
-        <div class="hint" id="wxDetail"></div></div>
-        <button class="secondary small" type="button" id="wxRadarBtn">🛰 Radar</button></div>
-        <div id="wxRadarWrap" style="display:none;border-radius:16px;overflow:hidden;margin:0 0 0.8rem;">
-          <iframe id="wxRadar" title="NWS Radar" style="width:100%;height:420px;border:0;" loading="lazy"></iframe>
         </div>
         <div class="section-title">⭐ My Teams</div>
         <div id="homeTeams"></div>
@@ -1151,7 +1163,7 @@ html[data-accent="lowpower"] .modal-backdrop.open .walkman:has(.stage.playing) .
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v139</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v140</div>
   </aside>
 
   <!-- Player -->
@@ -3256,7 +3268,7 @@ html[data-accent="lowpower"] .modal-backdrop.open .walkman:has(.stage.playing) .
     // Spaceship HUD + warp on shuffle
     (function(){
       const hud=document.createElement("div"); hud.id="hudClock";
-      hud.style.cssText="position:fixed;top:calc(env(safe-area-inset-top) + 0.4rem);right:0.8rem;z-index:130;pointer-events:none;white-space:nowrap;";
+      hud.style.cssText="position:fixed;top:calc(env(safe-area-inset-top) - 16px);right:4.7rem;z-index:130;pointer-events:none;white-space:nowrap;";
       document.body.appendChild(hud);
       const tick=()=>{ const d=new Date(); const ver=currentTab==="home" ? " • "+((($("appVersion").textContent.match(/v\d+/)||[])[0])||"") : ""; hud.textContent="◉ "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+"  SYS NOMINAL"+ver; };
       window.__hudTick=tick;
@@ -4600,7 +4612,7 @@ html[data-accent="lowpower"] .modal-backdrop.open .walkman:has(.stage.playing) .
       ["sports","🏟","Sports"],["podcasts","🎙️","Pods"],["nfl","🏈","NFL news"],
       ["video","▶️","Video"],["news","📰","News"],["radio","📻","Radio"],
       ["live","📺","Live"],["shuffle","🎲","Shuffle radio"],["bookmarks","⭐","Saved"],
-      ["search","📼","Archive"],["offline","💾","Offline"],["rock","🎸","98.9 The Rock"]
+      ["rock","🎸","98.9 The Rock"],["offline","💾","Offline"],["search","📼","Archive"]
     ];
     const NAV_DEFAULT = NAV_ITEMS.map(x => x[0]);
     function navOrder() {

@@ -1345,7 +1345,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v152</div>
+  <div id="versionCorner" aria-hidden="true">v153</div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -1443,7 +1443,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v152</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v153</div>
   </aside>
 
   <!-- Player -->
@@ -2287,7 +2287,98 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     // audio controls are untouched. Trade-off: no lock-screen controls
     // while fullscreen video is open.
     let mediaSessionSuppressed = false;
-    const MEDIA_SESSION_ACTIONS = ["play", "pause", "stop", "nexttrack", "previoustrack", "seekbackward", "seekforward", "seekto"];
+    const MEDIA_SESSION_ACTIONS = ["play", "pause", "stop", "nexttrack", "previoustrack", "seekbackward", "seekforward", "seekto", "toggleplay"];
+    // Interruption recovery (v153): a notification / call / other app's
+    // media can pause the stream without the user asking. _wantPlaying is
+    // the user's intent, recorded on every explicit play/pause; a pause
+    // event that arrives while intent is "playing" is an interruption and
+    // gets bounded, event-driven resume attempts (no polling — battery).
+    let resumeTimer = 0, resumeAttempts = 0;
+    const RESUME_DELAYS = [350, 1200, 3000, 8000];
+    function clearResumeTimer() { if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = 0; } }
+    function markWantPlaying(m, want) {
+      if (!m) return;
+      m._wantPlaying = !!want;
+      m._userPaused = !want;
+      if (want) { m._tapToPlay = false; m._resumeBlocked = false; }
+      else { m._interrupted = false; if (m === currentMedia()) { clearResumeTimer(); resumeAttempts = 0; } }
+    }
+    function mediaWantsPlaying(m) {
+      return !!(m && m === currentMedia() && m._wantPlaying && !m._userPaused &&
+        !m._tapToPlay && !m._priming && !m.ended && m.getAttribute("src"));
+    }
+    function claimAudioSession() {
+      // Safari 17+ Audio Session API: declaring "playback" makes iOS treat
+      // this as now-playing audio (lock-screen controls, interruption
+      // resume) instead of a transient web sound. Guarded: no-op elsewhere.
+      try {
+        const as = navigator.audioSession;
+        if (!as) return;
+        if (as.type !== "playback") as.type = "playback";
+        if (!as._feedWired && as.addEventListener) {
+          as._feedWired = true;
+          as.addEventListener("statechange", () => {
+            const m = currentMedia();
+            if (as.state === "interrupted") { if (m && mediaWantsPlaying(m)) m._interrupted = true; }
+            else if (as.state === "active") resumeAfterInterruption("audiosession");
+          });
+        }
+      } catch {}
+    }
+    function requestPlay(m) {
+      if (!m) return;
+      markWantPlaying(m, true);
+      claimAudioSession();
+      setupMediaSessionHandlers(); updateMediaSessionMetadata(); updateMediaSessionState();
+      let pr;
+      try { pr = m.play(); } catch { pr = null; }
+      if (pr && pr.catch) pr.catch((e) => {
+        updateMediaSessionState(); updateMini();
+        if (e && e.name === "AbortError" && mediaWantsPlaying(m)) scheduleResume("abort");
+        else if (e && e.name === "NotAllowedError") { m._resumeBlocked = true; setLcd("TAP \u25b6 TO PLAY"); }
+      });
+    }
+    function requestPause(m) {
+      if (!m) return;
+      markWantPlaying(m, false);
+      try { m.pause(); } catch {}
+      setupMediaSessionHandlers(); updateMediaSessionState(); updateMini();
+    }
+    function scheduleResume(reason) {
+      const m = currentMedia();
+      // Auto-resume is for background AUDIO (radio/audiobook/podcast/YT
+      // Listen). Video stays paused where the user/OS left it.
+      if (currentKind !== "audio" || !mediaWantsPlaying(m) || !m.paused || m._resumeBlocked) return;
+      if (resumeTimer || resumeAttempts >= RESUME_DELAYS.length) return;
+      const delay = RESUME_DELAYS[resumeAttempts++];
+      resumeTimer = setTimeout(() => {
+        resumeTimer = 0;
+        const cur = currentMedia();
+        if (currentKind !== "audio" || !mediaWantsPlaying(cur) || !cur.paused) return;
+        // iOS can drop handlers/metadata across an interruption: re-register
+        // everything right before asking to play again.
+        claimAudioSession();
+        setupMediaSessionHandlers(); updateMediaSessionMetadata(); updateMediaSessionState();
+        let pr;
+        try { pr = cur.play(); } catch { pr = null; }
+        if (pr && pr.catch) pr.catch((e) => {
+          updateMediaSessionState(); updateMini();
+          if (e && e.name === "NotAllowedError") { cur._resumeBlocked = true; return; }
+          scheduleResume(reason); // bounded by RESUME_DELAYS; then stops
+        });
+      }, delay);
+    }
+    function resumeAfterInterruption(reason) {
+      const m = currentMedia();
+      if (!m) return;
+      setupMediaSessionHandlers(); updateMediaSessionMetadata(); updateMediaSessionState();
+      if (currentKind !== "audio" || !mediaWantsPlaying(m) || !m.paused) return;
+      // A real event (interruption ended / back to foreground / online):
+      // fresh bounded budget, first try soon.
+      m._resumeBlocked = false;
+      clearResumeTimer(); resumeAttempts = 0;
+      scheduleResume(reason);
+    }
     function clearMediaSessionForFullscreen() {
       mediaSessionSuppressed = true;
       if (!("mediaSession" in navigator)) return;
@@ -2318,35 +2409,56 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       if (mediaSessionSuppressed || !("mediaSession" in navigator)) return;
       const m = currentMedia();
       try { navigator.mediaSession.playbackState = !m || !m.getAttribute("src") ? "none" : (m.paused ? "paused" : "playing"); } catch {}
-      if (m && Number.isFinite(m.duration) && m.duration > 0 && navigator.mediaSession.setPositionState) {
+      if (navigator.mediaSession.setPositionState) {
         try {
-          navigator.mediaSession.setPositionState({
-            duration: m.duration,
-            playbackRate: m.playbackRate || 1,
-            position: Math.min(Math.max(0, m.currentTime || 0), m.duration)
-          });
+          if (m && Number.isFinite(m.duration) && m.duration > 0) {
+            navigator.mediaSession.setPositionState({
+              duration: m.duration,
+              playbackRate: Math.min(4, Math.max(0.1, m.playbackRate || 1)),
+              position: Math.min(Math.max(0, m.currentTime || 0), m.duration)
+            });
+          } else {
+            // Live radio / unknown duration: clear any stale position from a
+            // previous track — a bogus scrubber makes iOS lock-screen
+            // controls unresponsive.
+            navigator.mediaSession.setPositionState();
+          }
         } catch {}
       }
     }
     function togglePlay() {
       const m = currentMedia(); if (!m) return;
-      if (m.paused) { m._userPaused = false; const pr = m.play(); if (pr && pr.catch) pr.catch(() => setLcd("TAP ▶ TO PLAY")); }
-      else { m._userPaused = true; m.pause(); }
+      if (m.paused) requestPlay(m); else requestPause(m);
     }
     function setupMediaSessionHandlers() {
       if (mediaSessionSuppressed || !("mediaSession" in navigator)) return;
       const on = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch {} };
-      // Resume after a lock-screen pause: same element, direct play() call.
-      on("play", () => { const m = currentMedia(); if (m) { m._userPaused = false; const pr = m.play(); if (pr && pr.catch) pr.catch(() => {}); } });
-      on("pause", () => { const m = currentMedia(); if (m) { m._userPaused = true; m.pause(); } });
-      on("stop", () => { const m = currentMedia(); if (m) { savePos(m); m.pause(); } }); // pause, don't destroy: resume stays possible
-      on("nexttrack", () => stepTrack(1));
-      on("previoustrack", () => stepTrack(-1));
-      on("seekbackward", (d) => { if (activeItem && activeItem._radio) { stepTrack(-1); return; } const m = currentMedia(); if (m) m.currentTime = Math.max(0, m.currentTime - ((d && d.seekOffset) || 15)); updateMediaSessionState(); });
-      on("seekforward", (d) => { if (activeItem && activeItem._radio) { stepTrack(1); return; } const m = currentMedia(); if (m) m.currentTime = Math.min(m.duration || Infinity, m.currentTime + ((d && d.seekOffset) || 15)); updateMediaSessionState(); });
+      // Lock-screen/headset controls. Every handler re-registers the set and
+      // refreshes metadata/state, because iOS drops them across
+      // interruptions — that is why controls "did nothing" half the time.
+      const target = () => currentMedia() || (mediaEls.audio && mediaEls.audio.getAttribute("src") ? mediaEls.audio : null);
+      on("play", () => { const m = target(); if (m) requestPlay(m); });
+      on("toggleplay", () => { const m = target(); if (m) { if (m.paused) requestPlay(m); else requestPause(m); } });
+      on("pause", () => { const m = target(); if (m) requestPause(m); });
+      on("stop", () => { const m = target(); if (m) { savePos(m); requestPause(m); } }); // pause, don't destroy: resume stays possible
+      on("nexttrack", () => { const m = target(); if (m) markWantPlaying(m, true); stepTrack(1); setupMediaSessionHandlers(); updateMediaSessionMetadata(); updateMediaSessionState(); });
+      on("previoustrack", () => { const m = target(); if (m) markWantPlaying(m, true); stepTrack(-1); setupMediaSessionHandlers(); updateMediaSessionMetadata(); updateMediaSessionState(); });
+      const seekBy = (delta) => {
+        const m = target(); if (!m) return;
+        if (activeItem && activeItem._radio && !Number.isFinite(m.duration)) { stepTrack(delta < 0 ? -1 : 1); return; }
+        const dur = Number.isFinite(m.duration) && m.duration > 0 ? m.duration : Infinity;
+        try { m.currentTime = Math.min(dur, Math.max(0, (m.currentTime || 0) + delta)); } catch {}
+        setupMediaSessionHandlers(); updateMediaSessionState();
+        if (m.paused && mediaWantsPlaying(m)) resumeAfterInterruption("seek");
+      };
+      on("seekbackward", (d) => seekBy(-((d && d.seekOffset) || 15)));
+      on("seekforward", (d) => seekBy((d && d.seekOffset) || 15));
       on("seekto", (d) => {
-        const m = currentMedia(); if (!m || !d || d.seekTime == null) return;
-        if (d.fastSeek && m.fastSeek) m.fastSeek(d.seekTime); else m.currentTime = d.seekTime; updateMediaSessionState();
+        const m = target(); if (!m || !d || d.seekTime == null) return;
+        const t = Number.isFinite(m.duration) && m.duration > 0 ? Math.min(m.duration, Math.max(0, d.seekTime)) : Math.max(0, d.seekTime);
+        try { if (d.fastSeek && m.fastSeek) m.fastSeek(t); else m.currentTime = t; } catch {}
+        setupMediaSessionHandlers(); updateMediaSessionState();
+        if (m.paused && mediaWantsPlaying(m)) resumeAfterInterruption("seekto");
       });
     }
 
@@ -2360,9 +2472,24 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       m.setAttribute("playsinline", "");
       if (kind === "video") m.playsInline = true;
       let lastSave = 0;
-      m.addEventListener("play", () => { setPlaying(true); setupMediaSessionHandlers(); updateMediaSessionMetadata(); updateMediaSessionState(); updateMini(); });
-      m.addEventListener("playing", () => { if (typeof syncViz === "function") syncViz(); autoSkipCount = 0; m._autoAdvance = false; if (!m._priming) { m._hasPlayed = true; m._tapToPlay = false; } setPlaying(true); updateMediaSessionState(); updateMini(); });
-      m.addEventListener("pause", () => { setPlaying(false); savePos(m); updateMediaSessionState(); updateMini(); });
+      m.addEventListener("play", () => { if (m === currentMedia() && !m._priming) { m._wantPlaying = true; m._userPaused = false; } claimAudioSession(); setPlaying(true); setupMediaSessionHandlers(); updateMediaSessionMetadata(); updateMediaSessionState(); updateMini(); });
+      m.addEventListener("playing", () => { if (typeof syncViz === "function") syncViz(); autoSkipCount = 0; m._autoAdvance = false; if (!m._priming) { m._hasPlayed = true; m._tapToPlay = false; m._interrupted = false; m._resumeBlocked = false; clearResumeTimer(); resumeAttempts = 0; } setPlaying(true); setupMediaSessionHandlers(); updateMediaSessionMetadata(); updateMediaSessionState(); updateMini(); });
+      m.addEventListener("pause", () => {
+        setPlaying(false); savePos(m);
+        // Pause we did not ask for (notification/call/other media) while the
+        // user wants playback: mark interrupted, keep lock-screen controls
+        // alive, and schedule bounded resume attempts. Explicit pauses set
+        // _wantPlaying=false first (requestPause), so they never resume.
+        if (m === currentMedia() && kind === "audio" && m._hasPlayed && mediaWantsPlaying(m)) {
+          m._interrupted = true;
+          setupMediaSessionHandlers(); updateMediaSessionMetadata(); updateMediaSessionState(); updateMini();
+          scheduleResume("pause");
+          return;
+        }
+        setupMediaSessionHandlers(); updateMediaSessionState(); updateMini();
+      });
+      m.addEventListener("canplay", () => { if (m === currentMedia() && m._interrupted) resumeAfterInterruption("canplay"); });
+      m.addEventListener("stalled", () => { if (m === currentMedia() && m._interrupted && m.paused) scheduleResume("stalled"); });
       m.addEventListener("timeupdate", () => { const wantRate = kind === "video" ? (settings.speed || 1) : 1; if (m.playbackRate !== wantRate) m.playbackRate = wantRate; const wantLoop = kind === "video" && !!settings.loop; if (!m._priming && m.loop !== wantLoop) m.loop = wantLoop;
         const n = Date.now();
         if (n - (m._infoAt || 0) > 1000) { m._infoAt = n; updatePlayerInfo(); }
@@ -2374,10 +2501,10 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
           const s = Number(localStorage.getItem("AEpos::" + m._posKey));
           if (s > 5 && s < (m.duration || Infinity) - 10) { try { m.currentTime = s; } catch {} }
         }
-        updateMediaSessionState();
+        setupMediaSessionHandlers(); updateMediaSessionMetadata(); updateMediaSessionState();
       });
-      m.addEventListener("seeked", () => { savePos(m); updateMediaSessionState(); });
-      m.addEventListener("ratechange", updateMediaSessionState);
+      m.addEventListener("seeked", () => { savePos(m); setupMediaSessionHandlers(); updateMediaSessionState(); });
+      m.addEventListener("ratechange", () => { setupMediaSessionHandlers(); updateMediaSessionState(); });
       m.addEventListener("waiting", () => { if (!m.paused && !m._priming) setLcd(m._hasPlayed ? "BUFFERING…" : (activeItem && activeItem._yt && currentKind === "audio" ? "🎧 LOADING AUDIO…" : "BUFFERING…")); });
       // Radio reconnect (lean): no timers while playing. Only if the stream
       // actually ends/errors locked do we reload it, max 3 tries.
@@ -2394,6 +2521,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       };
       m.addEventListener("playing", () => { m._retryN = 0; });
       m.addEventListener("ended", () => {
+        m._interrupted = false; clearResumeTimer(); resumeAttempts = 0;
         setPlaying(false);
         if (m._posKey) { try { localStorage.removeItem("AEpos::" + m._posKey); } catch {} m._posKey = null; }
         updateMediaSessionState(); updateMini();
@@ -2433,7 +2561,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       discardPrepared();
       for (const kind of ["audio", "video"]) {
         const m = mediaEls[kind];
-        if (m) { savePos(m); try { m.pause(); m.srcObject = null; m.removeAttribute("src"); m.load(); } catch {} m._posKey = null; m._srcKey = null; m._errorFor = null; m._priming = false; m._tapToPlay = false; m._hasPlayed = false; }
+        if (m) { savePos(m); markWantPlaying(m, false); try { m.pause(); m.srcObject = null; m.removeAttribute("src"); m.load(); } catch {} m._posKey = null; m._srcKey = null; m._errorFor = null; m._priming = false; m._tapToPlay = false; m._hasPlayed = false; m._interrupted = false; }
       }
       $("playerStage").innerHTML = ""; usingEmbed = false; setPlaying(false); syncEmbedControls(); $("modal").classList.remove("is-live-tv");
       currentKind = null; currentTrackTitle = ""; currentArtist = "";
@@ -2445,7 +2573,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       ytPlayToken++; killDash(); usingEmbed = false; syncEmbedControls();
       const stage = $("playerStage");
       const other = mediaEls[kind === "audio" ? "video" : "audio"];
-      if (other && !other.paused) other.pause();
+      if (other) { markWantPlaying(other, false); if (!other.paused) other.pause(); }
       const m = getMediaEl(kind);
       currentKind = kind;
       currentTrackTitle = trackTitle || label || "";
@@ -2482,7 +2610,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       if (m.srcObject) { try { m.srcObject = null; } catch {} }
       m._errorFor = null;
       m._posKey = posKey || null;
-      m._autoAdvance = !!auto; m._userPaused = false; m._retryN = 0; m._hasPlayed = false; m._tapToPlay = false; m._priming = false; m.loop = kind === "video" && !!settings.loop; m.playbackRate = kind === "video" ? (settings.speed || 1) : 1; m.preload = "auto";
+      m._autoAdvance = !!auto; m._userPaused = false; m._wantPlaying = true; m._interrupted = false; m._resumeBlocked = false; clearResumeTimer(); resumeAttempts = 0; m._retryN = 0; m._hasPlayed = false; m._tapToPlay = false; m._priming = false; m.loop = kind === "video" && !!settings.loop; m.playbackRate = kind === "video" ? (settings.speed || 1) : 1; m.preload = "auto";
       if (kind !== "audio") m.poster = poster || "";
       if (m._srcKey !== src) { m._srcKey = src; m.src = src; }
       else if (m.ended) { try { m.currentTime = 0; } catch {} }
@@ -2495,7 +2623,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
           // policy block: retry once on the settled element before giving up.
           if (e && e.name === "AbortError" && !retried && m._srcKey === src && !m._userPaused && currentKind === kind) { setTimeout(() => tryPlay(true), 60); return; }
           setPlaying(false);
-          if (e && e.name === "NotAllowedError") m._tapToPlay = true;
+          if (e && e.name === "NotAllowedError") { m._tapToPlay = true; m._resumeBlocked = true; }
           setLcd(kind === "audio" && activeItem && activeItem._yt ? "🎧 TAP ▶ TO PLAY AUDIO" : "TAP ▶ TO PLAY");
           updateMediaSessionState(); updateMini();
         });
@@ -2507,7 +2635,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       ytPlayToken++; killDash();
       usingEmbed = true; $("toggleEmbedBtn").textContent = "Native Player"; syncEmbedControls();
       discardPrepared();
-      const m = currentMedia(); if (m) { savePos(m); m.pause(); }
+      const m = currentMedia(); if (m) { savePos(m); markWantPlaying(m, false); m.pause(); }
       currentKind = null; hideMini(); setPlaying(false);
       const stage = $("playerStage"); stage.classList.remove("audio"); $("modal").classList.add("is-video");
       const embedHtml = `<iframe src="https://archive.org/embed/${encodeURIComponent(activeItem.identifier)}" allowfullscreen webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>`;
@@ -2754,7 +2882,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
         else pokeForceFsControls();
       }, 250);
     });
-    $("forceFsPlay").addEventListener("click", () => { const m = currentMedia(); if (m) m.paused ? m.play().catch(() => {}) : m.pause(); syncForceFsButtons(); pokeForceFsControls(); });
+    $("forceFsPlay").addEventListener("click", () => { const m = currentMedia(); if (m) { if (m.paused) requestPlay(m); else requestPause(m); } syncForceFsButtons(); pokeForceFsControls(); });
     $("forceFsSpeed").addEventListener("click", () => { $("speedBtn").click(); syncForceFsButtons(); pokeForceFsControls(); });
     let forceFsResizeTimer = 0;
     window.addEventListener("resize", () => {
@@ -3113,7 +3241,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       if (mins) sleepTimer = setInterval(() => {
         if (Date.now() >= sleepEndsAt) {
           clearInterval(sleepTimer); sleepEndsAt = 0; syncSleepBtn();
-          const m = currentMedia(); if (m) m.pause();
+          const m = currentMedia(); if (m) requestPause(m);
           setLcd("🌙 SLEEP TIMER — GOODNIGHT");
         } else syncSleepBtn();
       }, 15000);
@@ -3572,7 +3700,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       activeItem = item; activeOfflineKey = null; activeFiles = [];
       prepOnlineModal(item, `▶️ YouTube (nocookie) • ${v.uploaderName || ""}`);
       $("modalDesc").innerHTML = `<p>${escapeHtml(v.title || "")}</p><p class="hint">Playing via youtube-nocookie.com (YouTube may show ads here). For ad-free lock-screen listening, use 🎧 Listen.</p>`;
-      const m = currentMedia(); if (m) m.pause();
+      const m = currentMedia(); if (m) { markWantPlaying(m, false); m.pause(); }
       usingEmbed = true; currentKind = "video";
       const stage = $("playerStage");
       stage.classList.remove("audio");
@@ -3661,7 +3789,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
           dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true);
           dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); ws(36, "data"); dv.setUint32(40, n * 2, true);
           window._feedPrimeUrl = URL.createObjectURL(new Blob([buf], { type: "audio/wav" })); }
-        ae.loop = true; ae._priming = true; ae._userPaused = false; ae.muted = false; ae._srcKey = null; ae.src = window._feedPrimeUrl;
+        ae.loop = true; ae._priming = true; ae._userPaused = false; ae._wantPlaying = false; ae._interrupted = false; ae.muted = false; ae._srcKey = null; ae.src = window._feedPrimeUrl;
         const pp = ae.play(); if (pp && pp.catch) pp.catch(() => {}); } catch {}
       killDash();
       activeItem = item; activeOfflineKey = null; activeFiles = [];
@@ -3742,7 +3870,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       prepOnlineModal(item, `▶ Watch • ${v.uploaderName || ""}`);
       const token = ytPlayToken;
       $("modalDesc").innerHTML = `<p>${escapeHtml(v.title || "")}</p><p class="hint">Ad-free merged stream in Feed's player — play/pause, scrub, speed and aspect all work. 🎧 Listen for lock-screen audio.</p>`;
-      const other = mediaEls.audio; if (other && !other.paused) other.pause();
+      const other = mediaEls.audio; if (other) { markWantPlaying(other, false); if (!other.paused) other.pause(); }
       const el = getMediaEl("video");
       currentKind = "video"; usingEmbed = false; syncEmbedControls();
       currentTrackTitle = v.title || "YouTube video";
@@ -3751,7 +3879,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       const stage = $("playerStage");
       stage.classList.remove("audio"); $("modal").classList.add("is-video");
       stage.innerHTML = ""; stage.appendChild(el);
-      el._posKey = "yt:" + v.id; el._autoAdvance = false; el._userPaused = false; el._retryN = 0;
+      el._posKey = "yt:" + v.id; el._autoAdvance = false; el._userPaused = false; el._wantPlaying = true; el._interrupted = false; el._retryN = 0;
       el._srcKey = "dash:" + v.id; el._errorFor = null; el.preload = "auto";
       if (v.thumbnail) el.poster = v.thumbnail;
       try { el.srcObject = null; el.removeAttribute("src"); el.load(); } catch {}
@@ -5708,9 +5836,16 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
 
     document.addEventListener("visibilitychange", () => {
       // Do NOT pause here: hiding/locking the screen is exactly when an
-      // audiobook should keep playing. Just persist position + lock-screen state.
-      const m = currentMedia(); if (m) savePos(m); updateMediaSessionState();
+      // audiobook should keep playing. Persist position, keep lock-screen
+      // controls registered, and if an interruption paused us while hidden,
+      // resume on return to foreground.
+      const m = currentMedia(); if (m) savePos(m);
+      if (document.visibilityState === "visible") resumeAfterInterruption("visible");
+      else { setupMediaSessionHandlers(); updateMediaSessionMetadata(); updateMediaSessionState(); }
     });
+    window.addEventListener("pageshow", () => resumeAfterInterruption("pageshow"));
+    window.addEventListener("focus", () => resumeAfterInterruption("focus"));
+    window.addEventListener("online", () => resumeAfterInterruption("online"));
     window.addEventListener("pagehide", () => { const m = currentMedia(); if (m) savePos(m); });
 
     // ---------- Offline support ----------

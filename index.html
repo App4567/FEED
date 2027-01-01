@@ -417,30 +417,25 @@
     #forceFs .force-inner { position: absolute; top: 50%; left: 50%; background: #000; overflow: hidden; }
     #forceFs.rotated .force-inner { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(-90deg); }
     #forceFs:not(.rotated) .force-inner { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
-    #forceFs video, #forceFs iframe { position: absolute; inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; margin: 0; object-fit: contain !important; object-position: center center; background: #000; border: 0; display: block; }
+    /* Safe margin inset: edge-to-edge read as slightly zoomed/cropped under
+       the Dynamic Island + rounded corners. Contain inside an inset box so
+       the whole frame sits visibly inside the screen on every side. */
+    #forceFs video, #forceFs iframe { position: absolute; inset: 16px 28px; width: calc(100% - 56px); height: calc(100% - 32px); max-width: calc(100% - 56px); max-height: calc(100% - 32px); margin: 0; object-fit: contain !important; object-position: center center; background: #000; border: 0; display: block; }
+    #forceFs.fs-fill video, #forceFs.fs-stretch video { inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
     #forceFs.fs-fill video { object-fit: cover !important; }
     #forceFs.fs-stretch video { object-fit: fill !important; }
     #forceFs.portrait-video .force-inner { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
     #forceFs.portrait-video video { object-fit: contain; }
     #forceFsControls { position: absolute; top: 50%; left: 50%; z-index: 2; pointer-events: none; }
-    #forceFsScrubRow, #forceFsBar { opacity: 0; transition: opacity 0.25s; }
+    #forceFsScrubRow { opacity: 0; transition: opacity 0.25s; }
     #forceFs.rotated #forceFsControls { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(-90deg); }
     #forceFs:not(.rotated) #forceFsControls { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
-    #forceFs.show-controls #forceFsScrubRow, #forceFs.show-controls #forceFsBar { opacity: 1; }
+    #forceFs.show-controls #forceFsScrubRow { opacity: 1; }
     #forceFs.show-controls #forceFsExit { opacity: 1; pointer-events: auto; }
     #forceFs.show-controls #forceFsControls button { pointer-events: auto; }
-    #forceFs.rotated #forceFsBar { bottom: 18px; }
-    #forceFsBar { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%);
-      display: flex; gap: 0.6rem; }
-    #forceFsBar button { min-height: 52px; padding: 0 1.1rem; border-radius: 999px; font-size: 1rem;
-      background: rgba(0,0,0,0.55); color: #fff; border: 1px solid rgba(255,255,255,0.5); }
-    #forceFsSeekFlash { position:absolute; top:50%; transform:translateY(-50%); z-index:3; padding:.7rem 1.1rem;
-      border-radius:999px; background:rgba(0,0,0,.6); color:#fff; font-size:1.3rem; font-weight:700;
-      opacity:0; pointer-events:none; transition:opacity .18s; }
-    #forceFsSeekFlash.show { opacity:1; }
-    #forceFsScrubRow { position:absolute; left:20px; right:20px; bottom:calc(env(safe-area-inset-bottom) + 88px); padding:0 2px; box-sizing:border-box;
+    #forceFsScrubRow { position:absolute; left:20px; right:20px; bottom:calc(env(safe-area-inset-bottom) + 18px); padding:0 2px; box-sizing:border-box;
       display:flex; align-items:center; gap:.7rem; color:#2fd68a; font-variant-numeric:tabular-nums; font-weight:700; touch-action:none; }
-    #forceFs.rotated #forceFsScrubRow { bottom:88px; }
+    #forceFs.rotated #forceFsScrubRow { bottom:18px; }
     #forceFsScrub { flex:1; height:52px; margin:0; -webkit-appearance:none; appearance:none; background:transparent; touch-action:none; pointer-events:none; }
     #forceFsScrub::-webkit-slider-runnable-track { height:5px; background:rgba(47,214,138,.4); border-radius:3px; }
     #forceFsScrub::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:28px; margin-top:-11.5px;
@@ -918,19 +913,14 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v131</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v132</div>
   </aside>
 
   <!-- Player -->
   <div id="forceFs"><div class="force-inner" id="forceFsInner"></div>
     <div id="forceFsControls">
       <button id="forceFsExit" type="button" aria-label="Exit fullscreen">✕</button>
-      <div id="forceFsSeekFlash"></div>
       <div id="forceFsScrubRow"><span id="forceFsCur">0:00</span><input id="forceFsScrub" type="range" min="0" max="1000" value="0" aria-label="Seek" /><span id="forceFsDur">0:00</span></div>
-      <div id="forceFsBar">
-        <button id="forceFsPlay" type="button">⏯</button>
-        <button id="forceFsSpeed" type="button">⏩ 1×</button>
-      </div>
     </div>
   </div>
   <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
@@ -1965,7 +1955,7 @@
       forceFsHome = null;
       box.classList.remove("open", "rotated", "show-controls", "portrait-video", "fs-fill", "fs-stretch");
       forceFsDims = null;
-      clearTimeout(forceFsHideTimer); clearTimeout(forceFsTapTimer); clearTimeout(forceFsFlashTimer);
+      clearTimeout(forceFsHideTimer); clearTimeout(forceFsTapTimer);
       clearInterval(forceFsSyncTimer); forceFsSyncTimer = 0;
     }
     function forceFsIsPortrait(el) {
@@ -2026,7 +2016,7 @@
       clearTimeout(forceFsHideTimer);
       forceFsHideTimer = setTimeout(() => box.classList.remove("show-controls"), 3000);
     }
-    let forceFsTapTimer = 0, forceFsFlashTimer = 0, forceFsSyncTimer = 0, forceFsScrubbing = false;
+    let forceFsTapTimer = 0, forceFsSyncTimer = 0, forceFsScrubbing = false;
     function forceFsVideo() { const el = $("forceFsInner").firstElementChild; return el && el.tagName === "VIDEO" ? el : null; }
     function syncForceFsScrub() {
       const m = forceFsVideo(); if (!m) return;
@@ -2034,12 +2024,6 @@
         $("forceFsScrub").value = Math.round((m.currentTime / m.duration) * 1000);
       $("forceFsCur").textContent = fmtClock(m.currentTime || 0);
       $("forceFsDur").textContent = fmtClock(isFinite(m.duration) ? m.duration : 0);
-    }
-    function flashForceFsSeek(txt, fwd) {
-      const f = $("forceFsSeekFlash"); f.textContent = txt;
-      f.style.left = fwd ? "auto" : "12%"; f.style.right = fwd ? "12%" : "auto";
-      f.classList.add("show"); clearTimeout(forceFsFlashTimer);
-      forceFsFlashTimer = setTimeout(() => f.classList.remove("show"), 650);
     }
     function forceFsScrubFraction(e) { const r = $("forceFsScrub").getBoundingClientRect();
       const f = $("forceFs").classList.contains("rotated") ? 1 - (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
@@ -2064,7 +2048,6 @@
         const m = forceFsVideo(); if (!m) return; // embed: inert
         const fwd = box.classList.contains("rotated") ? e.clientY < innerHeight / 2 : e.clientX > innerWidth / 2;
         m.currentTime = Math.max(0, Math.min(isFinite(m.duration) ? m.duration : 1e9, m.currentTime + (fwd ? 10 : -10)));
-        flashForceFsSeek(fwd ? "⏩ +10s" : "⏪ -10s", fwd);
         syncForceFsScrub(); pokeForceFsControls();
         return;
       }
@@ -2074,8 +2057,6 @@
         else pokeForceFsControls();
       }, 250);
     });
-    $("forceFsPlay").addEventListener("click", () => { const m = currentMedia(); if (m) m.paused ? m.play().catch(() => {}) : m.pause(); pokeForceFsControls(); });
-    $("forceFsSpeed").addEventListener("click", () => { $("speedBtn").click(); $("forceFsSpeed").textContent = $("speedBtn").textContent; pokeForceFsControls(); });
     let forceFsResizeTimer = 0;
     window.addEventListener("resize", () => {
       const box = $("forceFs");

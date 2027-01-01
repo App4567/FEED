@@ -42,6 +42,13 @@
     html[data-accent="crimson"]{ --bg:#140406; --surface:#280a0e; --surface-hover:#3a1016; --muted:#dfa9ae; --accent:#ff3b47; --accent2:#ff7a1a; --accent-hover:#ff7078; --grad:linear-gradient(120deg,#c40f1d,#ff3b47,#ff7a1a); --glow1:rgba(255,59,71,0.20); --glow2:rgba(196,15,29,0.18); --glow3:rgba(255,122,26,0.10); --chrome:rgba(34,8,12,0.90); }
     html[data-accent="synth"]  { --bg:#0d0221; --surface:#1d0a3d; --surface-hover:#2a1157; --muted:#c9aee8; --accent:#ff2e9e; --accent2:#00e5ff; --accent-hover:#ff6fbc; --grad:linear-gradient(120deg,#ff2e9e,#7a3cff,#00e5ff); --glow1:rgba(255,46,158,0.24); --glow2:rgba(0,229,255,0.16); --glow3:rgba(122,60,255,0.20); --chrome:rgba(22,6,46,0.90); }
     html[data-accent="mono"]   { --bg:#0b0b0d; --surface:#1a1a1e; --surface-hover:#26262c; --muted:#b8b8c0; --accent:#f2f2f8; --accent2:#9a9aa8; --accent-hover:#ffffff; --grad:linear-gradient(120deg,#f2f2f8,#9a9aa8); --glow1:rgba(255,255,255,0.10); --glow2:rgba(154,154,168,0.12); --glow3:rgba(255,255,255,0.06); --chrome:rgba(20,20,24,0.90); }
+    html[data-accent="starfield"]{ --bg:#000000; --surface:rgba(10,14,28,0.82); --surface-hover:rgba(18,26,48,0.88); --muted:#a9bce0; --accent:#7cc4ff; --accent2:#ffffff; --accent-hover:#a8d8ff; --grad:linear-gradient(120deg,#7cc4ff,#ffffff); --glow1:transparent; --glow2:transparent; --glow3:transparent; --chrome:rgba(0,0,0,0.82); }
+    html[data-accent="s789"]{ --bg:#000000; --surface:#07130b; --surface-hover:#0d2013; --muted:#8fb59c; --accent:#2fd68a; --accent2:#14532d; --accent-hover:#5ee8a8; --grad:linear-gradient(120deg,#14532d,#2fd68a); --glow1:transparent; --glow2:transparent; --glow3:transparent; --chrome:rgba(0,0,0,0.92); }
+    html[data-accent="s789amber"]{ --bg:#000000; --surface:#171006; --surface-hover:#241a0a; --muted:#c2a878; --accent:#ffb02e; --accent2:#7a4d00; --accent-hover:#ffc65e; --grad:linear-gradient(120deg,#7a4d00,#ffb02e); --glow1:transparent; --glow2:transparent; --glow3:transparent; --chrome:rgba(0,0,0,0.92); }
+    html[data-accent="s789blue"]{ --bg:#000000; --surface:#060d1c; --surface-hover:#0b1830; --muted:#8aa8cc; --accent:#38b6ff; --accent2:#0b3d91; --accent-hover:#7ccfff; --grad:linear-gradient(120deg,#0b3d91,#38b6ff); --glow1:transparent; --glow2:transparent; --glow3:transparent; --chrome:rgba(0,0,0,0.92); }
+    html[data-accent="s789red"]{ --bg:#000000; --surface:#180607; --surface-hover:#260a0c; --muted:#cc9296; --accent:#ff3b47; --accent2:#7a0d14; --accent-hover:#ff7078; --grad:linear-gradient(120deg,#7a0d14,#ff3b47); --glow1:transparent; --glow2:transparent; --glow3:transparent; --chrome:rgba(0,0,0,0.92); }
+    html[data-accent="s789violet"]{ --bg:#000000; --surface:#12081f; --surface-hover:#1d0f33; --muted:#b49ad6; --accent:#9a5cff; --accent2:#3d1478; --accent-hover:#b98cff; --grad:linear-gradient(120deg,#3d1478,#9a5cff); --glow1:transparent; --glow2:transparent; --glow3:transparent; --chrome:rgba(0,0,0,0.92); }
+    html[data-accent="lowpower"]{ --bg:#000000; --surface:#000000; --surface-hover:#0a0a0a; --border:#262626; --muted:#9a9a9a; --accent:#ffffff; --accent2:#9a9a9a; --accent-hover:#ffffff; --grad:linear-gradient(120deg,#333,#555); --glow1:transparent; --glow2:transparent; --glow3:transparent; --chrome:#000000; --shadow:none; }
     * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
     html, body { height: 100%; }
     html { touch-action: manipulation; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
@@ -336,6 +343,13 @@
     .swatch[data-accent="crimson"] { background: linear-gradient(135deg, #c40f1d, #ff7a1a); }
     .swatch[data-accent="synth"] { background: linear-gradient(135deg, #ff2e9e, #7a3cff, #00e5ff); }
     .swatch[data-accent="mono"] { background: linear-gradient(135deg, #f2f2f8, #55555f); }
+    .swatch[data-accent="starfield"] { background: #000 radial-gradient(2px 2px at 30% 40%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 60%, #cfe6ff, transparent), radial-gradient(1.5px 1.5px at 55% 25%, #fff, transparent); }
+    .swatch[data-accent="s789"] { background: linear-gradient(135deg, #000, #14532d); }
+    .swatch[data-accent="s789amber"] { background: linear-gradient(135deg, #000, #7a4d00); }
+    .swatch[data-accent="s789blue"] { background: linear-gradient(135deg, #000, #0b3d91); }
+    .swatch[data-accent="s789red"] { background: linear-gradient(135deg, #000, #7a0d14); }
+    .swatch[data-accent="s789violet"] { background: linear-gradient(135deg, #000, #3d1478); }
+    .swatch[data-accent="lowpower"] { background: #000; border-color: #333; }
     .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; min-height: 52px; font-weight: 700; cursor: pointer; }
     .switch-row input { width: 28px; height: 28px; accent-color: var(--accent); flex: none; }
     #settingsDrawer select { width: 100%; }
@@ -583,12 +597,40 @@
 .abd-desc a{color:var(--accent)}
 @media (max-width:480px){.abd-cover{width:96px;height:96px}.abd-title{font-size:1.22rem}}
 
-</style></head>
-<body>
+</style><style>
+/* ===== v134: big-tile nav, starfield, 789 themes, animations off ===== */
+*,*::before,*::after{animation-duration:0s !important;animation-iteration-count:1 !important;transition-duration:0s !important;scroll-behavior:auto !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+body::before,body::after{display:none !important}
+#bottomNav{display:none !important}
+#starfield{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;background:#000}
+html[data-accent="starfield"] #starfield{display:block}
+header,#app,#miniPlayer{position:relative;z-index:1}
+html[data-accent="lowpower"] body{background:#000}
+html[data-accent="lowpower"] .card,html[data-accent="lowpower"] .banner,html[data-accent="lowpower"] .home-action{box-shadow:none !important}
+.home-actions{grid-template-columns:repeat(2,1fr)}
+@media (min-width:700px){.home-actions{grid-template-columns:repeat(3,1fr)}}
+.home-action .ha-count{color:var(--accent);font-weight:900}
+#homeFab{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:90;width:64px;height:64px;min-height:64px;border-radius:50%;font-size:1.7rem;padding:0;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:var(--shadow)}
+body[data-tab="home"] #homeFab{display:none}
+body:not([data-tab="home"]) #app{padding-bottom:92px}
+.brand{cursor:pointer}
+.color-row{display:flex;gap:0.6rem}
+.color-row label{flex:1;display:flex;flex-direction:column;gap:0.35rem;font-weight:700;font-size:0.85rem}
+.color-row input[type="color"]{width:100%;height:52px;border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:4px}
+#navOrderList{display:grid;gap:0.45rem}
+.nav-order-row{display:flex;align-items:center;gap:0.55rem;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:0.45rem 0.55rem;min-height:56px;touch-action:none;user-select:none;-webkit-user-select:none}
+.nav-order-row.dragging{opacity:0.55;border-color:var(--accent)}
+.nav-order-row .no-icon{font-size:1.35rem;flex:none}
+.nav-order-row .no-name{flex:1;font-weight:800}
+.nav-order-row .no-handle{font-size:1.25rem;color:var(--muted);padding:0.4rem;cursor:grab;flex:none}
+.nav-order-row button{min-width:44px;min-height:44px;padding:0;border-radius:12px;flex:none}
+</style>
+</head>
+<body data-tab="home">
   <header>
     <div class="container">
       <div class="brand-row">
-        <div class="brand">📡 Fe<span>ed</span></div>
+        <div class="brand" id="brandHome" title="Home">📡 Fe<span>ed</span></div>
         <span id="bulkStatus" title="Tap to cancel"></span>
         <div class="hdr-tools">
           <button id="settingsBtn" class="secondary icon-btn" type="button" aria-label="Open settings" aria-haspopup="true">☰</button>
@@ -637,13 +679,19 @@
             <div class="hint">Live TV, radio, news and sports up front — the Archive is still here when you want it.</div>
           </div>
         </div>
-        <div class="home-actions">
-          <button class="home-action" id="homeShuffle" type="button"><span class="ha-icon">🎲</span><span class="ha-name">Shuffle radio</span><span class="ha-desc">Random music station, right now</span></button>
-          <button class="home-action" id="homeRock" type="button"><span class="ha-icon">🎸</span><span class="ha-name">98.9 The Rock</span><span class="ha-desc">KQRC, Kansas City</span></button>
-          <button class="home-action" id="homeSports" type="button"><span class="ha-icon">🏟</span><span class="ha-name">Sports</span><span class="ha-desc">Scores, schedules, my teams</span></button>
-          <button class="home-action" id="homeNfl" type="button"><span class="ha-icon">🏈</span><span class="ha-name">NFL news</span><span class="ha-desc">Headlines + scoreboard</span></button>
-          <button class="home-action" id="homeNews" type="button"><span class="ha-icon">📰</span><span class="ha-name">News</span><span class="ha-desc">Headlines, Reddit, X</span></button>
-          <button class="home-action" id="homeArchive" type="button"><span class="ha-icon">📼</span><span class="ha-name">Archive</span><span class="ha-desc">Search Archive.org</span></button>
+        <div class="home-actions" id="homeGrid">
+          <button class="home-action nav-tile" data-navkey="shuffle" id="homeShuffle" type="button"><span class="ha-icon">🎲</span><span class="ha-name">Shuffle radio</span><span class="ha-desc">Random music station, right now</span></button>
+          <button class="home-action nav-tile" data-navkey="rock" id="homeRock" type="button"><span class="ha-icon">🎸</span><span class="ha-name">98.9 The Rock</span><span class="ha-desc">KQRC, Kansas City</span></button>
+          <button class="home-action nav-tile" data-navkey="sports" data-tab="sports" type="button"><span class="ha-icon">🏟</span><span class="ha-name">Sports</span><span class="ha-desc">Scores, schedules, my teams</span></button>
+          <button class="home-action nav-tile" data-navkey="nfl" id="homeNfl" type="button"><span class="ha-icon">🏈</span><span class="ha-name">NFL news</span><span class="ha-desc">Headlines + scoreboard</span></button>
+          <button class="home-action nav-tile" data-navkey="news" data-tab="news" type="button"><span class="ha-icon">📰</span><span class="ha-name">News</span><span class="ha-desc">Headlines, Reddit, X</span></button>
+          <button class="home-action nav-tile" data-navkey="search" data-tab="search" type="button"><span class="ha-icon">📼</span><span class="ha-name">Archive</span><span class="ha-desc">Search Archive.org</span></button>
+          <button class="home-action nav-tile" data-navkey="live" data-tab="live" type="button"><span class="ha-icon">📺</span><span class="ha-name">Live</span><span class="ha-desc">Live TV + cams</span></button>
+          <button class="home-action nav-tile" data-navkey="radio" data-tab="radio" type="button"><span class="ha-icon">📻</span><span class="ha-name">Radio</span><span class="ha-desc">Stations, favorites, shuffle</span></button>
+          <button class="home-action nav-tile" data-navkey="podcasts" data-tab="podcasts" type="button"><span class="ha-icon">🎙️</span><span class="ha-name">Pods</span><span class="ha-desc">My podcasts + Top 250</span></button>
+          <button class="home-action nav-tile" data-navkey="video" data-tab="video" type="button"><span class="ha-icon">▶️</span><span class="ha-name">Video</span><span class="ha-desc">YouTube watch + listen</span></button>
+          <button class="home-action nav-tile" data-navkey="bookmarks" data-tab="bookmarks" type="button"><span class="ha-icon">⭐</span><span class="ha-name">Saved <span class="ha-count" id="bookmarkCount">0</span></span><span class="ha-desc">Bookmarks</span></button>
+          <button class="home-action nav-tile" data-navkey="offline" data-tab="offline" type="button"><span class="ha-icon">💾</span><span class="ha-name">Offline <span class="ha-count" id="offlineCount">0</span></span><span class="ha-desc">Downloaded library</span></button>
         </div>
         <div class="section-title">🌦 Kansas City Weather</div>
         <div id="homeWeather" class="banner always"><div><strong id="wxNow">Loading weather…</strong>
@@ -881,18 +929,8 @@
     <button id="miniStop" class="mini-btn plain" type="button" aria-label="Stop playback">✕</button>
   </div>
 
-  <nav id="bottomNav">
-    <button class="tab-btn active" data-tab="home" type="button"><i>🏠</i><span>Home</span></button>
-    <button class="tab-btn" data-tab="live" type="button"><i>📺</i><span>Live</span></button>
-    <button class="tab-btn" data-tab="radio" type="button"><i>📻</i><span>Radio</span></button>
-    <button class="tab-btn more-tab" data-tab="news" type="button"><i>📰</i><span>News</span></button>
-    <button class="tab-btn more-tab" data-tab="sports" type="button"><i>🏟</i><span>Sports</span></button>
-    <button class="tab-btn more-tab" data-tab="podcasts" type="button"><i>🎙️</i><span>Pods</span></button>
-    <button class="tab-btn" data-tab="video" type="button"><i>▶️</i><span>Video</span></button>
-    <button class="tab-btn more-tab" data-tab="bookmarks" type="button"><i>⭐</i><span>Saved <b id="bookmarkCount">0</b></span></button>
-    <button class="tab-btn more-tab" data-tab="offline" type="button"><i>💾</i><span>Offline <b id="offlineCount">0</b></span></button>
-  </nav>
-  </div>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <button id="homeFab" type="button" aria-label="Home">🏠</button>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -913,7 +951,7 @@
       </select>
     </div>
     <div class="setting">
-      <label class="set-label">Theme accent</label>
+      <label class="set-label">Theme</label>
       <div class="swatches">
         <button class="swatch" data-accent="ember" type="button">Ember</button>
         <button class="swatch" data-accent="sunset" type="button">Sunset</button>
@@ -927,7 +965,28 @@
         <button class="swatch" data-accent="forest" type="button">Forest</button>
         <button class="swatch" data-accent="noir" type="button">Noir Gold</button>
         <button class="swatch" data-accent="mono" type="button">Mono</button>
+        <button class="swatch" data-accent="starfield" type="button">Starfield</button>
+        <button class="swatch" data-accent="s789" type="button">789 Green</button>
+        <button class="swatch" data-accent="s789amber" type="button">789 Amber</button>
+        <button class="swatch" data-accent="s789blue" type="button">789 Blue</button>
+        <button class="swatch" data-accent="s789red" type="button">789 Red</button>
+        <button class="swatch" data-accent="s789violet" type="button">789 Violet</button>
+        <button class="swatch" data-accent="lowpower" type="button">Low Power</button>
       </div>
+    </div>
+    <div class="setting">
+      <label class="set-label">Custom colors</label>
+      <div class="color-row">
+        <label>Accent<input id="customAccent" type="color" value="#2fd68a" aria-label="Custom accent color" /></label>
+        <label>Background<input id="customBg" type="color" value="#000000" aria-label="Custom background color" /></label>
+      </div>
+      <div class="hint">Picking a color switches to a custom theme. Saved automatically.</div>
+    </div>
+    <div class="setting">
+      <label class="set-label">Home icons</label>
+      <div class="hint" style="margin:0 0 0.5rem;">Drag ☰ to rearrange, or use ▲▼. Order applies to the Home grid.</div>
+      <div id="navOrderList"></div>
+      <button id="navOrderReset" class="secondary wide" type="button" style="margin-top:0.55rem;">Reset icon order</button>
     </div>
     <div class="setting">
       <label class="switch-row">Auto-play next track <input id="autoNextToggle" type="checkbox" checked /></label>
@@ -938,7 +997,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v133</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v134</div>
   </aside>
 
   <!-- Player -->
@@ -1118,7 +1177,7 @@
     let currentObjectUrl = null, activeOfflineKey = null, offlineQueue = [];
     let bmFilter = "all", offFilter = "all";
     let bulk = { running: false, cancel: false, ctrl: null };
-    let settings = { view: "m", fontScale: 1, accent: "ember", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false };
+    let settings = { view: "m", fontScale: 1, accent: "ember", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000" };
     let podFeed = null, podShown = 50;
     let newsActive = null, newsLoadedOnce = false;
     let liveFilter = "all";
@@ -1243,6 +1302,7 @@
       settings.fontScale = scale;
       document.documentElement.style.fontSize = (16 * scale) + "px";
       document.documentElement.dataset.accent = settings.accent || "ember";
+      applyCustomColors();
       $("fontRange").value = Math.round(scale * 100);
       $("fontReadout").textContent = Math.round(scale * 100) + "%";
       $("autoNextToggle").checked = settings.autoNext !== false;
@@ -1250,6 +1310,10 @@
       $("tiktokToggle").checked = !!settings.tiktokSwipe;
       if (typeof applyAspect === "function") applyAspect();
       document.querySelectorAll(".swatch").forEach(b => b.classList.toggle("active", b.dataset.accent === (settings.accent || "ember")));
+      if ($("customAccent")) $("customAccent").value = settings.customAccent || "#2fd68a";
+      if ($("customBg")) $("customBg").value = settings.customBg || "#000000";
+      if (typeof applyNavOrder === "function") applyNavOrder();
+      if (typeof syncStarfield === "function") syncStarfield();
       applyView();
       if (typeof applyPlayerPrefs === "function") applyPlayerPrefs();
     }
@@ -1257,7 +1321,30 @@
     function persistedSettings() { const { aspect, ...rest } = settings; return rest; }
     function resetAspect() { settings.aspect = "original"; try { applyAspect(); } catch {} }
     function saveSettings() { saveJSON(SETTINGS_KEY, persistedSettings()); }
-    function openSettings() { $("settingsBackdrop").classList.add("open"); $("settingsDrawer").classList.add("open"); }
+    function shadeHex(hex, amt) {
+      const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return hex;
+      const n = parseInt(m[1], 16);
+      const f = (v) => Math.max(0, Math.min(255, Math.round(v + amt)));
+      return "#" + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(v => v.toString(16).padStart(2, "0")).join("");
+    }
+    function applyCustomColors() {
+      const root = document.documentElement;
+      const vars = ["--bg","--surface","--surface-hover","--accent","--accent2","--accent-hover","--grad","--chrome","--glow1","--glow2","--glow3"];
+      if (settings.accent !== "custom") { vars.forEach(v => root.style.removeProperty(v)); return; }
+      const acc = settings.customAccent || "#2fd68a", bg = settings.customBg || "#000000";
+      root.style.setProperty("--bg", bg);
+      root.style.setProperty("--surface", shadeHex(bg, 14));
+      root.style.setProperty("--surface-hover", shadeHex(bg, 26));
+      root.style.setProperty("--accent", acc);
+      root.style.setProperty("--accent2", shadeHex(acc, -40));
+      root.style.setProperty("--accent-hover", shadeHex(acc, 30));
+      root.style.setProperty("--grad", `linear-gradient(120deg, ${shadeHex(acc, -40)}, ${acc})`);
+      root.style.setProperty("--chrome", bg);
+      root.style.setProperty("--glow1", "transparent");
+      root.style.setProperty("--glow2", "transparent");
+      root.style.setProperty("--glow3", "transparent");
+    }
+    function openSettings() { if (typeof renderNavOrderList === "function") renderNavOrderList(); $("settingsBackdrop").classList.add("open"); $("settingsDrawer").classList.add("open"); }
     function closeSettings() { $("settingsBackdrop").classList.remove("open"); $("settingsDrawer").classList.remove("open"); }
 
     // ---------- Fullscreen lock + double-tap zoom guard ----------
@@ -1365,7 +1452,8 @@
     function switchTab(tab) {
       currentTab = tab;
       if (window.__hudTick) window.__hudTick();
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.body.dataset.tab = tab;
+      document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       Object.entries(VIEWS).forEach(([t, id]) => { $(id).style.display = t === tab ? "block" : "none"; });
       $("searchControls").style.display = tab === "search" ? "block" : "none";
       if (typeof closeAudiobookDetail === "function") closeAudiobookDetail();
@@ -4173,8 +4261,126 @@
       } catch { alert("That file doesn't look like a valid backup."); }
     }
 
+
+    // ---------- v134: home icon order, starfield, custom colors ----------
+    const NAV_ITEMS = [
+      ["shuffle","🎲","Shuffle radio"],["rock","🎸","98.9 The Rock"],["sports","🏟","Sports"],
+      ["nfl","🏈","NFL news"],["news","📰","News"],["search","📼","Archive"],
+      ["live","📺","Live"],["radio","📻","Radio"],["podcasts","🎙️","Pods"],
+      ["video","▶️","Video"],["bookmarks","⭐","Saved"],["offline","💾","Offline"]
+    ];
+    const NAV_DEFAULT = NAV_ITEMS.map(x => x[0]);
+    function navOrder() {
+      const saved = Array.isArray(settings.navOrder) ? settings.navOrder.filter(k => NAV_DEFAULT.includes(k)) : [];
+      return [...saved, ...NAV_DEFAULT.filter(k => !saved.includes(k))];
+    }
+    function applyNavOrder() {
+      const grid = $("homeGrid"); if (!grid) return;
+      navOrder().forEach(k => { const el = grid.querySelector(`[data-navkey="${k}"]`); if (el) grid.appendChild(el); });
+    }
+    function renderNavOrderList() {
+      const list = $("navOrderList"); if (!list) return;
+      list.innerHTML = "";
+      navOrder().forEach(k => {
+        const item = NAV_ITEMS.find(x => x[0] === k);
+        const row = document.createElement("div");
+        row.className = "nav-order-row"; row.dataset.navkey = k; row.draggable = true;
+        row.innerHTML = `<span class="no-handle" aria-hidden="true">☰</span><span class="no-icon">${item[1]}</span><span class="no-name">${item[2]}</span><button type="button" class="secondary" data-move="-1" aria-label="Move ${item[2]} up">▲</button><button type="button" class="secondary" data-move="1" aria-label="Move ${item[2]} down">▼</button>`;
+        list.appendChild(row);
+      });
+    }
+    function saveNavOrderFromList() {
+      settings.navOrder = [...$("navOrderList").querySelectorAll(".nav-order-row")].map(r => r.dataset.navkey);
+      saveSettings(); applyNavOrder();
+    }
+    (function wireNavOrder() {
+      const list = $("navOrderList"); if (!list) return;
+      let dragRow = null;
+      const rowAt = (y) => [...list.querySelectorAll(".nav-order-row")].find(r => { const b = r.getBoundingClientRect(); return y >= b.top && y <= b.bottom; });
+      const moveDrag = (y) => {
+        if (!dragRow) return;
+        const over = rowAt(y);
+        if (over && over !== dragRow) {
+          const b = over.getBoundingClientRect();
+          list.insertBefore(dragRow, y < b.top + b.height / 2 ? over : over.nextSibling);
+        }
+      };
+      list.addEventListener("dragstart", (e) => { dragRow = e.target.closest(".nav-order-row"); if (dragRow) dragRow.classList.add("dragging"); });
+      list.addEventListener("dragover", (e) => { e.preventDefault(); moveDrag(e.clientY); });
+      list.addEventListener("dragend", () => { if (dragRow) dragRow.classList.remove("dragging"); dragRow = null; saveNavOrderFromList(); });
+      list.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button")) return;
+        const row = e.target.closest(".nav-order-row"); if (!row) return;
+        dragRow = row; row.classList.add("dragging");
+        try { row.setPointerCapture(e.pointerId); } catch {}
+      });
+      list.addEventListener("pointermove", (e) => { if (dragRow) { e.preventDefault(); moveDrag(e.clientY); } }, { passive: false });
+      const endPointer = () => { if (!dragRow) return; dragRow.classList.remove("dragging"); dragRow = null; saveNavOrderFromList(); };
+      list.addEventListener("pointerup", endPointer);
+      list.addEventListener("pointercancel", endPointer);
+      list.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-move]"); if (!btn) return;
+        const row = btn.closest(".nav-order-row"), dir = Number(btn.dataset.move);
+        const sib = dir < 0 ? row.previousElementSibling : row.nextElementSibling;
+        if (!sib) return;
+        list.insertBefore(dir < 0 ? row : sib, dir < 0 ? sib : row);
+        saveNavOrderFromList();
+      });
+      $("navOrderReset").addEventListener("click", () => { settings.navOrder = null; saveSettings(); renderNavOrderList(); applyNavOrder(); });
+    })();
+    $("homeFab").addEventListener("click", () => switchTab("home"));
+    $("brandHome").addEventListener("click", () => switchTab("home"));
+    ["customAccent","customBg"].forEach(id => $(id).addEventListener("input", (e) => {
+      settings[id] = e.target.value; settings.accent = "custom"; applySettings(); saveSettings();
+    }));
+    // Windows Starfield screensaver, recreated on canvas: stars fly toward
+    // the viewer from center. Runs only in Starfield theme, visible, and
+    // not while the player sheet covers the screen. ~30fps, DPR capped 1.
+    let starRaf = 0, starLast = 0, stars = [];
+    function starfieldActive() {
+      return settings.accent === "starfield" && !document.hidden &&
+        !$("modalBackdrop").classList.contains("open") && !$("forceFs").classList.contains("open");
+    }
+    function drawStars(now) {
+      starRaf = 0;
+      if (!starfieldActive()) return;
+      starRaf = requestAnimationFrame(drawStars);
+      if (now - starLast < 33) return;
+      starLast = now;
+      const cv = $("starfield"), ctx = cv.getContext("2d");
+      const W = window.innerWidth, H = window.innerHeight;
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      if (!stars.length) stars = Array.from({ length: 150 }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() }));
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+      const cx = W / 2, cy = H / 2, focal = Math.min(W, H) * 0.7;
+      for (const st of stars) {
+        const px = cx + (st.x / st.z) * focal, py = cy + (st.y / st.z) * focal;
+        st.z -= 0.006;
+        if (st.z <= 0.02 || px < 0 || px > W || py < 0 || py > H) { st.x = Math.random() * 2 - 1; st.y = Math.random() * 2 - 1; st.z = 1; continue; }
+        const nx = cx + (st.x / st.z) * focal, ny = cy + (st.y / st.z) * focal;
+        const bright = Math.min(1, (1 - st.z) * 1.4);
+        ctx.strokeStyle = `rgba(255,255,255,${bright.toFixed(2)})`;
+        ctx.lineWidth = Math.max(1, (1 - st.z) * 2.2);
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
+      }
+    }
+    function syncStarfield() {
+      if (settings.accent === "starfield" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        // Static starfield, one frame, no loop.
+        const cv = $("starfield"); cv.width = window.innerWidth; cv.height = window.innerHeight;
+        const ctx = cv.getContext("2d"); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.fillStyle = "#fff";
+        for (let i = 0; i < 180; i++) ctx.fillRect(Math.random() * cv.width, Math.random() * cv.height, 1.6, 1.6);
+        return;
+      }
+      if (starfieldActive() && !starRaf) starRaf = requestAnimationFrame(drawStars);
+      if (!starfieldActive() && starRaf) { cancelAnimationFrame(starRaf); starRaf = 0; }
+    }
+    document.addEventListener("visibilitychange", syncStarfield);
+    window.addEventListener("resize", syncStarfield);
+
     // ---------- Events ----------
-    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
     $("viewMode").addEventListener("change", (e) => { settings.view = e.target.value; saveSettings(); applyView(); if (currentTab === "live") renderCams(); });
     $("settingsBtn").addEventListener("click", openSettings);
     $("settingsClose").addEventListener("click", closeSettings);
@@ -4444,10 +4650,7 @@
     $("shuffleBtn").addEventListener("click", shuffleRadio);
     $("homeShuffle").addEventListener("click", shuffleRadio);
     $("homeRock").addEventListener("click", () => openRadioStation(withPinned(getRadioStore().favs), 0));
-    $("homeSports").addEventListener("click", () => switchTab("sports"));
     $("homeNfl").addEventListener("click", () => { switchTab("news"); newsLoadedOnce = true; renderNewsChips(); loadNews("nfl"); });
-    $("homeNews").addEventListener("click", () => switchTab("news"));
-    $("homeArchive").addEventListener("click", () => switchTab("search"));
     $("radioMore").addEventListener("click", loadMoreRadio);
     $("radioAddForm").addEventListener("submit", (e) => {
       e.preventDefault();

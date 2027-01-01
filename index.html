@@ -383,6 +383,15 @@
     .radio-logo { width: 52px; height: 52px; flex: none; border-radius: 14px; object-fit: cover; background: rgba(255,255,255,0.07); border: 1px solid var(--border); }
     .radio-logo-fallback { width: 52px; height: 52px; flex: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; background: rgba(255,255,255,0.07); border: 1px solid var(--border); }
     .radio-actions { display: flex; gap: 0.35rem; flex: none; }
+    .radio-cat-label { display: block; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0.7rem 0 0.35rem; }
+    #radioGenreSelect { width: 100%; min-height: 56px; font-size: 1.05rem; font-weight: 700; }
+    .radio-shuffle-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.55rem; }
+    /* Shuffle + Favorite are radio-station only: never podcast/audiobook/YouTube. */
+    .modal:not(.is-station) #shuffleBtn, .modal:not(.is-station) #radioFavBtn { display: none !important; }
+    /* Radio player: Favorite all the way left, Shuffle in the middle. */
+    .modal.is-station .player-extras { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+    .modal.is-station #radioFavBtn { order: 1; justify-self: start; }
+    .modal.is-station #shuffleBtn { order: 2; justify-self: center; }
     .radio-actions button { min-width: 48px; min-height: 52px; padding: 0.4rem 0.55rem; }
     .live-dot { color: var(--success); font-weight: 800; }
     .modal.is-radio #saveOfflineBtn, .modal.is-radio #saveAllBtn, .modal.is-radio #downloadLink,
@@ -886,7 +895,7 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
           <div>
             <strong>📻 Radio</strong>
             <div class="hint"><span id="radioCount">70,000+</span> live internet stations, organised by genre. Search any station by name, or paste a station ID to pull it up exactly. Tap a station to tune in — ⏭ surfs to the next one, even from the lock screen. Star the keepers.</div>
-            <div style="margin-top:0.55rem;"><button id="radioShuffleBtn" type="button">🎲 Shuffle — random music station</button></div>
+            <div class="radio-shuffle-row"><button id="radioShuffleBtn" type="button">🎲 Shuffle — random music station</button><button id="radioShuffleAllBtn" class="secondary" type="button">🌀 Shuffle All Radio</button></div>
           </div>
         </div>
         <form id="radioSearchForm" class="inline-form">
@@ -894,7 +903,8 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
           <button type="submit">Search</button>
           <button id="radioClear" class="secondary" type="button" style="display:none;">✕</button>
         </form>
-        <div class="subtabs" id="radioChips"></div>
+        <label class="radio-cat-label" for="radioGenreSelect">Station category</label>
+        <select id="radioGenreSelect" aria-label="Station category"></select>
         <div class="status-bar"><span id="radioStatus"></span>
           <select id="radioSort" aria-label="Sort stations">
             <option value="popular" selected>Most popular</option>
@@ -1036,7 +1046,7 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v135</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v136</div>
   </aside>
 
   <!-- Player -->
@@ -1088,8 +1098,8 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
 
       <div class="modal-content">
         <div class="player-extras" aria-label="Player options">
-          <button id="shuffleBtn" class="secondary small" type="button" style="display:none;">🎲 Shuffle station</button>
           <button id="radioFavBtn" class="small secondary" type="button" style="display:none;">☆ Favorite</button>
+          <button id="shuffleBtn" class="secondary small" type="button" style="display:none;">🎲 Shuffle station</button>
           <button id="speedBtn" style="display:none;" class="secondary small" type="button">⏩ 1×</button>
           <button id="sleepBtn" style="display:none;" class="secondary small" type="button">🌙 Sleep</button>
           <button id="loopBtn" class="secondary small" type="button">🔁 Loop</button>
@@ -2133,7 +2143,12 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
         openOfflineItem(n.key, { auto, fromStep: true }); return true;
       }
       if (!activeFiles.length) return false;
-      const cur = Number($("fileSelect").value || 0), ni = cur + d;
+      const cur = Number($("fileSelect").value || 0);
+      let ni = cur + d;
+      // Radio: ⏭/⏮ surf the selected genre list and wrap at the ends, so
+      // Next always lands on another station in that genre.
+      if (activeItem && String(activeItem.identifier || "").startsWith("radio:") && activeFiles.length > 1)
+        ni = ((ni % activeFiles.length) + activeFiles.length) % activeFiles.length;
       if (ni < 0 || ni >= activeFiles.length) return false;
       if (auto) {
         if (activeItem && activeItem._pod) return false;
@@ -2346,7 +2361,7 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
       }
       const qi = offlineQueue.findIndex(x => x.key === key);
       try { localStorage.setItem("AElast::" + record.identifier, record.fileName); } catch {}
-      setModalMode(true, isPod); syncActiveBookmarkButtons(); $("shuffleBtn").style.display = "none";
+      setModalMode(true, isPod); syncActiveBookmarkButtons(); $("shuffleBtn").style.display = "none"; $("modal").classList.remove("is-station");
       fillSelect(offlineQueue.map(x => ({ name: x.fileName, size: x.size })), true); $("fileSelect").value = qi;
       $("saveProgressWrap").style.display = bulk.running ? "block" : "none"; $("formatWarning").style.display = "none";
       $("modalTitle").textContent = record.title || record.fileName;
@@ -2369,8 +2384,12 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
       resetAspect();
       ytPlayToken++; killDash();
       setModalMode(false, !!item._pod, !!item._radio); syncActiveBookmarkButtons();
-      // 🎲 Shuffle station is radio-only (YouTube/TV items also carry _radio).
-      $("shuffleBtn").style.display = String(item.identifier || "").startsWith("radio:") ? "" : "none";
+      // 🎲 Shuffle station is radio-only (YouTube/TV items also carry _radio,
+      // podcast/audiobook/YouTube-audio never get it).
+      const isStation = String(item.identifier || "").startsWith("radio:");
+      $("modal").classList.toggle("is-station", isStation);
+      $("shuffleBtn").style.display = isStation ? "" : "none";
+      if (!isStation) $("radioFavBtn").style.display = "none";
       discardPrepared(); hideMini();
       if (usingEmbed) { $("playerStage").innerHTML = ""; usingEmbed = false; currentKind = null; }
       // Deliberately do NOT stop the current track here: keeping the same
@@ -3994,29 +4013,49 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
     // this app itself is served over https and browsers block http audio in it.
     const RADIO_MIRRORS = ["de1", "de2", "nl1", "fi1"];
     const RADIO_GENRES = [
-      { id: "top", label: "🔥 Top" },
-      { id: "favs", label: "★ Favorites" },
-      { id: "recent", label: "🕘 Recent" },
-      { id: "weird", label: "🌀 Weird", tags: ["experimental", "psychedelic", "avant-garde", "drone"] },
-      { id: "ambient", label: "🌌 Ambient", tags: ["ambient", "space"] },
-      { id: "chill", label: "🛋 Chill / Lo-Fi", tags: ["lofi", "chillout", "downtempo", "lounge"] },
-      { id: "jazz", label: "🎷 Jazz", tags: ["jazz"] },
-      { id: "classical", label: "🎻 Classical", tags: ["classical"] },
-      { id: "electronic", label: "🎛 Electronic", tags: ["electronic", "techno", "house"] },
-      { id: "synthwave", label: "🌆 Synthwave", tags: ["synthwave", "retrowave", "vaporwave"] },
-      { id: "rock", label: "🎸 Rock", tags: ["rock"] },
-      { id: "metal", label: "🤘 Metal", tags: ["metal"] },
-      { id: "hiphop", label: "🎤 Hip-Hop", tags: ["hip hop", "rap"] },
-      { id: "oldies", label: "📻 Oldies", tags: ["oldies"] },
-      { id: "country", label: "🤠 Country", tags: ["country"] },
-      { id: "newsstations", label: "🗞 News Stations", tags: ["news", "news radio", "breaking news"], names: ["BBC World Service", "NPR", "CNN", "Fox News", "MSNBC", "Bloomberg Radio"] },
-      { id: "talk", label: "🎙 Talk", tags: ["talk", "talk radio"] },
-      { id: "public", label: "🏛 Public Radio", tags: ["public radio", "npr", "bbc"] },
-      { id: "world", label: "🌍 World", tags: ["world", "international"] },
-      { id: "anime", label: "🌸 Anime", tags: ["anime"] },
-      { id: "sports", label: "🏟 Sports Talk", tags: ["sports", "sports talk", "live sports"] },
-      { id: "nflradio", label: "🏈 NFL Radio", names: ["ESPN Radio", "Fox Sports Radio", "CBS Sports Radio", "Infinity Sports Radio", "NFL"] },
-      { id: "scanner", label: "🚨 Scanners", tags: ["scanner"] }
+      { id: "top", group: "Yours & Popular", label: "🔥 Top Stations" },
+      { id: "favs", group: "Yours & Popular", label: "★ Favorites" },
+      { id: "recent", group: "Yours & Popular", label: "🕘 Recent" },
+      { id: "top40", group: "Yours & Popular", label: "🏆 Top 40", tags: ["top 40"] },
+      { id: "pop", group: "Yours & Popular", label: "🎤 Pop", tags: ["pop"] },
+      { id: "country", group: "Yours & Popular", label: "🤠 Country", tags: ["country"] },
+      { id: "hiphop", group: "Yours & Popular", label: "🎧 Hip-Hop / Rap", tags: ["hip hop", "rap"] },
+      { id: "rnb", group: "Yours & Popular", label: "💜 R&B / Soul", tags: ["r&b", "soul"] },
+      { id: "rock", group: "Rock & Alternative", label: "🎸 Rock", tags: ["rock"] },
+      { id: "classicrock", group: "Rock & Alternative", label: "🦅 Classic Rock", tags: ["classic rock"] },
+      { id: "alternative", group: "Rock & Alternative", label: "🧷 Alternative", tags: ["alternative"] },
+      { id: "indie", group: "Rock & Alternative", label: "🌿 Indie", tags: ["indie"] },
+      { id: "punk", group: "Rock & Alternative", label: "⚡ Punk", tags: ["punk"] },
+      { id: "metal", group: "Rock & Alternative", label: "🤘 Metal", tags: ["metal"] },
+      { id: "jazz", group: "Roots, Jazz & Classical", label: "🎷 Jazz", tags: ["jazz"] },
+      { id: "blues", group: "Roots, Jazz & Classical", label: "🎸 Blues", tags: ["blues"] },
+      { id: "classical", group: "Roots, Jazz & Classical", label: "🎻 Classical", tags: ["classical"] },
+      { id: "folk", group: "Roots, Jazz & Classical", label: "🪕 Folk / Americana", tags: ["folk", "americana"] },
+      { id: "reggae", group: "Roots, Jazz & Classical", label: "🌴 Reggae", tags: ["reggae"] },
+      { id: "funk", group: "Roots, Jazz & Classical", label: "🪩 Funk / Disco", tags: ["funk", "disco"] },
+      { id: "electronic", group: "Electronic & Chill", label: "🎛 Electronic / EDM", tags: ["electronic", "edm", "techno", "house"] },
+      { id: "dance", group: "Electronic & Chill", label: "💃 Dance", tags: ["dance"] },
+      { id: "chill", group: "Electronic & Chill", label: "🛋 Chill / Lo-Fi", tags: ["lofi", "chillout", "downtempo", "lounge"] },
+      { id: "ambient", group: "Electronic & Chill", label: "🌌 Ambient / Space", tags: ["ambient", "space"] },
+      { id: "synthwave", group: "Electronic & Chill", label: "🌆 Synthwave", tags: ["synthwave", "retrowave", "vaporwave"] },
+      { id: "oldies", group: "Decades", label: "📻 Oldies", tags: ["oldies"] },
+      { id: "decade80s", group: "Decades", label: "🕺 80s", tags: ["80s"] },
+      { id: "decade90s", group: "Decades", label: "📼 90s", tags: ["90s"] },
+      { id: "talk", group: "Talk, News & Sports", label: "🎙 Talk", tags: ["talk", "talk radio"] },
+      { id: "newsstations", group: "Talk, News & Sports", label: "🗞 News Stations", tags: ["news", "news radio", "breaking news"], names: ["BBC World Service", "NPR", "CNN", "Fox News", "MSNBC", "Bloomberg Radio"] },
+      { id: "sports", group: "Talk, News & Sports", label: "🏟 Sports Talk", tags: ["sports", "sports talk", "live sports"] },
+      { id: "nflradio", group: "Talk, News & Sports", label: "🏈 NFL Radio", names: ["ESPN Radio", "Fox Sports Radio", "CBS Sports Radio", "Infinity Sports Radio", "NFL"] },
+      { id: "public", group: "Talk, News & Sports", label: "🏛 Public Radio", tags: ["public radio", "npr", "bbc"] },
+      { id: "comedy", group: "Talk, News & Sports", label: "😂 Comedy", tags: ["comedy"] },
+      { id: "latin", group: "World & More", label: "🌎 Latin", tags: ["latin"] },
+      { id: "world", group: "World & More", label: "🌍 World / International", tags: ["world", "international"] },
+      { id: "christian", group: "World & More", label: "✝️ Christian / Gospel", tags: ["christian", "gospel"] },
+      { id: "kids", group: "World & More", label: "🧸 Kids & Family", tags: ["kids", "children"] },
+      { id: "college", group: "World & More", label: "🎓 College / Community", tags: ["college", "community"] },
+      { id: "soundtracks", group: "World & More", label: "🎬 Soundtracks", tags: ["soundtracks", "movie"] },
+      { id: "anime", group: "World & More", label: "🌸 Anime", tags: ["anime"] },
+      { id: "weird", group: "World & More", label: "🌀 Weird", tags: ["experimental", "psychedelic", "avant-garde", "drone"] },
+      { id: "scanner", group: "World & More", label: "🚨 Scanners & Weather", tags: ["scanner", "weather"] }
     ];
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -4065,7 +4104,8 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
         favicon: /^https:\/\//i.test(x.favicon || "") ? x.favicon : "",
         tags: x.tags || "", country: x.country || "", countrycode: x.countrycode || "",
         language: x.language || "", codec: x.codec || "", bitrate: Number(x.bitrate) || 0,
-        votes: Number(x.votes) || 0, clicks: Number(x.clickcount ?? x.clicks) || 0
+        votes: Number(x.votes) || 0, clicks: Number(x.clickcount ?? x.clicks) || 0,
+        lastcheckok: x.lastcheckok === undefined ? 1 : Number(x.lastcheckok)
       };
     }
     const radioGenreLine = (st) => (st.tags || "").split(",").map(t => t.trim()).filter(Boolean).slice(0, 4).join(" • ");
@@ -4109,12 +4149,25 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
     }
 
     function renderRadioChips() {
+      const sel = $("radioGenreSelect"); if (!sel) return;
       const store = getRadioStore();
-      const defs = RADIO_GENRES.map(g => [g.id,
-        g.id === "favs" ? `${g.label} (${store.favs.length})` :
-        g.id === "recent" ? `${g.label} (${store.recent.length})` : g.label]);
-      buildSubtabs($("radioChips"), defs, null, radioQuery ? "" : radioGenre,
-        (k) => { radioGenre = k; radioQuery = ""; $("radioQuery").value = ""; $("radioClear").style.display = "none"; loadRadioGenre(k); });
+      const groups = new Map();
+      for (const g of RADIO_GENRES) {
+        if (!groups.has(g.group)) groups.set(g.group, []);
+        groups.get(g.group).push(g);
+      }
+      sel.innerHTML = "";
+      for (const [group, defs] of groups) {
+        const og = document.createElement("optgroup"); og.label = group;
+        for (const g of defs) {
+          const o = document.createElement("option"); o.value = g.id;
+          o.textContent = g.id === "favs" ? `${g.label} (${store.favs.length})` :
+            g.id === "recent" ? `${g.label} (${store.recent.length})` : g.label;
+          og.appendChild(o);
+        }
+        sel.appendChild(og);
+      }
+      sel.value = RADIO_GENRES.some(g => g.id === radioGenre) ? radioGenre : "top";
     }
     function initRadio() {
       renderRadioChips();
@@ -4170,7 +4223,7 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
             radioFetch(`stations/search?${radioParams({ tag: t, limit: "60" })}`).catch(() => [])));
           found = playableStations(lists.flat()).sort((a, b) => b.clicks - a.clicks).slice(0, 150);
         }
-        if (id === "rock") found = withPinned(found);
+        if (id === "rock" || id === "classicrock") found = withPinned(found);
         if (token !== radioLoadToken) return; // a newer genre/search superseded this load
         const have = new Set(radioStations.map(x => x.uuid));
         radioStations = [...radioStations, ...found.filter(x => !have.has(x.uuid))];
@@ -4705,29 +4758,60 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
     $("radioSearchForm").addEventListener("submit", (e) => { e.preventDefault(); searchRadio($("radioQuery").value); });
     $("radioClear").addEventListener("click", () => { $("radioQuery").value = ""; searchRadio(""); });
     $("radioSort").addEventListener("change", renderRadioStations);
-    // 🎲 Shuffle: jump to a random music station from the directory (random
-    // music genre + random order), with the rest of the batch queued behind
-    // it so ⏭ keeps surfing. Falls back to the current list if offline.
-    const SHUFFLE_TAGS = ["rock","pop","jazz","classical","electronic","hip hop","metal","country","oldies","ambient","synthwave","blues","folk","reggae","punk","indie","dance","soul","funk","latin"];
-    async function ytFetchPool(q) {
-      const r = await fetch(`https://yt.chocolatemoo53.com/api/v1/search?q=${encodeURIComponent(q)}&type=video&region=US&sort_by=relevance`, { signal: feedTimeout(20000) });
-      if (!r.ok) return [];
-      const d = await r.json();
-      return (Array.isArray(d) ? d : []).filter(it => it.videoId && it.lengthSeconds > 60).map(it => ({
-        id: it.videoId, title: it.title, uploaderName: it.author, duration: it.lengthSeconds, views: it.viewCount, publishedText: it.publishedText || "", published: it.published || 0,
-        thumbnail: `https://i.ytimg.com/vi/${it.videoId}/hqdefault.jpg`
-      }));
+    $("radioGenreSelect").addEventListener("change", (e) => {
+      radioGenre = e.target.value; radioQuery = ""; $("radioQuery").value = "";
+      $("radioClear").style.display = "none"; loadRadioGenre(radioGenre);
+    });
+    // 🎲 Music shuffle (radio only): true-random music station, but sane —
+    // working streams only (lastcheckok), decent bitrate preferred, no
+    // repeats of recent/current stations, mild popularity weighting so it
+    // doesn't land on dead-air obscurities every time. Two genre pools are
+    // fetched and one pool wins, so ⏭ Next keeps surfing that same genre.
+    const SHUFFLE_TAGS = ["top 40","pop","rock","classic rock","alternative","indie","country","hip hop","r&b","jazz","blues","classical","electronic","dance","oldies","80s","90s","ambient","chillout","synthwave","metal","punk","folk","reggae","soul","funk","latin"];
+    const NOT_MUSIC = /(news|talk|sports|scanner|weather|traffic|religion|christian|gospel|comedy|kids|children|podcast|audiobook|government|politics|public radio)/i;
+    const shuffleHistory = []; // music-shuffle only; Shuffle All keeps its own
+    let lastShuffleTag = "";
+    function shufflePool(list, { musicOnly }) {
+      let pool = playableStations(list).filter(st => st.lastcheckok !== 0);
+      if (musicOnly) pool = pool.filter(st => !NOT_MUSIC.test(st.tags || "") && !NOT_MUSIC.test(st.name || ""));
+      const recent = new Set([...shuffleHistory, ...getRadioStore().recent.slice(0, 8).map(x => x.uuid)]);
+      const cur = activeFiles[Number($("fileSelect").value || 0)];
+      if (cur && cur._radio) recent.add(cur._radio.uuid);
+      const fresh = pool.filter(st => !recent.has(st.uuid));
+      if (fresh.length >= 5) pool = fresh;
+      // Quality tiers: prefer >=96 kbps, then >=64, then anything working.
+      for (const min of [96, 64]) {
+        const q = pool.filter(st => (st.bitrate || 0) >= min);
+        if (q.length >= 5) { pool = q; break; }
+      }
+      return pool;
+    }
+    function weightedPickIndex(pool) {
+      // Mild weighting: popularity nudges, never dominates.
+      const weights = pool.map(st => 1 + Math.log1p(st.clicks || 0) + 0.5 * Math.log1p(st.votes || 0));
+      let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) return i; }
+      return pool.length - 1;
     }
     async function shuffleRadio() {
       const btns = [$("radioShuffleBtn"), $("shuffleBtn"), $("homeShuffle")].filter(Boolean);
       btns.forEach(b => { b.disabled = true; b.dataset.label = b.textContent; b.textContent = "🎲 Tuning…"; });
       try {
-        const tag = SHUFFLE_TAGS[Math.floor(Math.random() * SHUFFLE_TAGS.length)];
-        const NOT_MUSIC = /(news|talk|sports|scanner|weather|traffic|religion|christian|gospel|comedy|kids|children|podcast|audiobook|government|politics)/i;
-        const all = playableStations(await radioFetch(`stations/search?${radioParams({ tag, order: "random", reverse: "false", limit: "50" })}`));
-        const found = all.filter(st => !NOT_MUSIC.test(st.tags || "") && !NOT_MUSIC.test(st.name || ""));
-        if (!found.length) throw new Error("empty");
-        openRadioStation(found, Math.floor(Math.random() * found.length));
+        const tags = [...SHUFFLE_TAGS].sort(() => Math.random() - 0.5)
+          .filter(t => t !== lastShuffleTag).slice(0, 2);
+        const pools = (await Promise.all(tags.map(tag =>
+          radioFetch(`stations/search?${radioParams({ tag, order: "random", reverse: "false", limit: "80" })}`)
+            .then(list => ({ tag, pool: shufflePool(list, { musicOnly: true }) }))
+            .catch(() => ({ tag, pool: [] })))))
+          .filter(x => x.pool.length);
+        if (!pools.length) throw new Error("empty");
+        const { tag, pool } = pools[Math.floor(Math.random() * pools.length)];
+        lastShuffleTag = tag;
+        const idx = weightedPickIndex(pool);
+        const [picked] = pool.splice(idx, 1);
+        shuffleHistory.unshift(picked.uuid); shuffleHistory.length = Math.min(shuffleHistory.length, 12);
+        // Picked station first, rest of its genre queued behind it for ⏭.
+        openRadioStation([picked, ...pool.sort(() => Math.random() - 0.5)], 0);
       } catch {
         const pool = PINNED_STATIONS;
         openRadioStation(pool, Math.floor(Math.random() * pool.length));
@@ -4735,7 +4819,33 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
         btns.forEach(b => { b.disabled = false; b.textContent = b.dataset.label || "🎲 Shuffle"; });
       }
     }
+    // 🌀 Shuffle All Radio: every station in the directory, music or not.
+    // Deliberately isolated from the music shuffle above (own history, no
+    // genre tags, no music filter) so the two never affect each other.
+    const shuffleAllHistory = [];
+    async function shuffleAllRadio() {
+      const btn = $("radioShuffleAllBtn");
+      if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = "🌀 Tuning…"; }
+      try {
+        const raw = await radioFetch(`stations/search?${radioParams({ order: "random", reverse: "false", limit: "100" })}`);
+        let pool = playableStations(raw).filter(st => st.lastcheckok !== 0);
+        const seen = new Set([...shuffleAllHistory, ...getRadioStore().recent.slice(0, 8).map(x => x.uuid)]);
+        const fresh = pool.filter(st => !seen.has(st.uuid));
+        if (fresh.length >= 5) pool = fresh;
+        if (!pool.length) throw new Error("empty");
+        const idx = weightedPickIndex(pool);
+        const [picked] = pool.splice(idx, 1);
+        shuffleAllHistory.unshift(picked.uuid); shuffleAllHistory.length = Math.min(shuffleAllHistory.length, 12);
+        openRadioStation([picked, ...pool.sort(() => Math.random() - 0.5)], 0);
+      } catch {
+        const pool = PINNED_STATIONS;
+        openRadioStation(pool, Math.floor(Math.random() * pool.length));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label || "🌀 Shuffle All Radio"; }
+      }
+    }
     $("radioShuffleBtn").addEventListener("click", shuffleRadio);
+    $("radioShuffleAllBtn").addEventListener("click", shuffleAllRadio);
     $("shuffleBtn").addEventListener("click", shuffleRadio);
     $("homeShuffle").addEventListener("click", shuffleRadio);
     $("homeRock").addEventListener("click", () => openRadioStation(withPinned(getRadioStore().favs), 0));
@@ -4785,7 +4895,7 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
 
     // ---------- Init ----------
     settings = { ...settings, ...loadJSON(SETTINGS_KEY, {}), aspect: "original" };
-    applySettings(); setupMediaSessionHandlers(); updateBookmarkCount(); switchTab("home");
+    applySettings(); setupMediaSessionHandlers(); updateBookmarkCount(); renderRadioChips(); switchTab("home");
     dbReady = openDB().then(async () => {
       await restoreFromKv();
       if (localStorage.getItem(PODS_KEY) === null) saveJSON(PODS_KEY, DEFAULT_PODS); // seed once

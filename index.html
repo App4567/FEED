@@ -9,21 +9,28 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Feed" />
   <link rel="manifest" href="./manifest.json" />
-  <!-- v156: screensaver video is the first thing loading — preconnect +
-       preload dash.js and warm the Starfield manifest in parallel with
-       parsing, so playback starts immediately on open. -->
+  <!-- v157: screensaver clips are local. saver-clips-v1.js (1.5MB text)
+       downloads ONCE, is kept forever in the feed-saver-clips-v1 cache
+       by the service worker, and plays as a local blob — instant start,
+       no streaming, no data use after first download. Preloaded first
+       thing; DASH warm-up remains only for Flying Windows. -->
   <link rel="preconnect" href="https://cdn.dashjs.org" crossorigin />
   <link rel="preconnect" href="https://yt.chocolatemoo53.com" crossorigin />
   <link rel="preconnect" href="https://archive.org" crossorigin />
-  <link rel="preload" as="script" href="https://cdn.dashjs.org/v4.7.4/dash.all.min.js" />
+  <link rel="preload" as="script" href="./saver-clips-v1.js" />
   <script>
     // Early saver warm-up (before body/app script): if the saved
     // screensaver is a DASH video (swap default starts Starfield),
     // fetch dash.js + the manifest now, not after app init.
     try {
       var _sv = JSON.parse(localStorage.getItem("ArchiveExplorerSettingsV1") || "{}").screensaver;
-      if (_sv !== "off" && _sv !== "starfield" && _sv !== "pipes") {
-        var _id = _sv === "flying" ? "_P00jYB81ZQ" : "mvDveDf0Wbk";
+      if (_sv !== "off" && _sv !== "starfield" && _sv !== "flying") {
+        var _cs = document.createElement("script");
+        _cs.src = "./saver-clips-v1.js"; _cs.async = true;
+        document.head.appendChild(_cs);
+      }
+      if (_sv === "flying") {
+        var _id = "_P00jYB81ZQ";
         var _sc = document.createElement("script");
         _sc.src = "https://cdn.dashjs.org/v4.7.4/dash.all.min.js"; _sc.async = true;
         document.head.appendChild(_sc);
@@ -1395,7 +1402,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted autoplay loop playsinline preload="auto" disablepictureinpicture disableremoteplayback></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v156</div>
+  <div id="versionCorner" aria-hidden="true">v157</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1515,7 +1522,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v156</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v157</div>
   </aside>
 
   <!-- Player -->
@@ -5549,10 +5556,42 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     // resets; these 15 well-spaced starts (+1s in, pipe just appearing).
     const PIPES_STARTS = [1, 55, 87.5, 150, 177, 218.5, 245.5, 291, 337, 387.5, 434.5, 459, 488.5, 540.5, 568];
     const SAVER_VIDEOS = {
-      pipes: { url: "https://archive.org/download/3d-pipes/3D%20Pipes.mp4" },
-      "starfield-video": { yt: "mvDveDf0Wbk" },
+      pipes: { clip: "pipes", url: "https://archive.org/download/3d-pipes/3D%20Pipes.mp4" },
+      "starfield-video": { clip: "starfield", yt: "mvDveDf0Wbk" },
       flying: { yt: "_P00jYB81ZQ" }
     };
+    // v157 local clips: saver-clips-v1.js carries both portrait loops
+    // (Starfield 45s/656KB seamless crossfade, Pipes 28s/421KB fresh
+    // set trimmed before its grainy dissolve) as base64 text so they
+    // can ship through the text-only push path; the service worker
+    // caches that file once in feed-saver-clips-v1 (never evicted by
+    // shell updates) and playback is a local blob — fastest possible
+    // start, zero streaming. Streaming specs above remain as fallback
+    // if the clip file cannot load (e.g. not pushed yet / first run
+    // offline). Base64 in index.html was rejected: +1.5MB on every
+    // shell download/parse instead of once.
+    let saverClipPromise = null; const saverClipUrls = {};
+    function loadSaverClip(key) {
+      if (saverClipUrls[key]) return Promise.resolve(saverClipUrls[key]);
+      if (!saverClipPromise) saverClipPromise = new Promise((resolve, reject) => {
+        if (window.FEED_SAVER_CLIPS) return resolve(window.FEED_SAVER_CLIPS);
+        const sc = document.createElement("script");
+        sc.src = "./saver-clips-v1.js"; sc.async = true;
+        sc.onload = () => window.FEED_SAVER_CLIPS ? resolve(window.FEED_SAVER_CLIPS) : reject(new Error("clips empty"));
+        sc.onerror = () => { saverClipPromise = null; reject(new Error("clips load")); };
+        document.head.appendChild(sc);
+      });
+      return saverClipPromise.then(clips => {
+        if (saverClipUrls[key]) return saverClipUrls[key];
+        const uri = clips && clips[key];
+        if (!uri) throw new Error("clip missing");
+        const b64 = uri.slice(uri.indexOf(",") + 1), bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        saverClipUrls[key] = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+        return saverClipUrls[key];
+      });
+    }
     let saverDash = null, saverVideoMode = "";
     // v155 freeze fix + efficiency. Root causes of "plays a few seconds
     // then freezes": (1) play() was requested once, before the DASH
@@ -5672,7 +5711,20 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
         saverLastAdvanceAt = Date.now(); saverLastTime = -1;
         if (saverDash) { try { saverDash.reset(); } catch (e) {} saverDash = null; }
         v.removeAttribute("src"); v.srcObject = null; v.load();
-        if (spec.url) {
+        if (spec.clip) {
+          v.preload = "auto";
+          loadSaverClip(spec.clip).then(url => {
+            if (saverVideoMode !== mode) return;
+            if (!saverActive()) { saverVideoMode = ""; saverLoading = false; saverPauseIntentional(); return; }
+            v.src = url; saverTryPlay();
+          }).catch(() => {
+            // Clip file unavailable: fall back to streaming once.
+            if (saverVideoMode !== mode) return;
+            saverVideoMode = ""; const sp = SAVER_VIDEOS[mode];
+            delete sp.clip; syncSaverVideo();
+          });
+        }
+        else if (spec.url) {
           v.preload = "auto";
           // Random fresh pipe set each load/swap, never the same twice.
           // Media fragment: first range request starts at the fresh set

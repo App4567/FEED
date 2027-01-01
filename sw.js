@@ -1,5 +1,6 @@
 // Feed service worker: app shell always opens offline (stale-while-revalidate).
-const CACHE = "archive-explorer-shell-v157";
+const CACHE = "archive-explorer-shell-v158";
+const CLIP_CACHE = "feed-saver-clips-v1"; // download-once screensaver clips, survives shell updates
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -13,7 +14,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== CLIP_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -25,6 +26,17 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Screensaver clips: cache-first forever, no revalidation download.
+  if (url.pathname.endsWith("/saver-clips-v1.js")) {
+    e.respondWith(caches.open(CLIP_CACHE).then(async (c) => {
+      const hit = await c.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res && res.ok) c.put(req, res.clone());
+      return res;
+    }));
+    return;
+  }
 
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {

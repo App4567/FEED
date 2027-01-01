@@ -409,19 +409,23 @@
     .stage:fullscreen, .stage:-webkit-full-screen { width: 100vw; height: 100dvh; aspect-ratio: auto; background: #000; }
     .stage:fullscreen video, .stage:-webkit-full-screen video { width: 100%; height: 100%; object-fit: contain; }
     video:fullscreen, video:-webkit-full-screen { width: 100vw; height: 100dvh; object-fit: contain; background: #000; }
-    #forceFs { position: fixed; inset: 0; z-index: 999; background: #000; display: none; }
+    #forceFs { position: fixed; inset: 0; z-index: 999; background: #000; display: none; overflow: hidden; touch-action: none; overscroll-behavior: none; }
     #forceFs.open { display: block; }
-    #forceFs .force-inner { position: absolute; top: 50%; left: 50%; background: #000; }
-    #forceFs.rotated .force-inner { width: 100dvh; height: 100dvw; transform: translate(-50%,-50%) rotate(90deg); }
-    #forceFs:not(.rotated) .force-inner { width: 100dvw; height: 100dvh; transform: translate(-50%,-50%); }
-    #forceFs video, #forceFs iframe { width: 100%; height: 100%; object-fit: contain; background: #000; border: 0; display: block; }
-    #forceFs.portrait-video .force-inner { width: 100dvw; height: 100dvh; transform: translate(-50%,-50%); }
+    /* Locked px viewport (--fsW/--fsH set once on entry, refreshed only on a
+       real rotation): dvw/dvh change as Safari chrome shows/hides, which
+       resized the rotated box and made the video drift/move. */
+    #forceFs .force-inner { position: absolute; top: 50%; left: 50%; background: #000; overflow: hidden; }
+    #forceFs.rotated .force-inner { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(90deg); }
+    #forceFs:not(.rotated) .force-inner { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
+    #forceFs video, #forceFs iframe { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: contain; object-position: center center; background: #000; border: 0; display: block; }
+    #forceFs.portrait-video .force-inner { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
     #forceFs.portrait-video video { object-fit: contain; }
     #forceFs.fs-fill video { object-fit: cover; }
+    #forceFs.fs-stretch video { object-fit: fill; }
     #forceFsControls { position: absolute; top: 50%; left: 50%; z-index: 2; pointer-events: none; }
     #forceFsScrubRow, #forceFsBar { opacity: 0; transition: opacity 0.25s; }
-    #forceFs.rotated #forceFsControls { width: 100dvh; height: 100dvw; transform: translate(-50%,-50%) rotate(90deg); }
-    #forceFs:not(.rotated) #forceFsControls { width: 100dvw; height: 100dvh; transform: translate(-50%,-50%); }
+    #forceFs.rotated #forceFsControls { width: var(--fsH, 100vh); height: var(--fsW, 100vw); transform: translate(-50%,-50%) rotate(90deg); }
+    #forceFs:not(.rotated) #forceFsControls { width: var(--fsW, 100vw); height: var(--fsH, 100vh); transform: translate(-50%,-50%); }
     #forceFs.show-controls #forceFsScrubRow, #forceFs.show-controls #forceFsBar { opacity: 1; }
     #forceFs.show-controls #forceFsExit { opacity: 1; }
     #forceFs.show-controls #forceFsControls button { pointer-events: auto; }
@@ -914,7 +918,7 @@
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v129</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v130</div>
   </aside>
 
   <!-- Player -->
@@ -1819,6 +1823,11 @@
         [...stage.childNodes].forEach(n => { if (n !== m) n.remove(); });
         stage.insertAdjacentHTML("afterbegin", `<div class="artwork-box">${currentArtwork ? `<img class="artwork-img" alt="" src="${escapeHtml(currentArtwork)}" onerror="this.remove()">` : ""}</div><div class="cassette"><div class="c-label"></div><div class="c-window"><div class="reel"></div><div class="tape"></div><div class="reel"></div></div></div><div class="c-note"></div>`);
         if (!m.isConnected) stage.appendChild(m);
+      } else if ($("forceFs").classList.contains("open") && m.parentNode === $("forceFsInner")) {
+        // Fullscreen open (e.g. Archive encoding failover / next file): keep
+        // the element in the fullscreen box, don't yank it back to the stage.
+        [...stage.childNodes].forEach(n => { if (n !== m) n.remove(); });
+        applyForceFsOrientation(m);
       } else {
         stage.innerHTML = "";
         stage.appendChild(m);
@@ -1855,7 +1864,13 @@
       const m = currentMedia(); if (m) { savePos(m); m.pause(); }
       currentKind = null; hideMini(); setPlaying(false);
       const stage = $("playerStage"); stage.classList.remove("audio"); $("modal").classList.add("is-video");
-      stage.innerHTML = `<iframe src="https://archive.org/embed/${encodeURIComponent(activeItem.identifier)}" allowfullscreen webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>`;
+      const embedHtml = `<iframe src="https://archive.org/embed/${encodeURIComponent(activeItem.identifier)}" allowfullscreen webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>`;
+      if ($("forceFs").classList.contains("open")) {
+        // Embed fallback while fullscreen: swap inside the fullscreen box.
+        forceFsHome = stage; stage.innerHTML = "";
+        $("forceFsInner").innerHTML = embedHtml;
+        applyForceFsOrientation($("forceFsInner").firstElementChild);
+      } else stage.innerHTML = embedHtml;
       setLcd("ARCHIVE EMBED"); updateMediaSessionState();
     }
     function fillSelect(files, offlineMode) {
@@ -1930,12 +1945,26 @@
       return true;
     }
     let forceFsHome = null;
+    let forceFsDims = null; // locked {w,h} px; refreshed only on real rotation
+    function lockForceFsDims(force) {
+      const box = $("forceFs");
+      const w = window.innerWidth, h = window.innerHeight;
+      if (!force && forceFsDims) {
+        const flipped = (forceFsDims.h > forceFsDims.w) !== (h > w);
+        if (!flipped && Math.abs(w - forceFsDims.w) < 120 && Math.abs(h - forceFsDims.h) < 120) return false;
+      }
+      forceFsDims = { w, h };
+      box.style.setProperty("--fsW", w + "px");
+      box.style.setProperty("--fsH", h + "px");
+      return true;
+    }
     function exitForceFs() {
       const box = $("forceFs"), inner = $("forceFsInner");
       const el = inner.firstElementChild;
       if (el && forceFsHome) forceFsHome.appendChild(el);
       forceFsHome = null;
-      box.classList.remove("open", "rotated", "show-controls", "portrait-video", "fs-fill");
+      box.classList.remove("open", "rotated", "show-controls", "portrait-video", "fs-fill", "fs-stretch");
+      forceFsDims = null;
       clearTimeout(forceFsHideTimer); clearTimeout(forceFsTapTimer); clearTimeout(forceFsFlashTimer);
       clearInterval(forceFsSyncTimer); forceFsSyncTimer = 0;
     }
@@ -1953,10 +1982,19 @@
       const box = $("forceFs");
       el = el || $("forceFsInner").firstElementChild;
       if (!el) return;
-      const portrait = forceFsIsPortrait(el);
+      // Decide portrait/landscape ONCE per source, when real dimensions are
+      // known. Re-deciding on every video resize / late metadata flipped the
+      // rotation mid-play (Archive encodings load slowly) = video moving.
+      const srcKey = el.tagName === "VIDEO" ? (el._srcKey || el.currentSrc || el.src || "") : (el.src || "");
+      const known = el.tagName !== "VIDEO" || (el.readyState >= 1 && el.videoWidth > 0 && el.videoHeight > 0);
+      if (box._fsSrcKey !== srcKey) { box._fsSrcKey = srcKey; box._fsPortrait = null; }
+      if (box._fsPortrait === null && known) box._fsPortrait = forceFsIsPortrait(el);
+      const portrait = box._fsPortrait === null ? false : box._fsPortrait;
+      const dims = forceFsDims || { w: window.innerWidth, h: window.innerHeight };
       box.classList.toggle("portrait-video", portrait);
-      box.classList.toggle("rotated", !portrait && window.innerHeight > window.innerWidth);
-      box.classList.toggle("fs-fill", portrait && settings.aspect === "fill");
+      box.classList.toggle("rotated", !portrait && dims.h > dims.w);
+      box.classList.toggle("fs-fill", settings.aspect === "fill");
+      box.classList.toggle("fs-stretch", settings.aspect === "stretch");
     }
     function goFullscreen() {
       // Force true full-screen landscape, regardless of orientation lock/tilt.
@@ -1965,6 +2003,7 @@
       if (!el) { setLcd("⛶ FULLSCREEN IS FOR VIDEO"); return; }
       const box = $("forceFs"), inner = $("forceFsInner");
       forceFsHome = stage;
+      lockForceFsDims(true);
       inner.appendChild(el);
       applyForceFsOrientation(el);
       box.classList.add("open");
@@ -1972,8 +2011,9 @@
       clearInterval(forceFsSyncTimer); forceFsSyncTimer = setInterval(syncForceFsScrub, 500);
       if (el.tagName === "VIDEO") {
         if (!el.dataset.fsOrientBound) { el.dataset.fsOrientBound = "1";
-          ["loadedmetadata", "loadeddata", "resize"].forEach(ev =>
-            el.addEventListener(ev, () => { if ($("forceFs").classList.contains("open")) applyForceFsOrientation(el); })); }
+          // loadedmetadata only: the decision locks there. "resize" fires on
+          // dimension changes and re-deciding flipped rotation mid-play.
+          el.addEventListener("loadedmetadata", () => { if ($("forceFs").classList.contains("open")) applyForceFsOrientation(el); }); }
         if (el.paused) el.play().catch(() => {});
       }
       try { if (box.classList.contains("rotated")) screen.orientation?.lock?.("landscape").catch(() => {}); else screen.orientation?.unlock?.(); } catch {}
@@ -2036,12 +2076,17 @@
     });
     $("forceFsPlay").addEventListener("click", () => { const m = currentMedia(); if (m) m.paused ? m.play().catch(() => {}) : m.pause(); pokeForceFsControls(); });
     $("forceFsSpeed").addEventListener("click", () => { $("speedBtn").click(); $("forceFsSpeed").textContent = $("speedBtn").textContent; pokeForceFsControls(); });
+    let forceFsResizeTimer = 0;
     window.addEventListener("resize", () => {
       const box = $("forceFs");
-      if (box.classList.contains("open")) applyForceFsOrientation();
+      if (!box.classList.contains("open")) return;
+      // Ignore chrome show/hide resizes (small height wobble): only a real
+      // rotation / large change relocks dims. This was the drift source.
+      clearTimeout(forceFsResizeTimer);
+      forceFsResizeTimer = setTimeout(() => { if (lockForceFsDims(false)) applyForceFsOrientation(); }, 120);
     });
     window.addEventListener("orientationchange", () => {
-      if ($("forceFs").classList.contains("open")) setTimeout(applyForceFsOrientation, 60);
+      if ($("forceFs").classList.contains("open")) setTimeout(() => { lockForceFsDims(true); applyForceFsOrientation(); }, 120);
     });
 
     async function openOfflineItem(key, opts = {}) {
@@ -4156,6 +4201,7 @@
       const label = (ASPECTS.find(([k]) => k === settings.aspect) || ASPECTS[0])[1];
       $("aspectBtn").textContent = "📐 " + label;
       $("vidAspect").textContent = "📐 " + label;
+      if ($("forceFs").classList.contains("open") && typeof applyForceFsOrientation === "function") applyForceFsOrientation();
     }
     function syncVidControls() {
       if (!$("modal").classList.contains("is-video")) return;

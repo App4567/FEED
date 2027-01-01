@@ -118,10 +118,15 @@
         // clip, no timers, no battery. End guard keeps the start
         // clear of the Pipes dissolve / Starfield loop crossfade.
         window.__saverStartFrac = Math.random();
-        window.__saverStartAt = window.__saverStartFrac * (_firstClip === "pipes" ? 25.5 : 42);
+        // v162: Pipes clip is three fresh pipe sets (12s each);
+        // random start ONLY at a fresh-set beginning (0/12/24s),
+        // never mid-set. Starfield keeps a random offset.
+        window.__saverStartAt = _firstClip === "pipes"
+          ? [0, 12, 24][Math.floor(Math.random() * 3)]
+          : window.__saverStartFrac * 42;
         window.__saverClipPromise = new Promise(function(resolve, reject) {
           var _cs = document.createElement("script");
-          _cs.src = "./saver-clip-" + _firstClip + "-v1.js"; _cs.async = true;
+          _cs.src = "./saver-clip-" + _firstClip + (_firstClip === "pipes" ? "-v2.js" : "-v1.js"); _cs.async = true;
           _cs.onload = function() { resolve(window["FEED_SAVER_CLIP_" + _firstClip.toUpperCase()]); };
           _cs.onerror = reject;
           document.head.appendChild(_cs);
@@ -781,9 +786,23 @@ body::before,body::after{display:none !important}
    below, so visible-by-default shows nothing until frames arrive. */
 #saverVideo{object-fit:cover;opacity:1}
 #saverVideo.saver-playing{opacity:1}
-#saverVideo::-webkit-media-controls{display:none !important}
-#saverVideo::-webkit-media-controls-start-playback-button{display:none !important;-webkit-appearance:none}
-#saverVideo::-webkit-media-controls-overlay-play-button{display:none !important;-webkit-appearance:none}
+/* v162: iOS still drew its start-playback (play) button over the
+   not-yet-playing backdrop once the v161 opacity gate came off —
+   the pseudo-element rules below do not suppress it on iOS when
+   autoplay has not started yet. So a plain black cover sits over
+   the video (below tiles) until playback is actually moving, then
+   is removed. Reveal is NOT gated on the missable "playing" event
+   alone: playing/timeupdate/watchdog-advance/state-check all lift
+   it, so the v161 playing-but-invisible-until-touch bug cannot
+   return — worst case the watchdog lifts it within ~2s. */
+#saverCover{position:fixed;inset:0;z-index:0;pointer-events:none;background:#000;display:none}
+html[data-screensaver="pipes"] #saverCover,html[data-screensaver="starfield-video"] #saverCover,html[data-screensaver="flying"] #saverCover{display:block}
+html.saver-revealed #saverCover,html.saver-fallback #saverCover{display:none !important}
+#saverVideo::-webkit-media-controls,#saverVideo::-webkit-media-controls-enclosure,
+#saverVideo::-webkit-media-controls-panel,#saverVideo::-webkit-media-controls-play-button,
+#saverVideo::-webkit-media-controls-start-playback-button,
+#saverVideo::-webkit-media-controls-overlay-play-button,
+#saverVideo::-webkit-media-controls-overlay-enclosure{display:none !important;-webkit-appearance:none;opacity:0 !important;visibility:hidden !important}
 html[data-starfield="on"] #starfield{display:block}
 html[data-screensaver="pipes"] #starfield,html[data-screensaver="starfield-video"] #starfield,html[data-screensaver="flying"] #starfield{display:none}
 html[data-screensaver="pipes"] #saverVideo,html[data-screensaver="starfield-video"] #saverVideo,html[data-screensaver="flying"] #saverVideo{display:block}
@@ -979,9 +998,11 @@ html[data-accent="lowpower"] .home-action,html[data-accent="lowpower"] #homeWeat
  gap:0.7rem;text-align:center;padding:0.4rem 0.8rem;margin-top:0.25rem}
 #homeWeather .wx-icon{display:grid;place-items:center;width:calc(46px*var(--icon-scale));height:calc(46px*var(--icon-scale));
  border-radius:50%;color:var(--accent-hover);flex:none;
- border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);
- background:color-mix(in srgb,var(--accent) 6%,transparent)}
-#homeWeather .wx-icon svg{width:calc(25px*var(--icon-scale));height:calc(25px*var(--icon-scale));display:block}
+ border:1.5px solid color-mix(in srgb,var(--accent) 70%,transparent);
+ background:color-mix(in srgb,var(--accent) 14%,transparent)}
+/* v162: daily-weather icon slightly larger/more visible in its ring */
+#homeWeather .wx-icon svg{width:calc(32px*var(--icon-scale));height:calc(32px*var(--icon-scale));display:block;
+ filter:drop-shadow(0 1px 4px rgba(0,0,0,0.8))}
 #homeWeather .wx-main{display:grid;justify-items:center;gap:0.08rem;min-width:0;text-align:center}
 #homeWeather .wx-place{font-weight:700;letter-spacing:0.01em;line-height:1.15;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
 #homeWeather #wxNow{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
@@ -1000,7 +1021,7 @@ html[data-accent="lowpower"] .home-action,html[data-accent="lowpower"] #homeWeat
 #wxExpand.open{display:block}
 .wx-x-card{max-width:560px;margin:0 auto;background:linear-gradient(160deg,color-mix(in srgb,var(--surface-hover) calc(var(--tile-opacity)*0.2),transparent),color-mix(in srgb,var(--surface) calc(var(--tile-opacity)*0.2),transparent));
  border:var(--tile-border) solid color-mix(in srgb,var(--text) 35%,transparent);border-radius:var(--tile-radius);padding:0.9rem 1rem 0.6rem}
-.wx-x-head{display:flex;align-items:flex-start;justify-content:space-between;gap:0.7rem}
+.wx-x-head{display:flex;align-items:flex-start;justify-content:space-between;gap:0.7rem;cursor:pointer}
 .wx-x-place{font-size:1.35rem;font-weight:800;line-height:1.15;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
 .wx-x-now{font-weight:700;margin-top:0.15rem;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
 .wx-x-close{flex:none;width:52px;height:52px;min-height:52px;border-radius:50%;font-size:1.15rem;cursor:pointer;
@@ -1045,7 +1066,7 @@ body.mini-open[data-tab="home"] .home-action .ha-icon{width:calc(36px*var(--icon
 body.mini-open[data-tab="home"] .home-action .ha-icon svg{width:calc(20px*var(--icon-scale));height:calc(20px*var(--icon-scale))}
 body.mini-open[data-tab="home"] #homeWeather.wx-bubble{padding:0.25rem 0.8rem;min-height:44px}
 body.mini-open[data-tab="home"] #homeWeather .wx-icon{width:calc(36px*var(--icon-scale));height:calc(36px*var(--icon-scale))}
-body.mini-open[data-tab="home"] #homeWeather .wx-icon svg{width:calc(20px*var(--icon-scale));height:calc(20px*var(--icon-scale))}
+body.mini-open[data-tab="home"] #homeWeather .wx-icon svg{width:calc(25px*var(--icon-scale));height:calc(25px*var(--icon-scale))}
 html[data-accent="lowpower"] #miniPlayer{box-shadow:none !important}
 
 /* ===== v147: Low Power + 118% tile defaults; sleek translucent
@@ -1263,7 +1284,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <!-- Search -->
       <!-- Home -->
       <section id="homeView">
-        <div id="homeWeather" class="banner always wx-bubble" role="button" tabindex="0" aria-label="Weather — tap for 10-day forecast" title="Tap for 10-day forecast"><span class="wx-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="8" cy="8" r="3.2"/><path d="M8 2.5v1.6M2.5 8h1.6M4.2 4.2l1.1 1.1M11.8 4.2l-1.1 1.1"/><path d="M10 20h7.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 8.6 15 3 3 0 0 0 10 20Z"/></svg></span><div class="wx-main"><strong class="wx-place" id="wxPlace">Kansas City</strong><span id="wxNow">Loading weather…</span>
+        <div id="homeWeather" class="banner always wx-bubble" role="button" tabindex="0" aria-label="Weather — tap for 10-day forecast" title="Tap for 10-day forecast"><span class="wx-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="8" cy="8" r="3.2"/><path d="M8 2.5v1.6M2.5 8h1.6M4.2 4.2l1.1 1.1M11.8 4.2l-1.1 1.1"/><path d="M10 20h7.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 8.6 15 3 3 0 0 0 10 20Z"/></svg></span><div class="wx-main"><strong class="wx-place" id="wxPlace">Kansas City</strong><span id="wxNow">Loading weather…</span>
         <div class="hint" id="wxDetail"></div></div>
         <button class="wx-radar" type="button" id="wxRadarBtn">Radar</button></div>
         <script>try{var _wp=(window.__bootSettings||{}).weatherPlace;if(_wp&&_wp.name)document.getElementById("wxPlace").textContent=_wp.name;}catch(e){}</script>
@@ -1523,7 +1544,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     <button id="miniStop" class="mini-btn plain" type="button" aria-label="Stop playback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
 
-  <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted autoplay loop playsinline preload="auto" disablepictureinpicture disableremoteplayback></video><div id="bgDim" aria-hidden="true"></div>
+  <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted autoplay loop playsinline webkit-playsinline preload="auto" controlslist="nodownload nofullscreen noremoteplayback" disablepictureinpicture disableremoteplayback></video><div id="saverCover" aria-hidden="true"></div><div id="bgDim" aria-hidden="true"></div>
   <script>
     // Start the backdrop as soon as its element exists — do not
     // wait for the whole app script to parse/init. Main script
@@ -1534,7 +1555,10 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       if (_v && window.__saverClipKey && (_mode === "pipes" || _mode === "starfield-video")) {
         _v.muted = true; _v.defaultMuted = true; _v.playsInline = true;
         try { _v.playbackRate = Math.max(0.25, Math.min(3, ((window.__bootAppearance || {}).starSpeed || 100) / 100)); } catch (e) {}
-        ["playing","play","canplay","loadeddata","timeupdate"].forEach(function(ev) { _v.addEventListener(ev, function() { _v.classList.add("saver-playing"); }); });
+        // Reveal only once frames are moving (playing/timeupdate),
+        // never on canplay/play alone: lifting the cover while still
+        // paused is exactly when iOS draws its play button.
+        ["playing","timeupdate"].forEach(function(ev) { _v.addEventListener(ev, function() { _v.classList.add("saver-playing"); document.documentElement.classList.add("saver-revealed"); }); });
         var _startSaver = function(url) {
           if (!url || _v.src) return;
           window.__saverEarlyUrl = url; _v.src = url;
@@ -1546,7 +1570,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
           if (_at > 0.05) {
             try { _v.currentTime = _at; } catch (e) {}
             _v.addEventListener("loadedmetadata", function() {
-              try { if (Math.abs(_v.currentTime - _at) > 1.5 && _at < _v.duration - 1) _v.currentTime = _at; } catch (e) {}
+              try { if (Math.abs(_v.currentTime - _at) > 0.75 && _at < _v.duration - 1) _v.currentTime = _at; } catch (e) {}
             }, { once: true });
           }
           var _pr = _v.play(); if (_pr && _pr.catch) _pr.catch(function() {});
@@ -1558,7 +1582,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v161</div>
+  <div id="versionCorner" aria-hidden="true">v162</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1635,7 +1659,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         <option value="flying">🪟 Flying Windows Video (real)</option>
         <option value="swap">✨🔩 Starfield Real / 3D Pipes (one per open)</option>
       </select>
-      <div class="hint">Independent of theme: screensaver behind translucent tiles; Off gives solid backdrop with semi-3D tiles. Works with any theme or custom colors. Pauses when the player/fullscreen is open or the app is hidden. Combo picks one backdrop per app open, alternating Starfield Real and 3D Pipes each open, loads only that one, and starts it at a random point each boot.</div>
+      <div class="hint">Independent of theme: screensaver behind translucent tiles; Off gives solid backdrop with semi-3D tiles. Works with any theme or custom colors. Pauses when the player/fullscreen is open or the app is hidden. Combo picks one backdrop per app open, alternating Starfield Real and 3D Pipes each open, loads only that one; Pipes always starts at the beginning of a fresh pipe set, Starfield at a random point.</div>
       <div class="appear-row"><label for="appear-starSpeed">Screensaver speed <output id="appear-starSpeed-out">100%</output></label><input id="appear-starSpeed" data-appear="starSpeed" data-unit="%" type="range" min="0" max="300" step="10" value="100" aria-label="Screensaver speed" /></div>
       <div class="appear-row"><label for="appear-starDensity">Screensaver density <output id="appear-starDensity-out">150</output></label><input id="appear-starDensity" data-appear="starDensity" data-unit="" type="range" min="25" max="400" step="25" value="150" aria-label="Screensaver density" /></div>
     </div>
@@ -1678,7 +1702,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v161</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v162</div>
   </aside>
 
   <!-- Player -->
@@ -3933,7 +3957,9 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         renderWxDays();
       } catch { $("wxNow").textContent = "Weather unavailable"; wxLoaded = false; }
     }
-    function openWxExpand() {
+    let wxTapSpot = null; // where the widget was tapped to open
+    function openWxExpand(spot) {
+      if (spot && isFinite(spot.x) && isFinite(spot.y)) wxTapSpot = spot;
       $("wxExpand").classList.add("open");
       renderWxDays();
       loadWeather();
@@ -3945,7 +3971,15 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     }
     document.addEventListener("click", (e) => {
       if (e.target.id === "wxXClose" || e.target.id === "wxExpand") { closeWxExpand(); return; }
-      if (e.target.closest && e.target.closest("#homeWeather") && e.target.id !== "wxRadarBtn") { openWxExpand(); return; }
+      // v162: tapping anywhere in the top weather banner (the
+      // expanded card's header, or the top strip where the widget
+      // sits) dismisses the forecast — as does tapping the same
+      // spot that opened it (overlay covers the widget, so compare
+      // coordinates, generous radius).
+      if ($("wxExpand").classList.contains("open") &&
+          ((e.target.closest && e.target.closest(".wx-x-head")) || e.clientY <= 160 ||
+           (wxTapSpot && Math.hypot(e.clientX - wxTapSpot.x, e.clientY - wxTapSpot.y) <= 72))) { closeWxExpand(); return; }
+      if (e.target.closest && e.target.closest("#homeWeather") && e.target.id !== "wxRadarBtn") { openWxExpand({ x: e.clientX, y: e.clientY }); return; }
       if (e.target.id !== "wxRadarBtn") return;
       const wrap = $("wxRadarWrap"), frame = $("wxRadar");
       const open = wrap.style.display === "none";
@@ -5720,7 +5754,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       else uriPromise = new Promise((resolve, reject) => {
         if (saverClipGlobal(key)) return resolve(saverClipGlobal(key));
         const sc = document.createElement("script");
-        sc.src = "./saver-clip-" + key + "-v1.js"; sc.async = true;
+        sc.src = "./saver-clip-" + key + (key === "pipes" ? "-v2.js" : "-v1.js"); sc.async = true;
         sc.onload = () => saverClipGlobal(key) ? resolve(saverClipGlobal(key)) : reject(new Error("clip empty"));
         sc.onerror = () => reject(new Error("clip load"));
         document.head.appendChild(sc);
@@ -5749,13 +5783,22 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     // crossfade. Boot clip already seeked by the early script.
     function saverApplyRandomStart(v, clipKey) {
       if (window.__saverStartApplied && window.__saverClipKey === clipKey) return;
-      const frac = (window.__saverClipKey === clipKey && typeof window.__saverStartFrac === "number")
-        ? window.__saverStartFrac : Math.random();
-      const at = frac * (clipKey === "pipes" ? 25.5 : 42);
+      // v162: Pipes starts ONLY at a fresh pipe set (0/12/24s in
+      // the recut clip), picked at random per boot/load — never
+      // mid-set. Starfield keeps its random offset.
+      let at;
+      if (clipKey === "pipes")
+        at = (window.__saverClipKey === clipKey && [0, 12, 24].indexOf(window.__saverStartAt) >= 0)
+          ? window.__saverStartAt : [0, 12, 24][Math.floor(Math.random() * 3)];
+      else {
+        const frac = (window.__saverClipKey === clipKey && typeof window.__saverStartFrac === "number")
+          ? window.__saverStartFrac : Math.random();
+        at = frac * 42;
+      }
       if (at <= 0.05) return;
       try { v.currentTime = at; } catch (e) {}
       v.addEventListener("loadedmetadata", () => {
-        try { if (Math.abs(v.currentTime - at) > 1.5 && at < v.duration - 1) v.currentTime = at; } catch (e) {}
+        try { if (Math.abs(v.currentTime - at) > 0.75 && at < v.duration - 1) v.currentTime = at; } catch (e) {}
       }, { once: true });
     }
     let saverDash = null, saverVideoMode = "";
@@ -5784,6 +5827,11 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       saverRecoveries = 0; saverLastTime = -1; saverLastAdvanceAt = Date.now();
       saverFallback = false; document.documentElement.classList.remove("saver-fallback");
     }
+    function saverRevealBackdrop(v) {
+      v = v || $("saverVideo"); if (!v) return;
+      v.classList.add("saver-playing");
+      document.documentElement.classList.add("saver-revealed");
+    }
     function saverTryPlay(force) {
       const v = $("saverVideo"); if (!v || !saverWantVideo()) return;
       saverIntentionalPause = false;
@@ -5791,7 +5839,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       // attribute, or play() is rejected / playback is interrupted.
       v.muted = true; v.defaultMuted = true; v.playsInline = true;
       if (!v.src && !v.srcObject) return; // clip still decoding: canplay/src-set will retry
-      if (!v.paused) v.classList.add("saver-playing"); // playing but gate missed: show it
+      if (!v.paused && v.readyState >= 3) saverRevealBackdrop(v); // already moving: lift cover
       if (force || v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
     }
     function saverPauseIntentional() {
@@ -5823,7 +5871,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       if (!saverWantVideo()) { stopSaverWatchdog(); return; }
       const v = $("saverVideo"); if (!v) return;
       const t = v.currentTime || 0, now = Date.now();
-      if (Math.abs(t - saverLastTime) > 0.05) { saverLastTime = t; saverLastAdvanceAt = now; v.classList.add("saver-playing"); return; }
+      if (Math.abs(t - saverLastTime) > 0.05) { saverLastTime = t; saverLastAdvanceAt = now; saverRevealBackdrop(v); return; }
       if (!saverLastAdvanceAt) { saverLastAdvanceAt = now; saverLastTime = t; return; }
       // Frozen/paused while visible for >5s (allow initial load 8s).
       const limit = saverLoading ? 8000 : 5000;
@@ -5844,13 +5892,16 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     // loop (DASH does not always honour the loop attribute).
     (() => {
       const v = $("saverVideo"); if (!v || v._saverBound) return; v._saverBound = true;
-      const saverReveal = () => { v.classList.add("saver-playing"); saverLoading = false; saverLastAdvanceAt = Date.now(); saverLastTime = v.currentTime || 0; };
-      ["canplay", "loadeddata"].forEach(ev => v.addEventListener(ev, () => { saverReveal(); saverTryPlay(); }));
-      // v161: "playing" alone was missable (fired during early boot,
-      // before this binding) leaving a playing-but-invisible backdrop
-      // until touch. Reveal on every playback signal instead.
-      ["playing", "play", "timeupdate"].forEach(ev => v.addEventListener(ev, saverReveal));
-      if (!v.paused || v.readyState >= 2) saverReveal(); // already playing before we bound
+      const saverReveal = () => { saverRevealBackdrop(v); saverLoading = false; saverLastAdvanceAt = Date.now(); saverLastTime = v.currentTime || 0; };
+      // canplay/loadeddata: retry play, but do NOT lift the cover
+      // yet — paused-with-frames is when iOS draws its play button.
+      ["canplay", "loadeddata"].forEach(ev => v.addEventListener(ev, () => { saverLoading = false; saverTryPlay(); }));
+      // v162: cover lifts only on moving frames. "playing" alone
+      // was missable in v160 (fired before binding); timeupdate
+      // fires continuously while playing and the watchdog checks
+      // time advance, so reveal cannot get stuck until touch.
+      ["playing", "timeupdate"].forEach(ev => v.addEventListener(ev, saverReveal));
+      if (!v.paused && v.readyState >= 3) saverReveal(); // already moving before we bound
       v.addEventListener("pause", () => {
         if (saverIntentionalPause || !saverWantVideo()) return;
         setTimeout(saverTryPlay, 300);
@@ -5881,10 +5932,10 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       if (saverVideoMode !== mode && spec.clip && window.__saverEarlyUrl && window.__saverClipKey === spec.clip && v.src === window.__saverEarlyUrl) {
         // Boot script already started this exact clip: adopt it.
         saverVideoMode = mode; saverLoading = v.paused;
-        if (!v.paused) v.classList.add("saver-playing");
+        if (!v.paused && v.readyState >= 3) saverRevealBackdrop(v);
       }
       else if (saverVideoMode !== mode) {
-        saverVideoMode = mode; saverLoading = true; /* v161: keep visible, no opacity gate */
+        saverVideoMode = mode; saverLoading = true; document.documentElement.classList.remove("saver-revealed"); /* v162: black cover (not opacity) hides iOS play button until moving */
         saverLastAdvanceAt = Date.now(); saverLastTime = -1;
         if (saverDash) { try { saverDash.reset(); } catch (e) {} saverDash = null; }
         v.removeAttribute("src"); v.srcObject = null; // no v.load() on empty src: iOS fires error -> recovery -> canvas fallback, video never plays

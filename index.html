@@ -759,9 +759,12 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
 #wxDetail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.74rem}
 #wxRadarBtn{flex:none;min-height:42px}
 #homeView .home-actions{padding-top:0.5rem;padding-bottom:9vh}
-/* v142: no orange HUD line (notch/aftermarket screen); version lives
-   in the bottom-left corner, clear of clock/battery/settings. */
-#versionCorner{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:90;pointer-events:none;font-family:ui-monospace,monospace;font-size:0.68rem;letter-spacing:0.08em;color:var(--muted);opacity:0.75}
+/* v143: version top-right, tucked just under the battery/status row and
+   above the settings button; fades out once scrolled, back at the top.
+   (iOS won't let a web app draw over the status bar itself, so this is
+   as high as it can sit without touching clock/battery.) */
+#versionCorner{position:fixed;right:12px;top:max(2px,calc(env(safe-area-inset-top) - 19px));z-index:90;pointer-events:none;font-family:ui-monospace,monospace;font-size:0.68rem;letter-spacing:0.08em;color:var(--muted);opacity:0.8;transition:opacity 0.35s ease !important}
+#versionCorner.scrolled{opacity:0}
 </style>
 </head>
 <body data-tab="home">
@@ -1074,7 +1077,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v142</div>
+  <div id="versionCorner" aria-hidden="true">v143</div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -1168,7 +1171,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v142</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v143</div>
   </aside>
 
   <!-- Player -->
@@ -4932,6 +4935,20 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
     document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
     $("viewMode").addEventListener("change", (e) => { settings.view = e.target.value; saveSettings(); applyView(); if (currentTab === "live") renderCams(); });
     $("settingsBtn").addEventListener("click", openSettings);
+    // Version badge (top-right): fade out after scrolling, back at the top.
+    // Passive + only touches the class on state change (battery).
+    (() => {
+      const vc = $("versionCorner"), scroller = $("app");
+      if (!vc || !scroller) return;
+      let hidden = false;
+      const sync = () => {
+        const y = scroller.scrollTop || 0;
+        const next = hidden ? y > 8 : y > 40;
+        if (next !== hidden) { hidden = next; vc.classList.toggle("scrolled", hidden); }
+      };
+      scroller.addEventListener("scroll", sync, { passive: true });
+      sync();
+    })();
     $("settingsClose").addEventListener("click", closeSettings);
     $("settingsBackdrop").addEventListener("click", closeSettings);
     $("fontRange").addEventListener("input", (e) => { settings.fontScale = Number(e.target.value) / 100; applySettings(); saveSettings(); });

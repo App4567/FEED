@@ -229,6 +229,8 @@
     .tv-tile .tv-name { font-weight: 800; font-size: 0.92rem; line-height: 1.2; }
     .tv-tile .tv-desc { font-size: 0.72rem; color: var(--muted); font-weight: 500; line-height: 1.3; }
     .tv-tile .tv-live { font-size: 0.62rem; font-weight: 900; letter-spacing: 0.08em; color: #ff5a5a; }
+    .tv-tile { position: relative; cursor: pointer; }
+    .tv-fav { position: absolute; top: 0.35rem; right: 0.35rem; background: transparent; border: 0; color: var(--accent); font-size: 1.25rem; line-height: 1; padding: 0.45rem; cursor: pointer; }
     .tv-tile.onair { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
     .cam-viewer { display: none; margin: 0.8rem; background: #000; border: 2px solid var(--border); border-radius: var(--radius); overflow: hidden; }
     .cam-viewer.open { display: block; }
@@ -865,7 +867,18 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
             <div class="hint">Free 24/7 news channels that play right in the app. Tap one to watch; use ⏮ ⏭ in the player (or lock screen) to channel-surf. Streams are the broadcasters' own free feeds — if one ever goes dark, the player surfs to the next channel.</div>
           </div>
         </div>
+        <div class="radio-cat-wrap">
+          <label class="radio-cat-label" for="tvCatSelect">📺 Category — tap to choose</label>
+          <select id="tvCatSelect" aria-label="Live TV category"><option value="all">All channels (★ favorites &amp; recent first)</option></select>
+        </div>
         <div class="tv-grid" data-tv-grid></div>
+        <div class="banner always">
+          <div>
+            <strong>▶️ American TV News — YouTube Live</strong>
+            <div class="hint">Six official 24/7 streams from the networks' own YouTube channels. Tap one and Feed finds the channel's current live broadcast, then plays it in the Watch player.</div>
+          </div>
+        </div>
+        <div class="tv-grid" id="ytNewsGrid"></div>
         <div class="banner always">
           <div>
             <strong>📡 Live Cams</strong>
@@ -1049,7 +1062,7 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v137</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v138</div>
   </aside>
 
   <!-- Player -->
@@ -1229,7 +1242,7 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
     let currentObjectUrl = null, activeOfflineKey = null, offlineQueue = [];
     let bmFilter = "all", offFilter = "all";
     let bulk = { running: false, cancel: false, ctrl: null };
-    let settings = { view: "m", fontScale: 1, accent: "ember", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", appearance: null };
+    let settings = { view: "m", fontScale: 1, accent: "ember", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", appearance: null, tvFavs: [], tvRecent: [] };
     let podFeed = null, podShown = 50;
     let newsActive = null, newsLoadedOnce = false;
     let liveFilter = "all";
@@ -3887,50 +3900,82 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
     // Free live-TV news channels (broadcasters' own HLS feeds, verified
     // 2026-12-29). HLS plays natively on iPhone; channel-surf with ⏮/⏭.
     const TV_CHANNELS = [
-      { name: "ABC News Live", icon: "🇺🇸", desc: "US national news, 24/7", url: "https://abcnews-streams.akamaized.net/hls/live/2023560/abcnewshudson1/master.m3u8" },
-      { name: "CBS News 24/7", icon: "🇺🇸", desc: "CBS's free streaming news channel", url: "https://cbsn-us.cbsnstream.cbsnews.com/out/v1/55a8648e8f134e82a470f83d51c92420/master.m3u8" },
-      { name: "BBC News", icon: "🇬🇧", desc: "BBC's international news channel", url: "https://vs-hls-push-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_news_channel_hd/t=3840/v=pv14/b=5070016/main.m3u8" },
-      { name: "Bloomberg TV", icon: "💹", desc: "Markets and business news", url: "https://www.bloomberg.com/media-manifest/streams/us.m3u8" },
-      { name: "Reuters", icon: "🌐", desc: "Reuters live news wire", url: "https://amg00453-reuters-amg00453c1-rakuten-uk-2110.playouts.now.amagi.tv/playlist/amg00453-reuters-reuters-rakutenuk/playlist.m3u8" },
-      { name: "Al Jazeera English", icon: "🌍", desc: "World news from Doha", url: "https://live-hls-apps-aje-fa.getaj.net/AJE/index.m3u8" },
-      { name: "France 24 English", icon: "🇫🇷", desc: "French international news in English", url: "https://static.france24.com/live/F24_EN_HI_HLS/live_web.m3u8" },
-      { name: "DW English", icon: "🇩🇪", desc: "Germany's international channel", url: "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8" },
-      { name: "NHK World-Japan", icon: "🇯🇵", desc: "Japan and Asia news in English", url: "https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8" },
-      { name: "CGTN", icon: "🇨🇳", desc: "China Global Television Network", url: "https://news.cgtn.com/resource/live/english/cgtn-news.m3u8" },
-      { name: "Sky News Australia", icon: "🇦🇺", desc: "Sky News live from Australia", url: "https://skynewsau-live.akamaized.net/hls/live/2002689/skynewsau-extra1/master.m3u8" },
-      { name: "ABC News Australia", icon: "🇦🇺", desc: "Australia's national news channel", url: "https://abc-news-dmd-streams-1.akamaized.net/out/v1/701126012d044971b3fa89406a440133/index.m3u8" },
-      { name: "Euronews", icon: "🇪🇺", desc: "European news in English", url: "https://a-cdn.klowdtv.com/live3/euronews_720p/playlist.m3u8" },
-      { name: "Arirang TV", icon: "🇰🇷", desc: "Korea's international channel", url: "https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8" },
-      { name: "ACC Digital Network", icon: "🏈", desc: "ACC college sports — free FAST channel", url: "https://raycom-accdn-firetv.amagi.tv/playlist.m3u8" },
-      { name: "beIN Sports XTRA", icon: "⚽", desc: "beIN's free sports channel", url: "https://bein-beinxtrasports-firetv.amagi.tv/playlist.m3u8" },
-      { name: "NHL", icon: "🏒", desc: "NHL free FAST channel", url: "https://nhl-firetv.amagi.tv/playlist.m3u8" },
-      { name: "SportsGrid", icon: "🏟", desc: "Sports betting news & scores", url: "https://amg00315-sportsgrid-firetv.amagi.tv/playlist.m3u8" },
-      { name: "Pac-12 Insider", icon: "🎓", desc: "Pac-12 college sports", url: "https://pac12-firetv.amagi.tv/playlist.m3u8" },
-      { name: "T2 Tennis Channel", icon: "🎾", desc: "Free tennis channel", url: "https://ttc-tennischannelus-firetv.amagi.tv/playlist.m3u8" },
-      { name: "Outside TV", icon: "🏔", desc: "Outdoor adventure & sports", url: "https://outsidetv-firetv.amagi.tv/playlist.m3u8" },
-      { name: "Gusto TV", icon: "🍳", desc: "Food & cooking shows", url: "https://amg01077-gusto-gustous-firetv.amagi.tv/playlist.m3u8" },
-      { name: "Waypoint TV", icon: "🎣", desc: "Fishing & hunting outdoors", url: "https://waypoint-waypointtv-firetv.amagi.tv/playlist.m3u8" },
-      { name: "LiveNOW from FOX", icon: "🦊", desc: "Raw live breaking-news coverage", url: "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg00488-foxdigital-livenowbyfox-lgus/playlist.m3u8" },
-      { name: "Scripps News", icon: "🇺🇸", desc: "National news, no opinion shows", url: "https://wurlewscripps.global.transmit.live/hls/68faa73efbc5325e16c2ba0a/v1/scripps_newsy_3/lg_us/latest/main/hls/playlist.m3u8" },
-      { name: "FOX Weather", icon: "🌦", desc: "Live weather around the clock", url: "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01542-foxweatherllc-foxweather-lgus/playlist.m3u8" },
-      { name: "Newsmax", icon: "🇺🇸", desc: "Newsmax live channel", url: "https://amg00217-newsmax-amg00217c3-lg-us-4270.playouts.now.amagi.tv/playlist/amg00217-newsmaxmediafast-newsmaxottall-lgus/playlist.m3u8" }
+      { name: "CBS News 24/7", cat: "News", icon: "🇺🇸", desc: "CBS's free streaming news channel", url: "https://cbsn-us-vtt.cbsnstream.cbsnews.com/out/v1/ef868690d34144509eda696884bf1619/master.m3u8" },
+      { name: "BBC News", cat: "News", icon: "🇬🇧", desc: "BBC's international news channel", url: "https://vs-hls-push-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_news_channel_hd/t=3840/v=pv14/b=5070016/main.m3u8" },
+      { name: "Bloomberg TV", cat: "News", icon: "💹", desc: "Markets and business news", url: "https://www.bloomberg.com/media-manifest/streams/us.m3u8" },
+      { name: "Reuters", cat: "News", icon: "🌐", desc: "Reuters live news wire", url: "https://amg00453-reuters-amg00453c1-rakuten-uk-2110.playouts.now.amagi.tv/playlist/amg00453-reuters-reuters-rakutenuk/playlist.m3u8" },
+      { name: "Al Jazeera English", cat: "News", icon: "🌍", desc: "World news from Doha", url: "https://live-hls-apps-aje-fa.getaj.net/AJE/index.m3u8" },
+      { name: "France 24 English", cat: "News", icon: "🇫🇷", desc: "French international news in English", url: "https://amg00106-france24-amg00106c1-plex-us-6491.playouts.now.amagi.tv/playlist.m3u8" },
+      { name: "DW English", cat: "News", icon: "🇩🇪", desc: "Germany's international channel", url: "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8" },
+      { name: "NHK World-Japan", cat: "News", icon: "🇯🇵", desc: "Japan and Asia news in English", url: "https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8" },
+      { name: "Sky News Australia", cat: "News", icon: "🇦🇺", desc: "Sky News live from Australia", url: "https://skynewsau-live.akamaized.net/hls/live/2002689/skynewsau-extra1/master.m3u8" },
+      { name: "ABC News Australia", cat: "News", icon: "🇦🇺", desc: "Australia's national news channel", url: "https://abc-news-dmd-streams-1.akamaized.net/out/v1/701126012d044971b3fa89406a440133/index.m3u8" },
+      { name: "Euronews", cat: "News", icon: "🇪🇺", desc: "European news in English", url: "https://a-cdn.klowdtv.com/live3/euronews_720p/playlist.m3u8" },
+      { name: "Arirang TV", cat: "News", icon: "🇰🇷", desc: "Korea's international channel", url: "https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8" },
+      { name: "ACC Digital Network", cat: "Sports", icon: "🏈", desc: "ACC college sports — free FAST channel", url: "https://raycom-accdn-firetv.amagi.tv/playlist.m3u8" },
+      { name: "beIN Sports XTRA", cat: "Sports", icon: "⚽", desc: "beIN's free sports channel", url: "https://bein-beinxtrasports-firetv.amagi.tv/playlist.m3u8" },
+      { name: "NHL", cat: "Sports", icon: "🏒", desc: "NHL free FAST channel", url: "https://nhl-firetv.amagi.tv/playlist.m3u8" },
+      { name: "SportsGrid", cat: "Sports", icon: "🏟", desc: "Sports betting news & scores", url: "https://amg00315-sportsgrid-firetv.amagi.tv/playlist.m3u8" },
+      { name: "Pac-12 Insider", cat: "Sports", icon: "🎓", desc: "Pac-12 college sports", url: "https://pac12-firetv.amagi.tv/playlist.m3u8" },
+      { name: "T2 Tennis Channel", cat: "Sports", icon: "🎾", desc: "Free tennis channel", url: "https://ttc-tennischannelus-firetv.amagi.tv/playlist.m3u8" },
+      { name: "Outside TV", cat: "Outdoors", icon: "🏔", desc: "Outdoor adventure & sports", url: "https://outsidetv-firetv.amagi.tv/playlist.m3u8" },
+      { name: "Gusto TV", cat: "Food", icon: "🍳", desc: "Food & cooking shows", url: "https://amg01077-gusto-gustous-firetv.amagi.tv/playlist.m3u8" },
+      { name: "Waypoint TV", cat: "Outdoors", icon: "🎣", desc: "Fishing & hunting outdoors", url: "https://waypoint-waypointtv-firetv.amagi.tv/playlist.m3u8" },
+      { name: "LiveNOW from FOX", cat: "News", icon: "🦊", desc: "Raw live breaking-news coverage", url: "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg00488-foxdigital-livenowbyfox-lgus/playlist.m3u8" },
+      { name: "Scripps News", cat: "News", icon: "🇺🇸", desc: "National news, no opinion shows", url: "https://wurlewscripps.global.transmit.live/hls/68faa73efbc5325e16c2ba0a/v1/scripps_newsy_3/lg_us/latest/main/hls/playlist.m3u8" },
+      { name: "FOX Weather", cat: "Weather", icon: "🌦", desc: "Live weather around the clock", url: "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01542-foxweatherllc-foxweather-lgus/playlist.m3u8" },
+      { name: "Newsmax", cat: "News", icon: "🇺🇸", desc: "Newsmax live channel", url: "https://amg00217-newsmax-amg00217c3-lg-us-4270.playouts.now.amagi.tv/playlist/amg00217-newsmaxmediafast-newsmaxottall-lgus/playlist.m3u8" }
     ];
+    // Live TV: every stream below was audited 2026-12-31 (playlist 200 +
+    // segment fetch + CORS from github.io origin). ABC News Live HLS
+    // (variants 404) and CGTN (variant hosts dead) were removed — ABC is
+    // in the YouTube Live section below instead. CBS + France 24 URLs
+    // were replaced with current working ones.
+    let tvCat = "all";
+    const tvFavs = () => Array.isArray(settings.tvFavs) ? settings.tvFavs : [];
+    const tvRecent = () => Array.isArray(settings.tvRecent) ? settings.tvRecent : [];
     function renderTv() {
+      const sel = $("tvCatSelect");
+      if (sel && sel.options.length < 2) {
+        [...new Set(TV_CHANNELS.map(c => c.cat))].forEach(c => {
+          const o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o);
+        });
+        sel.addEventListener("change", () => { tvCat = sel.value; renderTv(); });
+      }
       document.querySelectorAll("[data-tv-grid]").forEach(grid => renderTvInto(grid));
+      renderYtNews();
     }
     function renderTvInto(grid) {
       grid.innerHTML = "";
-      TV_CHANNELS.forEach((ch, i) => {
-        const onair = !!(activeItem && activeItem._tv && activeItem.title === ch.name);
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "tv-tile" + (onair ? " onair" : "");
-        b.innerHTML = `<span class="tv-icon">${ch.icon}</span><span class="tv-name">${escapeHtml(ch.name)}</span><span class="tv-desc">${escapeHtml(ch.desc)}</span><span class="tv-live">${onair ? "● ON AIR" : "● LIVE"}</span>`;
-        b.addEventListener("click", () => openTvChannel(i));
-        grid.appendChild(b);
-      });
+      const favs = tvFavs(), recent = tvRecent();
+      const rank = (ch) => favs.includes(ch.name) ? 0 : recent.includes(ch.name) ? 1 : 2;
+      TV_CHANNELS.map((ch, i) => ({ ch, i }))
+        .filter(({ ch }) => tvCat === "all" || ch.cat === tvCat)
+        .sort((a, b) => rank(a.ch) - rank(b.ch) || recent.indexOf(a.ch.name) - recent.indexOf(b.ch.name) || a.i - b.i)
+        .forEach(({ ch, i }) => {
+          const onair = !!(activeItem && activeItem._tv && activeItem.title === ch.name);
+          const fav = favs.includes(ch.name);
+          const b = document.createElement("div");
+          b.className = "tv-tile" + (onair ? " onair" : ""); b.setAttribute("role", "button"); b.tabIndex = 0;
+          b.innerHTML = `<span class="tv-icon">${ch.icon}</span><span class="tv-name">${escapeHtml(ch.name)}</span><span class="tv-desc">${escapeHtml(ch.desc)}</span><span class="tv-live">${onair ? "● ON AIR" : "● LIVE"} · ${escapeHtml(ch.cat)}</span>`;
+          const star = document.createElement("button");
+          star.type = "button"; star.className = "tv-fav"; star.textContent = fav ? "★" : "☆";
+          star.setAttribute("aria-label", (fav ? "Unfavorite " : "Favorite ") + ch.name);
+          star.addEventListener("click", (e) => {
+            e.stopPropagation();
+            settings.tvFavs = fav ? tvFavs().filter(n => n !== ch.name) : [...tvFavs(), ch.name];
+            saveSettings(); renderTv();
+          });
+          b.appendChild(star);
+          b.addEventListener("click", () => openTvChannel(i));
+          b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTvChannel(i); } });
+          grid.appendChild(b);
+        });
     }
     function openTvChannel(idx) {
       const ch = TV_CHANNELS[idx]; if (!ch) return;
+      settings.tvRecent = [ch.name, ...tvRecent().filter(n => n !== ch.name)].slice(0, 6);
+      saveSettings();
       const item = { identifier: "tv:" + ch.name, title: ch.name, year: "", mediatype: "movies", _radio: true, _tv: true, _img: "" };
       activeItem = item; activeOfflineKey = null; usingEmbed = false;
       activeFiles = TV_CHANNELS.map(x => ({ name: x.name, url: x.url, format: "Live TV", _tv: x,
@@ -3939,6 +3984,42 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
       $("modalDesc").innerHTML = `<p><strong>${escapeHtml(ch.name)}</strong> — ${escapeHtml(ch.desc)}. Free live stream from the broadcaster. Swipe down to keep it playing in the mini-player; ⏮ ⏭ surf channels.</p>`;
       fillSelect(activeFiles, false); $("fileSelect").value = idx;
       loadSelectedFile(idx);
+    }
+    // Six official American TV news 24/7 YouTube live streams, verified
+    // live on the networks' own channels 2026-12-31 (oEmbed author check).
+    // Live video IDs rotate (daily/special broadcasts), so on tap we
+    // resolve the channel's current live stream via Invidious search
+    // (exact author + liveNow) and fall back to the verified ID.
+    const YT_NEWS = [
+      { name: "ABC News Live", icon: "🇺🇸", desc: "ABC's 24/7 streaming news channel", author: "ABC News", q: "ABC News Live 24/7", id: "KQhNZQ_Uag8" },
+      { name: "NBC News NOW", icon: "🦚", desc: "NBC's 24/7 streaming news channel", author: "NBC News", q: "NBC News NOW live", id: "TrnxNAG01HI" },
+      { name: "CBS News 24/7", icon: "👁️", desc: "CBS's anchored streaming news service", author: "CBS News", q: "CBS News 24/7 live", id: "NfsfSwG8H9I" },
+      { name: "Scripps News", icon: "🗞️", desc: "National headlines & breaking news", author: "Scripps News", q: "Scripps News live breaking news", id: "eNyx8PbNepc" },
+      { name: "LiveNOW from FOX", icon: "🦊", desc: "Raw live breaking-news coverage", author: "LiveNOW from FOX", q: "LiveNOW from FOX live news", id: "hLJcoWuwiXo" },
+      { name: "FOX Weather", icon: "🌦️", desc: "Live weather around the clock", author: "FOX Weather", q: "FOX Weather live stream", id: "wt6SIE7BXS8" }
+    ];
+    function renderYtNews() {
+      const grid = $("ytNewsGrid"); if (!grid || grid.children.length) return;
+      YT_NEWS.forEach(ch => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "tv-tile";
+        b.innerHTML = `<span class="tv-icon">${ch.icon}</span><span class="tv-name">${escapeHtml(ch.name)}</span><span class="tv-desc">${escapeHtml(ch.desc)}</span><span class="tv-live">● LIVE · YouTube</span>`;
+        b.addEventListener("click", () => openYtNews(ch));
+        grid.appendChild(b);
+      });
+    }
+    async function openYtNews(ch) {
+      let id = ch.id, title = ch.name + " — Live";
+      try {
+        const r = await fetch(`https://yt.chocolatemoo53.com/api/v1/search?q=${encodeURIComponent(ch.q)}&type=video&region=US`, { signal: feedTimeout(12000) });
+        if (r.ok) {
+          const list = await r.json();
+          const hit = (Array.isArray(list) ? list : []).find(v => v.liveNow && v.author === ch.author)
+            || (Array.isArray(list) ? list : []).find(v => v.author === ch.author && /live/i.test(v.title || ""));
+          if (hit && hit.videoId) { id = hit.videoId; title = hit.title || title; }
+        }
+      } catch {}
+      streamYt({ id, title, uploaderName: ch.author, thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` });
     }
     const CAMS = [
       { cat: "Aquariums", icon: "🪼", name: "Monterey Bay Aquarium", desc: "Jellies, sea otters, kelp forest, sharks & penguins. Live roughly 7am–7pm Pacific.", url: "https://www.montereybayaquarium.org/cams-videos/live-cams" },

@@ -561,6 +561,10 @@
 .modal.is-video #vidControls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 #vidControls button{min-height:62px;border:1px solid rgba(255,255,255,.10);border-radius:18px;background:rgba(255,255,255,.06);color:#fff;font:inherit;font-weight:700;font-size:1rem;padding:.7rem 1rem;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #vidControls button:active{opacity:.75}
+#vidChUp,#vidChDown{display:none}
+.modal.is-live-tv #vidBack,.modal.is-live-tv #vidFwd{display:none}
+.modal.is-live-tv #vidChUp,.modal.is-live-tv #vidChDown{display:block;grid-column:2;font-size:.95rem}
+.modal.is-live-tv #lcdScrubWrap,.modal.is-live-tv #vidTimeRow{display:none}
 #vidPlay{grid-column:1/-1;background:#ff3b30 !important;font-size:1.3rem;min-height:72px}
 #vidControls button:disabled{opacity:.4;cursor:default}
 #lcdScrub:disabled{opacity:.35}
@@ -1163,7 +1167,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v140</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v141</div>
   </aside>
 
   <!-- Player -->
@@ -1203,7 +1207,9 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
           <button id="vidAspect" type="button">📐 Original</button>
           <button id="vidSpeed" type="button">⏩ 1×</button>
           <button id="vidBack" type="button">⏪ 15s</button>
+          <button id="vidChUp" type="button" aria-label="Channel up">▲ Channel Up</button>
           <button id="vidFwd" type="button">15s ⏩</button>
+          <button id="vidChDown" type="button" aria-label="Channel down">▼ Channel Down</button>
         </div>
         <div class="wm-buttons">
           <button class="wm-btn" id="wmPrev" type="button" aria-label="Previous track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor" stroke="none"/><line x1="5" y1="5" x2="5" y2="19"/></svg><span class="wm-label">Prev</span></button>
@@ -2129,7 +2135,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
         const m = mediaEls[kind];
         if (m) { savePos(m); try { m.pause(); m.srcObject = null; m.removeAttribute("src"); m.load(); } catch {} m._posKey = null; m._srcKey = null; m._errorFor = null; m._priming = false; m._tapToPlay = false; m._hasPlayed = false; }
       }
-      $("playerStage").innerHTML = ""; usingEmbed = false; setPlaying(false); syncEmbedControls();
+      $("playerStage").innerHTML = ""; usingEmbed = false; setPlaying(false); syncEmbedControls(); $("modal").classList.remove("is-live-tv");
       currentKind = null; currentTrackTitle = ""; currentArtist = "";
       hideMini(); revokeCurrentBlobUrl(); updateMediaSessionState();
     }
@@ -2487,7 +2493,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       }
       const qi = offlineQueue.findIndex(x => x.key === key);
       try { localStorage.setItem("AElast::" + record.identifier, record.fileName); } catch {}
-      setModalMode(true, isPod); syncActiveBookmarkButtons(); $("shuffleBtn").style.display = "none"; $("modal").classList.remove("is-station");
+      setModalMode(true, isPod); syncActiveBookmarkButtons(); $("shuffleBtn").style.display = "none"; $("modal").classList.remove("is-station", "is-live-tv");
       fillSelect(offlineQueue.map(x => ({ name: x.fileName, size: x.size })), true); $("fileSelect").value = qi;
       $("saveProgressWrap").style.display = bulk.running ? "block" : "none"; $("formatWarning").style.display = "none";
       $("modalTitle").textContent = record.title || record.fileName;
@@ -2514,6 +2520,8 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       // podcast/audiobook/YouTube-audio never get it).
       const isStation = String(item.identifier || "").startsWith("radio:");
       $("modal").classList.toggle("is-station", isStation);
+      // Live TV (HLS lineup + YouTube news live): no ±15s, Channel Up/Down instead.
+      $("modal").classList.toggle("is-live-tv", !!item._tv || item._ytNewsIdx != null);
       $("shuffleBtn").style.display = isStation ? "" : "none";
       if (!isStation) $("radioFavBtn").style.display = "none";
       discardPrepared(); hideMini();
@@ -2627,7 +2635,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
         activeItem.title = file._tv.name; activeItem._img = "";
         $("modalTitle").textContent = "📺 " + file._tv.name;
         $("modalMeta").textContent = "📺 Live TV • " + file._tv.desc;
-        $("modalDesc").innerHTML = `<p><strong>${escapeHtml(file._tv.name)}</strong> — ${escapeHtml(file._tv.desc)}. Free live stream from the broadcaster. Swipe down to keep it playing in the mini-player; ⏮ ⏭ surf channels.</p>`;
+        $("modalDesc").innerHTML = `<p><strong>${escapeHtml(file._tv.name)}</strong> — ${escapeHtml(file._tv.desc)}. Free live stream from the broadcaster. Swipe down to keep it playing in the mini-player; Channel Up/Down surf channels.</p>`;
         if (currentTab === "live") renderTv();
       } else if (file._radio) {
         const st = file._radio;
@@ -3300,7 +3308,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
     function watchYt(v) {
       // youtube-nocookie embed — fallback when DASH can't play. Our buttons
       // can't drive an iframe, so they disable and say to tap the video.
-      const item = { identifier: "yt:" + v.id, title: v.title || "YouTube video", mediatype: "movies", _yt: true, _img: v.thumbnail || "" };
+      const item = { identifier: "yt:" + v.id, title: v.title || "YouTube video", mediatype: "movies", _yt: true, _ytNewsIdx: v._ytNewsIdx, _img: v.thumbnail || "" };
       activeItem = item; activeOfflineKey = null; activeFiles = [];
       prepOnlineModal(item, `▶️ YouTube (nocookie) • ${v.uploaderName || ""}`);
       $("modalDesc").innerHTML = `<p>${escapeHtml(v.title || "")}</p><p class="hint">Playing via youtube-nocookie.com (YouTube may show ads here). For ad-free lock-screen listening, use 🎧 Listen.</p>`;
@@ -3469,7 +3477,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       // ?local=true proxies segments through the companion host with CORS *
       // (direct googlevideo segment URLs have no CORS header, MSE would be
       // blocked). Any failure/black screen falls back to nocookie embed.
-      const item = { identifier: "yt:" + v.id, title: v.title || "YouTube video", mediatype: "movies", _yt: true, _img: v.thumbnail || "" };
+      const item = { identifier: "yt:" + v.id, title: v.title || "YouTube video", mediatype: "movies", _yt: true, _ytNewsIdx: v._ytNewsIdx, _img: v.thumbnail || "" };
       activeItem = item; activeOfflineKey = null; activeFiles = [];
       prepOnlineModal(item, `▶ Watch • ${v.uploaderName || ""}`);
       const token = ytPlayToken;
@@ -4091,9 +4099,25 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
       activeFiles = TV_CHANNELS.map(x => ({ name: x.name, url: x.url, format: "Live TV", _tv: x,
         _radio: { uuid: "tv:" + x.name, name: x.name, url: x.url, homepage: "", favicon: "", tags: "live tv, news", country: "", codec: "HLS", bitrate: 0 } }));
       prepOnlineModal(item, "📺 Live TV • " + ch.desc);
-      $("modalDesc").innerHTML = `<p><strong>${escapeHtml(ch.name)}</strong> — ${escapeHtml(ch.desc)}. Free live stream from the broadcaster. Swipe down to keep it playing in the mini-player; ⏮ ⏭ surf channels.</p>`;
+      $("modalDesc").innerHTML = `<p><strong>${escapeHtml(ch.name)}</strong> — ${escapeHtml(ch.desc)}. Free live stream from the broadcaster. Swipe down to keep it playing in the mini-player; Channel Up/Down surf channels.</p>`;
       fillSelect(activeFiles, false); $("fileSelect").value = idx;
       loadSelectedFile(idx);
+    }
+    // Channel Up/Down: cycle the lineup (selected category if one is
+    // picked, otherwise all channels; YouTube news cycles its own six),
+    // wrapping at both ends.
+    function stepChannel(d) {
+      if (!activeItem) return;
+      if (activeItem._ytNewsIdx != null) {
+        const n = YT_NEWS.length, ni = ((activeItem._ytNewsIdx + d) % n + n) % n;
+        openYtNews(YT_NEWS[ni], ni); return;
+      }
+      if (!activeItem._tv) return;
+      const pool = TV_CHANNELS.map((ch, i) => i).filter(i => tvCat === "all" || TV_CHANNELS[i].cat === tvCat);
+      if (!pool.length) return;
+      const cur = Number($("fileSelect").value || 0);
+      let pos = pool.indexOf(cur); if (pos < 0) pos = 0;
+      openTvChannel(pool[((pos + d) % pool.length + pool.length) % pool.length]);
     }
     // Six official American TV news 24/7 YouTube live streams, verified
     // live on the networks' own channels 2026-12-31 (oEmbed author check).
@@ -4110,15 +4134,15 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
     ];
     function renderYtNews() {
       const grid = $("ytNewsGrid"); if (!grid || grid.children.length) return;
-      YT_NEWS.forEach(ch => {
+      YT_NEWS.forEach((ch, i) => {
         const b = document.createElement("button");
         b.type = "button"; b.className = "tv-tile";
         b.innerHTML = `<span class="tv-icon">${ch.icon}</span><span class="tv-name">${escapeHtml(ch.name)}</span><span class="tv-desc">${escapeHtml(ch.desc)}</span><span class="tv-live">● LIVE · YouTube</span>`;
-        b.addEventListener("click", () => openYtNews(ch));
+        b.addEventListener("click", () => openYtNews(ch, i));
         grid.appendChild(b);
       });
     }
-    async function openYtNews(ch) {
+    async function openYtNews(ch, idx) {
       let id = ch.id, title = ch.name + " — Live";
       try {
         const r = await fetch(`https://yt.chocolatemoo53.com/api/v1/search?q=${encodeURIComponent(ch.q)}&type=video&region=US`, { signal: feedTimeout(12000) });
@@ -4129,7 +4153,7 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
           if (hit && hit.videoId) { id = hit.videoId; title = hit.title || title; }
         }
       } catch {}
-      streamYt({ id, title, uploaderName: ch.author, thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` });
+      streamYt({ id, title, uploaderName: ch.author, _ytNewsIdx: idx, thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` });
     }
     const CAMS = [
       { cat: "Aquariums", icon: "🪼", name: "Monterey Bay Aquarium", desc: "Jellies, sea otters, kelp forest, sharks & penguins. Live roughly 7am–7pm Pacific.", url: "https://www.montereybayaquarium.org/cams-videos/live-cams" },
@@ -5138,6 +5162,8 @@ header{padding:calc(env(safe-area-inset-top) + 0.1rem) 0.7rem 0.3rem;border-bott
     $("vidSpeed").addEventListener("click", () => { $("speedBtn").click(); $("vidSpeed").textContent = $("speedBtn").textContent; });
     $("vidBack").addEventListener("click", () => { const m = currentMedia(); if (m && !usingEmbed) m.currentTime = Math.max(0, m.currentTime - 15); });
     $("vidFwd").addEventListener("click", () => { const m = currentMedia(); if (m && !usingEmbed) m.currentTime = Math.min(m.duration || Infinity, m.currentTime + 15); });
+    $("vidChUp").addEventListener("click", () => stepChannel(1));
+    $("vidChDown").addEventListener("click", () => stepChannel(-1));
     $("minimizeBtn").addEventListener("click", () => closeModal());
     $("miniPlay").addEventListener("click", togglePlay);
     $("miniNext").addEventListener("click", () => stepTrack(1));

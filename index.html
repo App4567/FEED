@@ -383,8 +383,9 @@
     .radio-logo { width: 52px; height: 52px; flex: none; border-radius: 14px; object-fit: cover; background: rgba(255,255,255,0.07); border: 1px solid var(--border); }
     .radio-logo-fallback { width: 52px; height: 52px; flex: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; background: rgba(255,255,255,0.07); border: 1px solid var(--border); }
     .radio-actions { display: flex; gap: 0.35rem; flex: none; }
-    .radio-cat-label { display: block; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0.7rem 0 0.35rem; }
-    #radioGenreSelect { width: 100%; min-height: 56px; font-size: 1.05rem; font-weight: 700; }
+    .radio-cat-wrap { margin: 0.7rem 0.8rem 0; padding: 0.7rem 0.8rem 0.8rem; background: var(--surface); border: 2px solid var(--accent); border-radius: 18px; }
+    .radio-cat-label { display: block; font-size: 0.85rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); margin: 0 0 0.45rem; }
+    #radioGenreSelect { display: block; width: 100%; min-height: 60px; font-size: 1.15rem; font-weight: 800; color: var(--text); background: var(--surface-hover, rgba(255,255,255,0.12)); border: 1px solid var(--border); border-radius: 14px; padding: 0.7rem 2.6rem 0.7rem 0.9rem; -webkit-appearance: menulist; appearance: auto; }
     .radio-shuffle-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.55rem; }
     /* Shuffle + Favorite are radio-station only: never podcast/audiobook/YouTube. */
     .modal:not(.is-station) #shuffleBtn, .modal:not(.is-station) #radioFavBtn { display: none !important; }
@@ -903,8 +904,10 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
           <button type="submit">Search</button>
           <button id="radioClear" class="secondary" type="button" style="display:none;">✕</button>
         </form>
-        <label class="radio-cat-label" for="radioGenreSelect">Station category</label>
-        <select id="radioGenreSelect" aria-label="Station category"></select>
+        <div class="radio-cat-wrap">
+          <label class="radio-cat-label" for="radioGenreSelect">📻 Category — tap to choose</label>
+          <select id="radioGenreSelect" aria-label="Station category"><option value="top">🏆 Top 40</option></select>
+        </div>
         <div class="status-bar"><span id="radioStatus"></span>
           <select id="radioSort" aria-label="Sort stations">
             <option value="popular" selected>Most popular</option>
@@ -1046,7 +1049,7 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v136</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v137</div>
   </aside>
 
   <!-- Player -->

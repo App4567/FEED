@@ -251,6 +251,9 @@
     .modal-header { touch-action: none; cursor: grab; }
     .modal { touch-action: pan-y; }
     .modal.dragging { transition: none !important; }
+    #radioSwipeHint { display: none; margin-top: 0.15rem; font-size: 0.72rem; letter-spacing: 0.04em; color: var(--muted); }
+    .modal.is-station #radioSwipeHint { display: block; }
+    #radioSwipeHint.armed { color: var(--accent); font-weight: 700; }
     .modal { transition: transform 0.22s ease; will-change: transform; }
     #vizCanvas { display: none; width: 100%; height: 64px; margin-top: 0.65rem; border-radius: 12px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.10); }
     #vizCanvas.open { display: block; }
@@ -614,8 +617,12 @@
 *,*::before,*::after{animation-duration:0s !important;animation-iteration-count:1 !important;transition-duration:0s !important;scroll-behavior:auto !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 body::before,body::after{display:none !important}
 #bottomNav{display:none !important}
-#starfield{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;background:#000}
-html[data-accent="starfield"] #starfield{display:block}
+#starfield,#saverVideo{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;background:#000}
+#saverVideo{object-fit:cover}
+html[data-starfield="on"] #starfield{display:block}
+html[data-screensaver="pipes"] #starfield,html[data-screensaver="starfield-video"] #starfield,html[data-screensaver="flying"] #starfield{display:none}
+html[data-screensaver="pipes"] #saverVideo,html[data-screensaver="starfield-video"] #saverVideo,html[data-screensaver="flying"] #saverVideo{display:block}
+#screensaverSelect{display:block;width:100%;min-height:56px;font-size:1.05rem;font-weight:800;color:var(--text);background:var(--surface-hover,rgba(255,255,255,.12));border:1px solid var(--border);border-radius:14px;padding:.65rem 2.4rem .65rem .85rem;-webkit-appearance:menulist;appearance:auto}
 header,#app,#miniPlayer{position:relative;z-index:1}
 html[data-accent="lowpower"] body{background:#000}
 html[data-accent="lowpower"] .card,html[data-accent="lowpower"] .banner,html[data-accent="lowpower"] .home-action{box-shadow:none !important}
@@ -657,6 +664,79 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
 .appear-row label{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:0.88rem;margin-bottom:0.15rem}
 .appear-row output{color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums}
 .appear-row input[type="range"]{width:100%;min-height:44px;accent-color:var(--accent)}
+
+/* ===== v139: Starfield is a backdrop toggle, not a theme =====
+   On: starfield canvas + translucent tiles (translucency slider).
+   Off: solid backdrop + semi-3D opaque tiles. Header/banner design is
+   unchanged; only their colors now follow theme/custom variables
+   instead of the old hardcoded spaceship blue/orange. */
+.home-action{background:linear-gradient(150deg,var(--surface-hover),var(--surface));box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),inset 0 -10px 18px rgba(0,0,0,0.28),0 10px 30px rgba(0,0,0,calc(0.45*var(--tile-shadow)))}
+html[data-starfield="on"] .home-action{background:linear-gradient(150deg,color-mix(in srgb,var(--surface-hover) var(--tile-opacity),transparent),color-mix(in srgb,var(--surface) var(--tile-opacity),transparent))}
+html[data-starfield="on"] body{background:#000}
+html[data-accent="lowpower"] .home-action{box-shadow:none !important}
+header{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 16%,var(--chrome)),var(--chrome));border-bottom:1px solid color-mix(in srgb,var(--accent) 38%,var(--border));box-shadow:0 6px 24px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.18)}
+.banner{background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 18%,transparent),color-mix(in srgb,var(--accent2) 14%,transparent)),color-mix(in srgb,var(--surface) 72%,transparent)}
+.card,.banner{border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border)) !important}
+.section-title{color:var(--accent-hover);text-shadow:0 0 12px color-mix(in srgb,var(--accent) 55%,transparent)}
+#hudClock{color:var(--accent-hover);text-shadow:0 0 10px color-mix(in srgb,var(--accent) 60%,transparent)}
+button.primary,.primary{background:var(--grad) !important;color:#fff !important;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 0 16px color-mix(in srgb,var(--accent) 38%,transparent),inset 0 1px 0 rgba(255,255,255,0.35)}
+button.secondary,.secondary{background:linear-gradient(180deg,color-mix(in srgb,var(--surface-hover) 88%,transparent),var(--surface)) !important;border:1px solid color-mix(in srgb,var(--accent) 32%,var(--border)) !important;color:var(--text) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14)}
+button.chip,.subtabs button{border:1px solid color-mix(in srgb,var(--accent) 32%,var(--border));background:color-mix(in srgb,var(--surface) 82%,transparent);color:var(--text)}
+button.chip.active,.subtabs button.active{background:var(--grad);color:#fff;box-shadow:0 0 14px color-mix(in srgb,var(--accent) 45%,transparent)}
+.radio-row.now-playing{background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 20%,transparent),color-mix(in srgb,var(--accent2) 12%,transparent))}
+
+/* ===== v139 tape deck: static gradients/shadows only, no blur.
+   Audio player only; video stage untouched. Fixed sizes unchanged.
+   Sole animation: slow reel transform while playing. ===== */
+.modal:not(.is-video) .walkman{position:relative;color:var(--text);border:1px solid color-mix(in srgb,var(--accent) 34%,var(--border));background:
+ radial-gradient(circle at 50% 50%,#d9dee6 0 2px,#6d7480 3px 5px,#22262e 6px,transparent 7px) left 7px top 7px/14px 14px no-repeat,
+ radial-gradient(circle at 50% 50%,#d9dee6 0 2px,#6d7480 3px 5px,#22262e 6px,transparent 7px) right 7px top 7px/14px 14px no-repeat,
+ radial-gradient(circle at 50% 50%,#d9dee6 0 2px,#6d7480 3px 5px,#22262e 6px,transparent 7px) left 7px bottom 7px/14px 14px no-repeat,
+ radial-gradient(circle at 50% 50%,#d9dee6 0 2px,#6d7480 3px 5px,#22262e 6px,transparent 7px) right 7px bottom 7px/14px 14px no-repeat,
+ repeating-linear-gradient(90deg,rgba(255,255,255,0.028) 0 1px,transparent 1px 3px),
+ linear-gradient(165deg,color-mix(in srgb,var(--surface-hover) 92%,#fff 8%),var(--surface) 46%,color-mix(in srgb,var(--bg) 72%,#000));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,0.22),inset 0 -14px 28px rgba(0,0,0,0.42),0 18px 42px rgba(0,0,0,0.55)}
+.modal:not(.is-video) .walkman::before,.modal:not(.is-video) .walkman::after{content:"";position:absolute;top:13px;width:9px;height:2px;border-radius:2px;background:#14171d;box-shadow:inset 0 1px 1px #000,0 1px 0 rgba(255,255,255,0.35);pointer-events:none;z-index:2}
+.modal:not(.is-video) .walkman::before{left:10px;transform:rotate(38deg)}
+.modal:not(.is-video) .walkman::after{right:10px;transform:rotate(-24deg)}
+.modal:not(.is-video) .wm-top{border-bottom:1px solid rgba(0,0,0,0.55);box-shadow:0 1px 0 rgba(255,255,255,0.12);border-image:none;padding-left:16px;padding-right:16px}
+.modal:not(.is-video) .wm-brand{color:var(--text);text-shadow:0 1px 0 rgba(255,255,255,0.22),0 -1px 1px rgba(0,0,0,0.75)}
+.modal:not(.is-video) .wm-badge{background:linear-gradient(180deg,color-mix(in srgb,var(--surface-hover) 80%,#fff 20%),var(--surface));color:var(--muted);border:1px solid rgba(0,0,0,0.6);box-shadow:inset 0 1px 0 rgba(255,255,255,0.18);border-radius:4px}
+.modal:not(.is-video) .wm-badge::before{content:"● ";color:var(--accent);text-shadow:0 0 7px var(--accent)}
+.modal:not(.is-video) .wm-window{background:linear-gradient(180deg,#050607,#101216);border:1px solid rgba(0,0,0,0.85);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10),inset 0 18px 34px rgba(0,0,0,0.85),0 1px 0 rgba(255,255,255,0.12)}
+.modal:not(.is-video) .stage.audio{background:radial-gradient(420px 220px at 50% 0%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 65%),linear-gradient(180deg,color-mix(in srgb,var(--surface-hover) 88%,#000),var(--bg))}
+.modal:not(.is-video) .artwork-box{position:relative;border:1px solid rgba(0,0,0,0.8);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.14),inset 0 16px 30px rgba(0,0,0,0.55),0 14px 30px rgba(0,0,0,0.55);background:radial-gradient(300px 200px at 50% 0%,rgba(255,255,255,0.10),transparent 70%),color-mix(in srgb,var(--surface) 82%,#000)}
+.modal:not(.is-video) .artwork-box::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,0.20) 0%,rgba(255,255,255,0.05) 28%,transparent 46%),linear-gradient(180deg,rgba(255,255,255,0.08),transparent 34%)}
+.modal:not(.is-video) .cassette{position:relative;background:
+ radial-gradient(circle at 50% 50%,#cfd4dc 0 1.5px,#565d68 2.5px 4px,#171a20 5px,transparent 6px) left 5px top 5px/11px 11px no-repeat,
+ radial-gradient(circle at 50% 50%,#cfd4dc 0 1.5px,#565d68 2.5px 4px,#171a20 5px,transparent 6px) right 5px top 5px/11px 11px no-repeat,
+ radial-gradient(circle at 50% 50%,#cfd4dc 0 1.5px,#565d68 2.5px 4px,#171a20 5px,transparent 6px) left 5px bottom 5px/11px 11px no-repeat,
+ radial-gradient(circle at 50% 50%,#cfd4dc 0 1.5px,#565d68 2.5px 4px,#171a20 5px,transparent 6px) right 5px bottom 5px/11px 11px no-repeat,
+ linear-gradient(165deg,rgba(255,255,255,0.20),transparent 34%),linear-gradient(180deg,#2b2f36,#14171c 58%,#090b0e);
+ border:1px solid #050607;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.28),inset 0 -12px 22px rgba(0,0,0,0.65),0 12px 26px rgba(0,0,0,0.5)}
+.modal:not(.is-video) .c-label{background:linear-gradient(180deg,#fffdf2,#f3ead2);color:#2a2114;border-bottom:4px solid var(--accent);box-shadow:inset 0 1px 0 #fff,0 2px 5px rgba(0,0,0,0.45);letter-spacing:0.02em}
+.modal:not(.is-video) .c-window{background:linear-gradient(118deg,rgba(255,255,255,0.16),transparent 42%),radial-gradient(ellipse at 50% 50%,#24272d,#07080a 72%);border:1px solid rgba(0,0,0,0.9);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10),inset 0 10px 20px rgba(0,0,0,0.9)}
+.modal:not(.is-video) .reel{background:radial-gradient(circle,#111318 0 4px,#e8ecf2 5px 7px,transparent 8px),conic-gradient(#f2f4f8 0 42deg,#454b56 42deg 90deg,#f2f4f8 90deg 132deg,#454b56 132deg 180deg,#f2f4f8 180deg 222deg,#454b56 222deg 270deg,#f2f4f8 270deg 312deg,#454b56 312deg 360deg),radial-gradient(circle,#3a2417 0 62%,#160d08 78%,#050505 100%);box-shadow:0 0 0 5px #21140d,0 0 0 7px rgba(0,0,0,0.75),inset 0 2px 5px rgba(255,255,255,0.35)}
+.modal:not(.is-video) .tape{height:5px;background:linear-gradient(180deg,#5a3822,#241207 55%,#0d0603);box-shadow:0 1px 0 rgba(255,255,255,0.14)}
+.modal-backdrop.open .stage.playing .reel{animation-duration:3.2s !important;animation-iteration-count:infinite !important;animation-play-state:running}
+@media (prefers-reduced-motion:reduce){.stage.playing .reel{animation:none !important}}
+html[data-accent="lowpower"] .stage.playing .reel{animation:none !important}
+.modal:not(.is-video) .wm-lcd{color:var(--accent-hover);background:repeating-linear-gradient(90deg,rgba(255,255,255,0.055) 0 2px,transparent 2px 9px),linear-gradient(180deg,color-mix(in srgb,var(--accent) 13%,#050807),#050807);border:1px solid rgba(0,0,0,0.85);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent),inset 0 8px 18px rgba(0,0,0,0.8);text-shadow:0 0 8px color-mix(in srgb,var(--accent) 65%,transparent)}
+.modal:not(.is-video) .wm-btn{border-radius:10px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface-hover) 90%,#fff 10%),var(--surface) 58%,color-mix(in srgb,var(--bg) 78%,#000));border:1px solid rgba(0,0,0,0.72);box-shadow:inset 0 1px 0 rgba(255,255,255,0.24),inset 0 -8px 14px rgba(0,0,0,0.34),0 4px 0 rgba(0,0,0,0.72),0 8px 16px rgba(0,0,0,0.38)}
+.modal:not(.is-video) .wm-btn:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),inset 0 -5px 10px rgba(0,0,0,0.4),0 1px 0 rgba(0,0,0,0.72)}
+.modal:not(.is-video) .wm-btn.play{background:linear-gradient(180deg,color-mix(in srgb,var(--accent-hover) 88%,#fff 12%),var(--accent) 58%,color-mix(in srgb,var(--accent) 68%,#000));color:#fff;border-color:rgba(0,0,0,0.65)}
+.modal:not(.is-video) .wm-label{text-transform:uppercase;letter-spacing:0.08em;text-shadow:0 1px 0 rgba(255,255,255,0.16),0 -1px 1px rgba(0,0,0,0.7)}
+html[data-accent="lowpower"] .modal:not(.is-video) .walkman{background:#000;box-shadow:none}
+
+/* Playing + visible only: animated VU segments + LED pulse. Sheet
+   closed/minimised, tab hidden, reduced-motion, or Low Power = still. */
+@keyframes vuShift{0%{background-position:0 0,0 0}25%{background-position:18px 0,0 0}55%{background-position:-9px 0,0 0}80%{background-position:27px 0,0 0}100%{background-position:0 0,0 0}}
+@keyframes ledPulse{0%,100%{opacity:1}50%{opacity:0.45}}
+.modal-backdrop.open .modal:not(.is-video) .walkman:has(.stage.playing) .wm-lcd{animation-name:vuShift !important;animation-duration:0.9s !important;animation-iteration-count:infinite !important;animation-timing-function:steps(6,end) !important}
+.modal-backdrop.open .modal:not(.is-video) .walkman:has(.stage.playing) .wm-badge::before{animation-name:ledPulse !important;animation-duration:1.6s !important;animation-iteration-count:infinite !important}
+body.anim-paused .reel,body.anim-paused .wm-lcd,body.anim-paused .wm-badge::before{animation-play-state:paused !important}
+@media (prefers-reduced-motion:reduce){.modal-backdrop.open .walkman:has(.stage.playing) .wm-lcd,.modal-backdrop.open .walkman:has(.stage.playing) .wm-badge::before{animation:none !important}}
+html[data-accent="lowpower"] .modal-backdrop.open .walkman:has(.stage.playing) .wm-lcd,html[data-accent="lowpower"] .modal-backdrop.open .walkman:has(.stage.playing) .wm-badge::before{animation:none !important}
 </style>
 </head>
 <body data-tab="home">
@@ -976,7 +1056,7 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
     <button id="miniStop" class="mini-btn plain" type="button" aria-label="Stop playback">✕</button>
   </div>
 
-  <canvas id="starfield" aria-hidden="true"></canvas><div id="bgDim" aria-hidden="true"></div>
+  <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home">🏠</button>
 
   <!-- Settings -->
@@ -1020,6 +1100,17 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
         <button class="swatch" data-accent="s789violet" type="button">789 Violet</button>
         <button class="swatch" data-accent="lowpower" type="button">Low Power</button>
       </div>
+      <label class="set-label" for="screensaverSelect" style="margin-top:0.9rem;">🖥️ Screensaver wallpaper</label>
+      <select id="screensaverSelect" aria-label="Screensaver wallpaper">
+        <option value="off">Off — solid backdrop, semi-3D tiles</option>
+        <option value="starfield">✨ Starfield (built-in, adjustable)</option>
+        <option value="starfield-video">✨ Starfield Video (real)</option>
+        <option value="pipes">🔩 3D Pipes Video (real)</option>
+        <option value="flying">🪟 Flying Windows Video (real)</option>
+      </select>
+      <div class="hint">Independent of theme: screensaver behind translucent tiles; Off gives solid backdrop with semi-3D tiles. Works with any theme or custom colors. Pauses when the player/fullscreen is open or the app is hidden.</div>
+      <div class="appear-row"><label for="appear-starSpeed">Screensaver speed <output id="appear-starSpeed-out">100%</output></label><input id="appear-starSpeed" data-appear="starSpeed" data-unit="%" type="range" min="0" max="300" step="10" value="100" aria-label="Screensaver speed" /></div>
+      <div class="appear-row"><label for="appear-starDensity">Screensaver density <output id="appear-starDensity-out">150</output></label><input id="appear-starDensity" data-appear="starDensity" data-unit="" type="range" min="25" max="400" step="25" value="150" aria-label="Screensaver density" /></div>
     </div>
     <div class="setting">
       <label class="set-label">Custom colors</label>
@@ -1039,8 +1130,6 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
       <div class="appear-row"><label for="appear-tileBorder">Tile border width <output id="appear-tileBorder-out">1px</output></label><input id="appear-tileBorder" data-appear="tileBorder" data-unit="px" type="range" min="0" max="4" step="0.5" value="1" aria-label="Tile border width" /></div>
       <div class="appear-row"><label for="appear-tileShadow">Tile shadow <output id="appear-tileShadow-out">100%</output></label><input id="appear-tileShadow" data-appear="tileShadow" data-unit="%" type="range" min="0" max="100" step="5" value="100" aria-label="Tile shadow" /></div>
       <div class="appear-row"><label for="appear-headerSize">Header size <output id="appear-headerSize-out">100%</output></label><input id="appear-headerSize" data-appear="headerSize" data-unit="%" type="range" min="70" max="150" step="5" value="100" aria-label="Header size" /></div>
-      <div class="appear-row"><label for="appear-starSpeed">Starfield speed <output id="appear-starSpeed-out">100%</output></label><input id="appear-starSpeed" data-appear="starSpeed" data-unit="%" type="range" min="0" max="300" step="10" value="100" aria-label="Starfield speed" /></div>
-      <div class="appear-row"><label for="appear-starDensity">Starfield density <output id="appear-starDensity-out">150 stars</output></label><input id="appear-starDensity" data-appear="starDensity" data-unit=" stars" type="range" min="25" max="400" step="25" value="150" aria-label="Starfield density" /></div>
       <div class="appear-row"><label for="appear-bgDim">Background dim <output id="appear-bgDim-out">0%</output></label><input id="appear-bgDim" data-appear="bgDim" data-unit="%" type="range" min="0" max="80" step="5" value="0" aria-label="Background dim" /></div>
       <div class="appear-row"><label for="appear-glow">Accent glow <output id="appear-glow-out">100%</output></label><input id="appear-glow" data-appear="glow" data-unit="%" type="range" min="0" max="200" step="10" value="100" aria-label="Accent glow" /></div>
       <div class="appear-row"><label for="appear-homeCols">Home columns</label><select id="appear-homeCols" aria-label="Home columns"><option value="auto" selected>Auto (2, 3 on wide)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
@@ -1062,7 +1151,7 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v138</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v139</div>
   </aside>
 
   <!-- Player -->
@@ -1083,6 +1172,7 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
         <div>
           <div id="modalTitle" class="modal-title">Loading...</div>
           <div id="modalMeta" class="hint"></div>
+          <div id="radioSwipeHint" aria-hidden="true">‹ swipe top area: stations ›</div>
         </div>
         <button id="closeModal" class="sheet-close" type="button" aria-label="Minimise player (or swipe down)">▾</button>
       </div>
@@ -1242,7 +1332,7 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
     let currentObjectUrl = null, activeOfflineKey = null, offlineQueue = [];
     let bmFilter = "all", offFilter = "all";
     let bulk = { running: false, cancel: false, ctrl: null };
-    let settings = { view: "m", fontScale: 1, accent: "ember", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", appearance: null, tvFavs: [], tvRecent: [] };
+    let settings = { view: "m", fontScale: 1, accent: "ember", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", starfield: null, screensaver: null, appearance: null, tvFavs: [], tvRecent: [] };
     let podFeed = null, podShown = 50;
     let newsActive = null, newsLoadedOnce = false;
     let liveFilter = "all";
@@ -1401,6 +1491,14 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
       settings.fontScale = scale;
       document.documentElement.style.fontSize = (16 * scale) + "px";
       document.documentElement.dataset.accent = settings.accent || "ember";
+      // Screensaver wallpaper selector, independent of theme. Migrate old
+      // saves: boolean starfield toggle / Starfield theme -> "starfield".
+      if (!["off","starfield","starfield-video","pipes","flying"].includes(settings.screensaver))
+        settings.screensaver = (settings.starfield === true || settings.accent === "starfield") ? "starfield" : "off";
+      settings.starfield = settings.screensaver !== "off";
+      document.documentElement.dataset.starfield = settings.starfield ? "on" : "off";
+      document.documentElement.dataset.screensaver = settings.screensaver;
+      if ($("screensaverSelect")) $("screensaverSelect").value = settings.screensaver;
       applyCustomColors();
       $("fontRange").value = Math.round(scale * 100);
       $("fontReadout").textContent = Math.round(scale * 100) + "%";
@@ -4438,8 +4536,32 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
       b.textContent = isRadioFav(st.uuid) ? "★ Favorited" : "☆ Favorite";
       b.onclick = () => { toggleRadioFav(st); syncRadioFavBtn(st); };
     }
-    function openRadioStation(list, idx) {
+    // How the current station queue was started: null = picked from a
+    // category/list (swipe steps through that list), "music-shuffle" /
+    // "shuffle-all" = shuffle mode (swipe left shuffles again, swipe
+    // right returns to the station queue we shuffled away from).
+    let radioPlayMode = null;
+    const radioShuffleBackStack = [];
+    function pushRadioShuffleBack() {
+      if (!activeItem || !String(activeItem.identifier || "").startsWith("radio:")) return;
+      const list = activeFiles.map(f => f._radio).filter(Boolean);
+      if (!list.length) return;
+      radioShuffleBackStack.push({ list, idx: Number($("fileSelect").value || 0), mode: radioPlayMode });
+      if (radioShuffleBackStack.length > 20) radioShuffleBackStack.shift();
+    }
+    // dir +1 = swipe left (next / shuffle again), -1 = swipe right (prev / back).
+    function radioSwipeStep(dir) {
+      if (!activeItem || !String(activeItem.identifier || "").startsWith("radio:")) return false;
+      if (radioPlayMode) {
+        if (dir > 0) { if (radioPlayMode === "shuffle-all") shuffleAllRadio(); else shuffleRadio(); return true; }
+        const prev = radioShuffleBackStack.pop();
+        if (prev) { openRadioStation(prev.list, prev.idx, prev.mode); return true; }
+      }
+      return stepTrack(dir);
+    }
+    function openRadioStation(list, idx, mode = null) {
       const st = list[idx]; if (!st) return;
+      radioPlayMode = mode;
       const item = { identifier: "radio:" + st.uuid, title: st.name, year: "", mediatype: "audio", _radio: true, _img: st.favicon || "" };
       activeItem = item; activeOfflineKey = null; usingEmbed = false;
       activeFiles = list.map(x => ({ name: x.name, url: x.url, format: "Radio", _radio: x }));
@@ -4558,30 +4680,143 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
       settings.appearance = { ...APPEAR_DEFAULTS }; applyAppearance(); saveSettings();
       if (typeof syncStarfield === "function") syncStarfield();
     });
-    // Windows Starfield screensaver, recreated on canvas: stars fly toward
-    // the viewer from center. Runs only in Starfield theme, visible, and
-    // not while the player sheet covers the screen. ~30fps, DPR capped 1.
-    let starRaf = 0, starLast = 0, stars = [];
-    function starfieldActive() {
-      return settings.accent === "starfield" && !document.hidden &&
+    // Windows screensavers recreated natively on canvas (full-screen,
+    // correct aspect, DPR capped 1, ~30fps): Starfield, 3D Pipes,
+    // Flying Windows. Run only when selected, visible, and not while the
+    // player sheet / fullscreen covers the screen.
+    let starRaf = 0, starLast = 0, stars = [], saverMode = "", saverState = null;
+    const PIPE_COLORS = [
+      ["#5b8cff","#bcd4ff","#16265e"], ["#ff5f57","#ffc4bd","#5e1616"],
+      ["#39d353","#c2f5cd","#14532d"], ["#ffb340","#ffe3b3","#5e3a08"],
+      ["#c084fc","#ecd9ff","#3b1663"], ["#2dd4ee","#c8f6fd","#0b3d47"],
+      ["#f471b5","#ffd3e8","#571638"], ["#d8dee9","#ffffff","#3d4451"]
+    ];
+    function saverActive() {
+      return settings.screensaver && settings.screensaver !== "off" && !document.hidden &&
         !$("modalBackdrop").classList.contains("open") && !$("forceFs").classList.contains("open");
     }
-    function drawStars(now) {
-      starRaf = 0;
-      if (!starfieldActive()) return;
-      starRaf = requestAnimationFrame(drawStars);
-      if (now - starLast < 33) return;
-      starLast = now;
-      const cv = $("starfield"), ctx = cv.getContext("2d");
-      const W = window.innerWidth, H = window.innerHeight;
-      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    function saverCanvas() {
+      const cv = $("starfield"), W = window.innerWidth, H = window.innerHeight;
+      const resized = cv.width !== W || cv.height !== H;
+      if (resized) { cv.width = W; cv.height = H; }
+      return { cv, ctx: cv.getContext("2d"), W, H, resized };
+    }
+    function resetSaver(mode, W, H) {
+      saverMode = mode;
+      const density = appearance().starDensity;
+      if (mode === "pipes") {
+        const cell = Math.max(34, Math.min(W, H) / 9);
+        const count = Math.max(2, Math.min(7, Math.round(density / 35)));
+        saverState = { cell, steps: 0, acc: 0, pipes: [] };
+        for (let i = 0; i < count; i++) saverState.pipes.push(newPipe(i, W, H, cell));
+      } else if (mode === "flying") {
+        const count = Math.max(10, Math.min(80, Math.round(density / 3)));
+        saverState = { logos: Array.from({ length: count }, () => newLogo(true)) };
+      } else saverState = null;
+    }
+    function newLogo(anywhere) {
+      return { x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: anywhere ? 0.15 + Math.random() * 0.85 : 1, tilt: (Math.random() - 0.5) * 0.35 };
+    }
+    // Isometric 3D grid: axes project to 30deg diagonals + vertical.
+    const PIPE_DIRS = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+    function pipeProject(pt, W, H, cell) {
+      return [W / 2 + (pt[0] - pt[2]) * cell * 0.866, H / 2 + (pt[0] + pt[2]) * cell * 0.5 - pt[1] * cell];
+    }
+    function newPipe(i, W, H, cell) {
+      const spread = Math.max(2, Math.round(Math.min(W, H) / cell / 2));
+      const start = [Math.round((Math.random() * 2 - 1) * spread), Math.round((Math.random() * 2 - 1) * spread * 0.7), Math.round((Math.random() * 2 - 1) * spread)];
+      return { pos: start, dir: PIPE_DIRS[Math.floor(Math.random() * 6)], color: PIPE_COLORS[i % PIPE_COLORS.length], run: 0, maxRun: 2 + Math.floor(Math.random() * 4), occupied: new Set([start.join(",")]) };
+    }
+    function drawPipeSegment(ctx, a, b, color, radius) {
+      // Shaded cylinder: dark body, mid tone, thin specular highlight
+      // offset toward the light (upper-left), round caps at joints.
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len, lx = -0.45, ly = -0.89;
+      const side = (nx * lx + ny * ly) >= 0 ? 1 : -1;
+      const ex = dx / len * radius * 0.4, ey = dy / len * radius * 0.4;
+      a = [a[0] - ex, a[1] - ey]; b = [b[0] + ex, b[1] + ey];
+      ctx.lineCap = "butt";
+      ctx.strokeStyle = color[0]; ctx.lineWidth = radius * 2;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      ctx.strokeStyle = color[2]; ctx.lineWidth = radius * 0.6;
+      ctx.beginPath(); ctx.moveTo(a[0] - nx * side * radius * 0.64, a[1] - ny * side * radius * 0.64);
+      ctx.lineTo(b[0] - nx * side * radius * 0.64, b[1] - ny * side * radius * 0.64); ctx.stroke();
+      ctx.strokeStyle = color[1]; ctx.lineWidth = Math.max(1.5, radius * 0.42);
+      ctx.beginPath(); ctx.moveTo(a[0] + nx * side * radius * 0.52, a[1] + ny * side * radius * 0.52);
+      ctx.lineTo(b[0] + nx * side * radius * 0.52, b[1] + ny * side * radius * 0.52); ctx.stroke();
+    }
+    function drawPipeJoint(ctx, pt, color, radius) {
+      const g = ctx.createRadialGradient(pt[0] - radius * 0.4, pt[1] - radius * 0.45, radius * 0.1, pt[0], pt[1], radius * 1.12);
+      g.addColorStop(0, color[1]); g.addColorStop(0.45, color[0]); g.addColorStop(1, color[2]);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pt[0], pt[1], radius * 1.08, 0, Math.PI * 2); ctx.fill();
+    }
+    function stepPipes(ctx, W, H, steps) {
+      const st = saverState, radius = st.cell * 0.30;
+      for (let s = 0; s < steps; s++) {
+        st.steps++;
+        for (const pipe of st.pipes) {
+          if (pipe.run >= pipe.maxRun || Math.random() < 0.16) {
+            const options = PIPE_DIRS.filter(d => !(d[0] === -pipe.dir[0] && d[1] === -pipe.dir[1] && d[2] === -pipe.dir[2]));
+            pipe.dir = options[Math.floor(Math.random() * options.length)];
+            pipe.run = 0; pipe.maxRun = 2 + Math.floor(Math.random() * 4);
+            drawPipeJoint(ctx, pipeProject(pipe.pos, W, H, st.cell), pipe.color, radius);
+          }
+          let next = [pipe.pos[0] + pipe.dir[0], pipe.pos[1] + pipe.dir[1], pipe.pos[2] + pipe.dir[2]];
+          const [sx, sy] = pipeProject(next, W, H, st.cell);
+          if (sx < -st.cell || sx > W + st.cell || sy < -st.cell || sy > H + st.cell || pipe.occupied.has(next.join(","))) {
+            // Turn away / respawn this pipe elsewhere in a new color.
+            const fresh = newPipe(Math.floor(Math.random() * PIPE_COLORS.length), W, H, st.cell);
+            Object.assign(pipe, fresh); continue;
+          }
+          drawPipeSegment(ctx, pipeProject(pipe.pos, W, H, st.cell), [sx, sy], pipe.color, radius);
+          pipe.pos = next; pipe.occupied.add(next.join(",")); pipe.run++;
+        }
+        // Screen full enough: clear and start a fresh arrangement.
+        if (st.steps > 110 + appearance().starDensity * 0.35) {
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); resetSaver("pipes", W, H); return;
+        }
+      }
+    }
+    function drawWindowLogo(ctx, cx, cy, size, tilt, alpha) {
+      // Generic four-pane window mark, drawn as waving skewed panes.
+      const cols = ["#f25022", "#7fba00", "#00a4ef", "#ffb900"];
+      const w = size, h = size * 0.92, gap = size * 0.07, wave = size * 0.22;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(tilt); ctx.globalAlpha = alpha;
+      for (let i = 0; i < 4; i++) {
+        const col = i % 2, row = Math.floor(i / 2);
+        const x0 = -w / 2 + col * (w / 2 + gap / 2), x1 = x0 + w / 2 - gap / 2;
+        const yTop = -h / 2 + row * (h / 2 + gap / 2), yBot = yTop + h / 2 - gap / 2;
+        const lift = (x) => -wave * ((x + w / 2) / w) + wave * 0.35 * Math.sin(((x + w / 2) / w) * Math.PI);
+        ctx.fillStyle = cols[i];
+        ctx.beginPath();
+        ctx.moveTo(x0, yTop + lift(x0)); ctx.lineTo(x1, yTop + lift(x1));
+        ctx.lineTo(x1, yBot + lift(x1)); ctx.lineTo(x0, yBot + lift(x0));
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
+    function drawFlying(ctx, W, H, advance) {
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+      const cx = W / 2, cy = H / 2, focal = Math.min(W, H) * 0.72;
+      const logos = [...saverState.logos].sort((a, b) => b.z - a.z);
+      for (const logo of logos) {
+        if (advance) logo.z -= 0.006 * (appearance().starSpeed / 100);
+        const px = cx + (logo.x / logo.z) * focal, py = cy + (logo.y / logo.z) * focal;
+        if (logo.z <= 0.06 || px < -W * 0.3 || px > W * 1.3 || py < -H * 0.3 || py > H * 1.3) {
+          Object.assign(logo, newLogo(false)); continue;
+        }
+        const size = Math.min(W, H) * 0.22 / logo.z * 0.38;
+        drawWindowLogo(ctx, px, py, Math.max(6, size), logo.tilt, Math.min(1, (1 - logo.z) * 1.8 + 0.15));
+      }
+    }
+    function drawStarfield(ctx, W, H, advance) {
       const wantStars = Math.round(appearance().starDensity);
       if (stars.length !== wantStars) stars = Array.from({ length: wantStars }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() }));
       ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
       const cx = W / 2, cy = H / 2, focal = Math.min(W, H) * 0.7;
       for (const st of stars) {
         const px = cx + (st.x / st.z) * focal, py = cy + (st.y / st.z) * focal;
-        st.z -= 0.006 * (appearance().starSpeed / 100);
+        if (advance) st.z -= 0.006 * (appearance().starSpeed / 100);
         if (st.z <= 0.02 || px < 0 || px > W || py < 0 || py > H) { st.x = Math.random() * 2 - 1; st.y = Math.random() * 2 - 1; st.z = 1; continue; }
         const nx = cx + (st.x / st.z) * focal, ny = cy + (st.y / st.z) * focal;
         const bright = Math.min(1, (1 - st.z) * 1.4);
@@ -4590,19 +4825,76 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
       }
     }
+    function drawScreensaver(now) {
+      starRaf = 0;
+      if (!saverActive()) return;
+      starRaf = requestAnimationFrame(drawScreensaver);
+      if (now - starLast < 33) return;
+      const dt = Math.min(100, now - starLast || 33); starLast = now;
+      const { ctx, W, H, resized } = saverCanvas();
+      if (resized || saverMode !== settings.screensaver || !saverState) {
+        resetSaver(settings.screensaver, W, H);
+        if (settings.screensaver === "pipes") { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); }
+      }
+      if (settings.screensaver === "pipes") {
+        saverState.acc += dt / 1000 * 7 * (appearance().starSpeed / 100);
+        const steps = Math.floor(saverState.acc); saverState.acc -= steps;
+        if (steps) stepPipes(ctx, W, H, Math.min(6, steps));
+      } else if (settings.screensaver === "flying") drawFlying(ctx, W, H, true);
+      else drawStarfield(ctx, W, H, true);
+    }
+    // Real recordings: Pipes = Archive.org 720p h264 MP4; Starfield/Flying
+    // = genuine Windows 3.1 screensaver recordings on YouTube via DASH.
+    const SAVER_VIDEOS = {
+      pipes: { url: "https://archive.org/download/3d-pipes/3D%20Pipes.mp4" },
+      "starfield-video": { yt: "mvDveDf0Wbk" },
+      flying: { yt: "_P00jYB81ZQ" }
+    };
+    let saverDash = null, saverVideoMode = "";
+    function isSaverVideo() { return !!SAVER_VIDEOS[settings.screensaver]; }
+    async function syncSaverVideo() {
+      const v = $("saverVideo"); if (!v) return;
+      const mode = settings.screensaver, spec = SAVER_VIDEOS[mode];
+      const want = !!spec && saverActive();
+      if (spec && saverVideoMode !== mode) {
+        saverVideoMode = mode;
+        if (saverDash) { try { saverDash.reset(); } catch (e) {} saverDash = null; }
+        v.removeAttribute("src"); v.srcObject = null; v.load();
+        if (spec.url) { v.preload = "metadata"; v.src = spec.url; }
+        else if (typeof loadDashLib === "function") {
+          try {
+            await loadDashLib();
+            if (saverVideoMode !== mode) return;
+            saverDash = dashjs.MediaPlayer().create();
+            saverDash.updateSettings({ streaming: { abr: { maxBitrate: { video: 800000 }, initialBitrate: { video: 400 } }, buffer: { initialBufferLevel: 4, bufferToKeep: 12 } }, debug: { logLevel: dashjs.Debug.LOG_LEVEL_NONE } });
+            saverDash.initialize(v, "https://yt.chocolatemoo53.com/api/manifest/dash/id/" + spec.yt + "?local=true", false);
+            v.addEventListener("loadedmetadata", () => { try { if (v.duration > 600) v.currentTime = Math.random() * 3600; } catch (e) {} }, { once: true });
+          } catch (e) { /* canvas fallback stays hidden; black backdrop */ }
+        }
+      }
+      if (spec) v.playbackRate = Math.max(0.25, Math.min(3, appearance().starSpeed / 100));
+      if (want && v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
+      if (!want && !v.paused) v.pause();
+    }
     function syncStarfield() {
-      if (settings.accent === "starfield" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        // Static starfield, one frame, no loop.
-        const cv = $("starfield"); cv.width = window.innerWidth; cv.height = window.innerHeight;
-        const ctx = cv.getContext("2d"); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
-        ctx.fillStyle = "#fff";
-        for (let i = 0; i < Math.round(appearance().starDensity); i++) ctx.fillRect(Math.random() * cv.width, Math.random() * cv.height, 1.6, 1.6);
+      syncSaverVideo();
+      if (isSaverVideo()) { if (starRaf) { cancelAnimationFrame(starRaf); starRaf = 0; } return; }
+      if (saverActive() && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        // One static frame, no loop.
+        const { ctx, W, H } = saverCanvas();
+        resetSaver(settings.screensaver, W, H);
+        ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+        if (settings.screensaver === "pipes") stepPipes(ctx, W, H, 90);
+        else if (settings.screensaver === "flying") drawFlying(ctx, W, H, false);
+        else { ctx.fillStyle = "#fff"; for (let i = 0; i < Math.round(appearance().starDensity); i++) ctx.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6); }
         return;
       }
-      if (starfieldActive() && !starRaf) starRaf = requestAnimationFrame(drawStars);
-      if (!starfieldActive() && starRaf) { cancelAnimationFrame(starRaf); starRaf = 0; }
+      if (saverActive() && !starRaf) starRaf = requestAnimationFrame(drawScreensaver);
+      if (!saverActive() && starRaf) { cancelAnimationFrame(starRaf); starRaf = 0; }
     }
-    document.addEventListener("visibilitychange", () => { syncStarfield(); });
+    document.addEventListener("visibilitychange", () => { document.body.classList.toggle("anim-paused", document.hidden); syncStarfield(); });
+    new MutationObserver(() => syncSaverVideo()).observe($("modalBackdrop"), { attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(() => syncSaverVideo()).observe($("forceFs"), { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("resize", syncStarfield);
 
     // ---------- Events ----------
@@ -4612,7 +4904,8 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
     $("settingsClose").addEventListener("click", closeSettings);
     $("settingsBackdrop").addEventListener("click", closeSettings);
     $("fontRange").addEventListener("input", (e) => { settings.fontScale = Number(e.target.value) / 100; applySettings(); saveSettings(); });
-    document.querySelectorAll(".swatch").forEach(b => b.addEventListener("click", () => { settings.accent = b.dataset.accent; applySettings(); saveSettings(); }));
+    document.querySelectorAll(".swatch").forEach(b => b.addEventListener("click", () => { settings.accent = b.dataset.accent; if (b.dataset.accent === "starfield") settings.screensaver = "starfield"; applySettings(); saveSettings(); }));
+    $("screensaverSelect").addEventListener("change", (e) => { settings.screensaver = e.target.value; saverMode = ""; applySettings(); saveSettings(); });
     $("autoNextToggle").addEventListener("change", (e) => { settings.autoNext = e.target.checked; saveSettings(); if (settings.autoNext) prepareNext(); });
     $("fullscreenLockToggle").addEventListener("change", (e) => { settings.fullscreenLock = e.target.checked; saveSettings(); if (settings.fullscreenLock) lockFullscreen(); });
     $("tiktokToggle").addEventListener("change", (e) => { settings.tiktokSwipe = e.target.checked; saveSettings(); });
@@ -4643,23 +4936,36 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
     // scrolling the description and tapping controls still work.
     (() => {
       const modal = $("modal");
-      let startX = 0, startY = 0, dy = 0, dxTotal = 0, horiz = false, tracking = false, dragging = false, lastT = 0, vel = 0, fromHead = false, fromStage = false;
+      let startX = 0, startY = 0, dy = 0, dxTotal = 0, horiz = false, tracking = false, dragging = false, lastT = 0, vel = 0, fromHead = false, fromStage = false, stationSwipe = false, activePointerId = null;
+      const swipeHint = $("radioSwipeHint");
+      const resetSwipeHint = () => { if (swipeHint) { swipeHint.textContent = "‹ swipe top area: stations ›"; swipeHint.classList.remove("armed"); } };
       modal.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button,a,input,select,textarea,label,.meta-desc")) return;
-        tracking = true; dragging = false; dy = 0; dxTotal = 0; horiz = false; vel = 0;
+        if (tracking) return;
+        if (e.target.closest("button,a,input,select,textarea,label,.meta-desc,#lcdScrubWrap,.wm-buttons,.player-extras,.file-controls")) return;
+        tracking = true; dragging = false; dy = 0; dxTotal = 0; horiz = false; vel = 0; activePointerId = e.pointerId;
         startX = e.clientX; startY = e.clientY; lastT = performance.now();
         fromHead = !!e.target.closest("#modalHeader,.sheet-handle");
         fromStage = !!e.target.closest("#playerStage");
+        // Station swipe only starts in the top 60% of the screen, so
+        // reaching for transport/seek controls below can't trigger it.
+        stationSwipe = modal.classList.contains("is-station")
+          && activeItem && String(activeItem.identifier || "").startsWith("radio:")
+          && e.clientY <= window.innerHeight * 0.6;
       });
       modal.addEventListener("pointermove", (e) => {
-        if (!tracking) return;
+        if (!tracking || e.pointerId !== activePointerId) return;
         const dx = e.clientX - startX, rawDy = e.clientY - startY;
         if (!dragging) {
-          // Swipe right while radio plays: shuffle to another music station.
-          if (dx > 14 && dx > Math.abs(rawDy) && fromStage && activeItem && String(activeItem.identifier || "").startsWith("radio:")) {
+          // Deliberate station swipe: clearly horizontal (1.6x the
+          // vertical travel) before it engages at all, so ordinary
+          // scrolls and minimise pulls never turn into station changes.
+          if (stationSwipe && Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(rawDy) * 1.6) {
             dragging = true; horiz = true; modal.classList.add("dragging");
             try { modal.setPointerCapture(e.pointerId); } catch {}
           } else {
+            // Possible station swipe still forming: wait, don't start
+            // a vertical drag underneath it.
+            if (stationSwipe && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(rawDy)) return;
             if (Math.abs(rawDy) < 14 || Math.abs(rawDy) < Math.abs(dx)) return;
           }
           if (!horiz) {
@@ -4673,27 +4979,43 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
         const next = rawDy;
         if (now > lastT) vel = (next - dy) / (now - lastT);
         dy = next; dxTotal = dx; lastT = now;
-        // Down follows the finger; right rubber-bands (acts on release).
+        // Down follows the finger; station swipe rubber-bands both
+        // ways (acts on release, past an 80px deliberate threshold).
         modal.style.transform = horiz
-          ? `translateX(${Math.max(0, dxTotal) / 3}px)`
+          ? `translateX(${Math.max(-48, Math.min(48, dxTotal / 3))}px)`
           : `translateY(${dy > 0 ? dy : dy / 3}px)`;
+        if (horiz && swipeHint) {
+          const armed = Math.abs(dxTotal) >= 80 && Math.abs(dxTotal) > Math.abs(dy) * 1.5;
+          swipeHint.classList.toggle("armed", armed);
+          swipeHint.textContent = armed
+            ? (dxTotal < 0
+                ? (radioPlayMode ? "Release: 🎲 shuffle station" : "Release: next station ›")
+                : (radioPlayMode ? "‹ Release: previous station" : "‹ Release: previous station"))
+            : "‹ swipe top area: stations ›";
+        }
         if (e.cancelable) e.preventDefault();
       }, { passive: false });
-      const end = () => {
+      const end = (cancelled) => {
         if (!tracking) return;
-        tracking = false;
-        if (!dragging) return;
+        tracking = false; activePointerId = null;
+        if (!dragging) { resetSwipeHint(); return; }
         dragging = false; modal.classList.remove("dragging");
         modal.style.transform = "";
+        resetSwipeHint();
+        if (cancelled) { dy = 0; dxTotal = 0; horiz = false; stationSwipe = false; return; }
         const tiktok = settings.tiktokSwipe && fromStage && activeItem && activeItem._tv;
-        if (horiz && dxTotal > 90 && activeItem && String(activeItem.identifier || "").startsWith("radio:")) shuffleRadio();
+        // Swipe left = next station (or shuffle again in shuffle mode);
+        // swipe right = previous station. 80px + mostly-horizontal, so
+        // it takes a deliberate swipe, not a brush.
+        if (horiz && stationSwipe && Math.abs(dxTotal) >= 80 && Math.abs(dxTotal) > Math.abs(dy) * 1.5)
+          radioSwipeStep(dxTotal < 0 ? 1 : -1);
         else if (!horiz && tiktok && (dy < -70 || vel < -0.5)) stepTrack(1);
         else if (!horiz && tiktok && (dy > 70 || vel > 0.5)) stepTrack(-1);
         else if (!horiz && (dy > 110 || vel > 0.55)) closeModal();
-        dy = 0; dxTotal = 0; horiz = false;
+        dy = 0; dxTotal = 0; horiz = false; stationSwipe = false;
       };
-      modal.addEventListener("pointerup", end);
-      modal.addEventListener("pointercancel", end);
+      modal.addEventListener("pointerup", (e) => { if (e.pointerId === activePointerId) end(false); });
+      modal.addEventListener("pointercancel", (e) => { if (e.pointerId === activePointerId) end(true); });
     })();
     // Player extras wiring
     const ASPECTS = [["original", "Original"], ["fill", "Fill"], ["stretch", "Stretch"], ["43", "4:3"], ["square", "Square"], ["portrait", "Portrait"]];
@@ -4895,10 +5217,12 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
         const [picked] = pool.splice(idx, 1);
         shuffleHistory.unshift(picked.uuid); shuffleHistory.length = Math.min(shuffleHistory.length, 12);
         // Picked station first, rest of its genre queued behind it for ⏭.
-        openRadioStation([picked, ...pool.sort(() => Math.random() - 0.5)], 0);
+        pushRadioShuffleBack();
+        openRadioStation([picked, ...pool.sort(() => Math.random() - 0.5)], 0, "music-shuffle");
       } catch {
         const pool = PINNED_STATIONS;
-        openRadioStation(pool, Math.floor(Math.random() * pool.length));
+        pushRadioShuffleBack();
+        openRadioStation(pool, Math.floor(Math.random() * pool.length), "music-shuffle");
       } finally {
         btns.forEach(b => { b.disabled = false; b.textContent = b.dataset.label || "🎲 Shuffle"; });
       }
@@ -4920,10 +5244,12 @@ html[data-accent="lowpower"] .home-action{box-shadow:none !important}
         const idx = weightedPickIndex(pool);
         const [picked] = pool.splice(idx, 1);
         shuffleAllHistory.unshift(picked.uuid); shuffleAllHistory.length = Math.min(shuffleAllHistory.length, 12);
-        openRadioStation([picked, ...pool.sort(() => Math.random() - 0.5)], 0);
+        pushRadioShuffleBack();
+        openRadioStation([picked, ...pool.sort(() => Math.random() - 0.5)], 0, "shuffle-all");
       } catch {
         const pool = PINNED_STATIONS;
-        openRadioStation(pool, Math.floor(Math.random() * pool.length));
+        pushRadioShuffleBack();
+        openRadioStation(pool, Math.floor(Math.random() * pool.length), "shuffle-all");
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label || "🌀 Shuffle All Radio"; }
       }

@@ -851,6 +851,32 @@ html[data-accent="lowpower"] .home-action,html[data-accent="lowpower"] #homeWeat
  background:color-mix(in srgb,var(--surface) 30%,transparent);
  text-shadow:0 1px 6px rgba(0,0,0,0.65)}
 
+
+/* ===== v154: weather expands over Home with 10-day forecast ===== */
+#homeWeather.wx-bubble{cursor:pointer}
+#wxExpand{position:fixed;inset:0;z-index:110;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;
+ background:color-mix(in srgb,var(--bg) 88%,transparent);padding:calc(env(safe-area-inset-top) + 0.7rem) 0.9rem calc(env(safe-area-inset-bottom) + 1.2rem)}
+#wxExpand.open{display:block}
+.wx-x-card{max-width:560px;margin:0 auto;background:linear-gradient(160deg,color-mix(in srgb,var(--surface-hover) calc(var(--tile-opacity)*0.2),transparent),color-mix(in srgb,var(--surface) calc(var(--tile-opacity)*0.2),transparent));
+ border:var(--tile-border) solid color-mix(in srgb,var(--text) 35%,transparent);border-radius:var(--tile-radius);padding:0.9rem 1rem 0.6rem}
+.wx-x-head{display:flex;align-items:flex-start;justify-content:space-between;gap:0.7rem}
+.wx-x-place{font-size:1.35rem;font-weight:800;line-height:1.15;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
+.wx-x-now{font-weight:700;margin-top:0.15rem;text-shadow:0 1px 6px rgba(0,0,0,0.65)}
+.wx-x-close{flex:none;width:52px;height:52px;min-height:52px;border-radius:50%;font-size:1.15rem;cursor:pointer;
+ color:var(--text);border:1px solid color-mix(in srgb,var(--text) 35%,transparent);background:color-mix(in srgb,var(--surface) 30%,transparent)}
+.wx-x-title{font-weight:900;letter-spacing:0.08em;text-transform:uppercase;font-size:0.78rem;color:var(--accent-hover);margin:0.9rem 0 0.2rem}
+.wx-day{display:grid;grid-template-columns:1fr auto auto;gap:0.8rem;align-items:baseline;padding:0.55rem 0;
+ border-top:1px solid color-mix(in srgb,var(--border) 65%,transparent);min-height:44px}
+.wx-day .wx-d-name{font-weight:700}
+.wx-day .wx-d-cond{color:var(--muted);font-size:0.88rem;text-align:right}
+.wx-day .wx-d-temp{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wx-day .wx-d-rain{color:var(--muted);font-size:0.82rem;font-weight:600}
+.wx-zip-row{display:flex;gap:0.55rem;align-items:stretch;margin-top:0.35rem}
+.wx-zip-row input{flex:1 1 auto;min-width:0;min-height:52px;font-size:1.05rem;font-weight:700;letter-spacing:0.12em;
+ color:var(--text);background:var(--surface-hover,rgba(255,255,255,.12));border:1px solid var(--border);border-radius:14px;padding:0.6rem 0.85rem}
+.wx-zip-row button{flex:none;min-height:52px;padding:0.6rem 1.1rem;border-radius:14px;font-weight:800;cursor:pointer;
+ color:var(--accent-hover);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--surface) 30%,transparent)}
+
 /* ===== v146: plain header, borderless settings, themed mini player =====
    No orange/accent fade at the top — header is transparent like the
    rest of the screen (screensaver/background shows straight through).
@@ -1084,7 +1110,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       <!-- Search -->
       <!-- Home -->
       <section id="homeView">
-        <div id="homeWeather" class="banner always wx-bubble"><span class="wx-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="8" cy="8" r="3.2"/><path d="M8 2.5v1.6M2.5 8h1.6M4.2 4.2l1.1 1.1M11.8 4.2l-1.1 1.1"/><path d="M10 20h7.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 8.6 15 3 3 0 0 0 10 20Z"/></svg></span><div class="wx-main"><strong class="wx-place">Kansas City</strong><span id="wxNow">Loading weather…</span>
+        <div id="homeWeather" class="banner always wx-bubble" role="button" tabindex="0" aria-label="Weather — tap for 10-day forecast" title="Tap for 10-day forecast"><span class="wx-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="8" cy="8" r="3.2"/><path d="M8 2.5v1.6M2.5 8h1.6M4.2 4.2l1.1 1.1M11.8 4.2l-1.1 1.1"/><path d="M10 20h7.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 8.6 15 3 3 0 0 0 10 20Z"/></svg></span><div class="wx-main"><strong class="wx-place" id="wxPlace">Kansas City</strong><span id="wxNow">Loading weather…</span>
         <div class="hint" id="wxDetail"></div></div>
         <button class="wx-radar" type="button" id="wxRadarBtn">Radar</button></div>
         <div id="wxRadarWrap" style="display:none;border-radius:16px;overflow:hidden;margin:0.45rem 0.8rem 0;">
@@ -1345,7 +1371,20 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
 
   <canvas id="starfield" aria-hidden="true"></canvas><video id="saverVideo" aria-hidden="true" muted loop playsinline preload="none"></video><div id="bgDim" aria-hidden="true"></div>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v153</div>
+  <div id="versionCorner" aria-hidden="true">v154</div>
+
+  <!-- Weather expand: 10-day forecast over Home (v154) -->
+  <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
+    <div class="wx-x-card">
+      <div class="wx-x-head">
+        <div><div class="wx-x-place" id="wxXPlace">Kansas City</div><div class="wx-x-now" id="wxXNow">Loading weather…</div></div>
+        <button class="wx-x-close" id="wxXClose" type="button" aria-label="Close forecast">✕</button>
+      </div>
+      <div class="wx-x-title">10-day forecast</div>
+      <div id="wxDays"><div class="hint" style="padding:0.5rem 0;">Loading forecast…</div></div>
+      <div class="hint" style="padding:0.55rem 0 0.3rem;">Change location in Settings → Weather ZIP code.</div>
+    </div>
+  </div>
 
   <!-- Settings -->
   <div id="settingsBackdrop"></div>
@@ -1354,6 +1393,14 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     <div class="setting">
       <label class="switch-row">Scrollable home screen <input id="scrollHomeToggle" type="checkbox" /></label>
       <div class="hint">Off (default): Home is locked to the weather and icons — nothing below loads. On: scroll past the icons for Live TV and top headlines.</div>
+    </div>
+    <div class="setting">
+      <label class="set-label" for="wxZipInput">Weather ZIP code</label>
+      <div class="wx-zip-row">
+        <input id="wxZipInput" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="64110" aria-label="Weather ZIP code" />
+        <button id="wxZipSave" type="button">Save</button>
+      </div>
+      <div class="hint" id="wxZipHint">Home weather location. Default 64110 (Kansas City).</div>
     </div>
     <div class="setting">
       <label class="set-label" for="fontRange">Text size <span id="fontReadout">100%</span></label>
@@ -1399,8 +1446,9 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
         <option value="starfield-video">✨ Starfield Video (real)</option>
         <option value="pipes">🔩 3D Pipes Video (real)</option>
         <option value="flying">🪟 Flying Windows Video (real)</option>
+        <option value="swap">✨🔩 Starfield Real ⇄ 3D Pipes (swap)</option>
       </select>
-      <div class="hint">Independent of theme: screensaver behind translucent tiles; Off gives solid backdrop with semi-3D tiles. Works with any theme or custom colors. Pauses when the player/fullscreen is open or the app is hidden.</div>
+      <div class="hint">Independent of theme: screensaver behind translucent tiles; Off gives solid backdrop with semi-3D tiles. Works with any theme or custom colors. Pauses when the player/fullscreen is open or the app is hidden. Swap alternates Starfield Real and 3D Pipes every minute on Home; Pipes starts at a random fresh pipe set each time.</div>
       <div class="appear-row"><label for="appear-starSpeed">Screensaver speed <output id="appear-starSpeed-out">100%</output></label><input id="appear-starSpeed" data-appear="starSpeed" data-unit="%" type="range" min="0" max="300" step="10" value="100" aria-label="Screensaver speed" /></div>
       <div class="appear-row"><label for="appear-starDensity">Screensaver density <output id="appear-starDensity-out">150</output></label><input id="appear-starDensity" data-appear="starDensity" data-unit="" type="range" min="25" max="400" step="25" value="150" aria-label="Screensaver density" /></div>
     </div>
@@ -1443,7 +1491,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v153</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v154</div>
   </aside>
 
   <!-- Player -->
@@ -1627,7 +1675,9 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     let currentObjectUrl = null, activeOfflineKey = null, offlineQueue = [];
     let bmFilter = "all", offFilter = "all";
     let bulk = { running: false, cancel: false, ctrl: null };
-    let settings = { view: "m", fontScale: 1, accent: "lowpower", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, scrollHome: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", starfield: null, screensaver: null, appearance: null, tvFavs: [], tvRecent: [] };
+    let settings = { view: "m", fontScale: 1, accent: "lowpower", autoNext: true, fullscreenLock: true, viz: "bars", speed: 1, loop: false, wake: false, aspect: "original", tiktokSwipe: false, scrollHome: false, navOrder: null, customAccent: "#2fd68a", customBg: "#000000", starfield: null, screensaver: null, appearance: null, tvFavs: [], tvRecent: [], weatherZip: "64110", weatherPlace: null };
+    // v154 swap backdrop state: effective video alternates starfield/pipes.
+    let saverSwapCurrent = "starfield-video", saverSwapTimer = 0, saverSwapDeadline = 0, saverSwapRemaining = 60000, lastPipesPick = -1;
     let podFeed = null, podShown = 50;
     let newsActive = null, newsLoadedOnce = false;
     let liveFilter = "all";
@@ -1788,11 +1838,11 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       document.documentElement.dataset.accent = settings.accent || "lowpower";
       // Screensaver wallpaper selector, independent of theme. Migrate old
       // saves: boolean starfield toggle / Starfield theme -> "starfield".
-      if (!["off","starfield","starfield-video","pipes","flying"].includes(settings.screensaver))
+      if (!["off","starfield","starfield-video","pipes","flying","swap"].includes(settings.screensaver))
         settings.screensaver = (settings.starfield === true || settings.accent === "starfield") ? "starfield" : "off";
       settings.starfield = settings.screensaver !== "off";
       document.documentElement.dataset.starfield = settings.starfield ? "on" : "off";
-      document.documentElement.dataset.screensaver = settings.screensaver;
+      document.documentElement.dataset.screensaver = saverEffectiveMode();
       if ($("screensaverSelect")) $("screensaverSelect").value = settings.screensaver;
       applyCustomColors();
       $("fontRange").value = Math.round(scale * 100);
@@ -1802,6 +1852,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       $("tiktokToggle").checked = !!settings.tiktokSwipe;
       settings.scrollHome = settings.scrollHome === true;
       if ($("scrollHomeToggle")) $("scrollHomeToggle").checked = settings.scrollHome;
+      if ($("wxZipInput") && document.activeElement !== $("wxZipInput")) $("wxZipInput").value = settings.weatherZip || "64110";
       document.body.dataset.scrollHome = settings.scrollHome ? "on" : "off";
       if (typeof applyAspect === "function") applyAspect();
       document.querySelectorAll(".swatch").forEach(b => b.classList.toggle("active", b.dataset.accent === (settings.accent || "lowpower")));
@@ -1840,8 +1891,8 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       root.style.setProperty("--glow2", "transparent");
       root.style.setProperty("--glow3", "transparent");
     }
-    function openSettings() { if (typeof renderNavOrderList === "function") renderNavOrderList(); $("settingsBackdrop").classList.add("open"); $("settingsDrawer").classList.add("open"); }
-    function closeSettings() { $("settingsBackdrop").classList.remove("open"); $("settingsDrawer").classList.remove("open"); }
+    function openSettings() { if (typeof renderNavOrderList === "function") renderNavOrderList(); $("settingsBackdrop").classList.add("open"); $("settingsDrawer").classList.add("open"); if (typeof syncStarfield === "function") syncStarfield(); }
+    function closeSettings() { $("settingsBackdrop").classList.remove("open"); $("settingsDrawer").classList.remove("open"); if (typeof syncStarfield === "function") syncStarfield(); }
 
     // ---------- Fullscreen lock + double-tap zoom guard ----------
     const isStandalone = () => window.matchMedia("(display-mode: fullscreen)").matches ||
@@ -1959,6 +2010,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       if (tab === "offline") renderOfflineLibrary();
       if (tab === "live") { renderTv(); renderCams(); }
       if (tab === "home") { if (settings.scrollHome) { renderTv(); armHomeHeadlines(); } loadWeather(); }
+      if (typeof syncStarfield === "function") syncStarfield();
       if (tab === "sports") initSports();
       if (tab === "video") initVideo();
       if (tab === "radio") initRadio();
@@ -2294,7 +2346,9 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     // event that arrives while intent is "playing" is an interruption and
     // gets bounded, event-driven resume attempts (no polling — battery).
     let resumeTimer = 0, resumeAttempts = 0;
-    const RESUME_DELAYS = [350, 1200, 3000, 8000];
+    // Sparse but long: keyboard dictation can hold the mic 30-120s, so
+    // attempts continue (bounded, ~4min total) instead of giving up at 12s.
+    const RESUME_DELAYS = [350, 1200, 3000, 8000, 15000, 30000, 60000, 120000];
     function clearResumeTimer() { if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = 0; } }
     function markWantPlaying(m, want) {
       if (!m) return;
@@ -2363,8 +2417,11 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
         try { pr = cur.play(); } catch { pr = null; }
         if (pr && pr.catch) pr.catch((e) => {
           updateMediaSessionState(); updateMini();
-          if (e && e.name === "NotAllowedError") { cur._resumeBlocked = true; return; }
-          scheduleResume(reason); // bounded by RESUME_DELAYS; then stops
+          // Dictation/call still holding the audio session rejects play()
+          // with NotAllowedError: that is "not yet", not "never" — stay on
+          // the bounded schedule. Only when it is exhausted, ask for a tap.
+          if (resumeAttempts >= RESUME_DELAYS.length) { cur._resumeBlocked = true; setLcd("TAP \u25b6 TO PLAY"); return; }
+          scheduleResume(reason);
         });
       }, delay);
     }
@@ -2489,6 +2546,8 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
         setupMediaSessionHandlers(); updateMediaSessionState(); updateMini();
       });
       m.addEventListener("canplay", () => { if (m === currentMedia() && m._interrupted) resumeAfterInterruption("canplay"); });
+      m.addEventListener("canplaythrough", () => { if (m === currentMedia() && m._interrupted) resumeAfterInterruption("canplaythrough"); });
+      m.addEventListener("loadeddata", () => { if (m === currentMedia() && m._interrupted) resumeAfterInterruption("loadeddata"); });
       m.addEventListener("stalled", () => { if (m === currentMedia() && m._interrupted && m.paused) scheduleResume("stalled"); });
       m.addEventListener("timeupdate", () => { const wantRate = kind === "video" ? (settings.speed || 1) : 1; if (m.playbackRate !== wantRate) m.playbackRate = wantRate; const wantLoop = kind === "video" && !!settings.loop; if (!m._priming && m.loop !== wantLoop) m.loop = wantLoop;
         const n = Date.now();
@@ -3645,26 +3704,100 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
         $("ytStatus").textContent = `Couldn't reach YouTube search (${(e && e.name) || "error"}${e && e.message ? ": " + e.message : ""}). Try again, or paste a video link.`;
       }
     }
-    let wxLoaded = false;
-    async function loadWeather() {
-      if (wxLoaded) return; wxLoaded = true;
+    // v154 weather: ZIP-code location (default 64110 Kansas City),
+    // today-only widget line, tap expands a 10-day forecast over Home.
+    let wxLoaded = false, wxData = null;
+    const WX_CODES = {0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Drizzle",53:"Drizzle",55:"Drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Showers",81:"Showers",82:"Violent showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorms",96:"Thunderstorms, hail",99:"Thunderstorms, hail"};
+    function wxPlace() {
+      const pl = settings.weatherPlace;
+      if (pl && isFinite(pl.lat) && isFinite(pl.lon)) return pl;
+      return { name: "Kansas City", lat: 39.0997, lon: -94.5786 };
+    }
+    function renderWxDays() {
+      const box = $("wxDays"); if (!box) return;
+      const pl = wxPlace();
+      $("wxXPlace").textContent = pl.name || "Weather";
+      if (!wxData || !wxData.daily) { box.innerHTML = '<div class="hint" style="padding:0.5rem 0;">Loading forecast…</div>'; return; }
+      const d = wxData.daily;
+      box.innerHTML = d.time.slice(0, 10).map((t, i) => {
+        const dt = new Date(t + "T12:00:00");
+        const name = i === 0 ? "Today" : dt.toLocaleDateString(undefined, { weekday: "short" });
+        const date = dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        const rain = d.precipitation_probability_max && d.precipitation_probability_max[i] != null ? d.precipitation_probability_max[i] : 0;
+        return `<div class="wx-day"><span class="wx-d-name">${name} <span class="wx-d-rain">${date}</span></span>` +
+          `<span class="wx-d-cond">${escapeHtml(WX_CODES[d.weather_code[i]] || "")}<br><span class="wx-d-rain">rain ${rain}%</span></span>` +
+          `<span class="wx-d-temp">${Math.round(d.temperature_2m_min[i])}–${Math.round(d.temperature_2m_max[i])}°F</span></div>`;
+      }).join("");
+    }
+    async function loadWeather(force) {
+      if (wxLoaded && !force) return; wxLoaded = true;
+      const pl = wxPlace();
+      if ($("wxPlace")) $("wxPlace").textContent = pl.name || "Kansas City";
       try {
-        const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=39.0997&longitude=-94.5786&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FChicago&forecast_days=3");
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pl.lat}&longitude=${pl.lon}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=10`);
         const d = await r.json();
-        const codes = {0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",51:"Drizzle",61:"Rain",63:"Rain",65:"Heavy rain",71:"Snow",80:"Showers",95:"Thunderstorms"};
-        $("wxNow").textContent = `${Math.round(d.current.temperature_2m)}°F ${codes[d.current.weather_code] || ""} • Wind ${Math.round(d.current.wind_speed_10m)} mph`;
-        $("wxDetail").textContent = d.daily.time.map((t, i) =>
-          `${["Today","Tomorrow","Next"][i] || t}: ${Math.round(d.daily.temperature_2m_min[i])}–${Math.round(d.daily.temperature_2m_max[i])}°F, rain ${d.daily.precipitation_probability_max[i] ?? 0}%`).join(" • ");
+        if (!d || !d.current || !d.daily) throw new Error("bad weather");
+        wxData = d;
+        const now = `${Math.round(d.current.temperature_2m)}°F ${WX_CODES[d.current.weather_code] || ""} • Wind ${Math.round(d.current.wind_speed_10m)} mph`;
+        $("wxNow").textContent = now;
+        if ($("wxXNow")) $("wxXNow").textContent = now;
+        // Widget line: today only (Tomorrow removed in v154).
+        $("wxDetail").textContent = `Today: ${Math.round(d.daily.temperature_2m_min[0])}–${Math.round(d.daily.temperature_2m_max[0])}°F, rain ${d.daily.precipitation_probability_max[0] ?? 0}%`;
+        renderWxDays();
       } catch { $("wxNow").textContent = "Weather unavailable"; wxLoaded = false; }
     }
+    function openWxExpand() {
+      $("wxExpand").classList.add("open");
+      renderWxDays();
+      loadWeather();
+      if (typeof syncStarfield === "function") syncStarfield();
+    }
+    function closeWxExpand() {
+      $("wxExpand").classList.remove("open");
+      if (typeof syncStarfield === "function") syncStarfield();
+    }
     document.addEventListener("click", (e) => {
+      if (e.target.id === "wxXClose" || e.target.id === "wxExpand") { closeWxExpand(); return; }
+      if (e.target.closest && e.target.closest("#homeWeather") && e.target.id !== "wxRadarBtn") { openWxExpand(); return; }
       if (e.target.id !== "wxRadarBtn") return;
       const wrap = $("wxRadarWrap"), frame = $("wxRadar");
       const open = wrap.style.display === "none";
       wrap.style.display = open ? "block" : "none";
       document.body.classList.toggle("radar-open", open);
-      if (open && !frame.src) frame.src = "https://radar.weather.gov/?settings=v1_eyJhZ2VuZGEiOnsiaWQiOm51bGwsImNlbnRlciI6Wy05My42NTcsNDYuMjM5XSwibG9jYXRpb24iOm51bGwsInpvb20iOjN9LCJhbmltYXRpbmciOmZhbHNlLCJiYXNlIjoic3RhbmRhcmQiLCJhcnRjYyI6ZmFsc2UsImNvdW50eSI6ZmFsc2UsImN3YSI6ZmFsc2UsInJmYyI6ZmFsc2UsInN0YXRlIjpmYWxzZSwibWVudSI6dHJ1ZSwic2hvcnRGdXNlZE9ubHkiOmZhbHNlLCJvcGFjaXR5Ijp7ImFsZXJ0cyI6MC44LCJsb2NhbCI6MC42LCJsb2NhbFN0YXRpb25zIjowLjgsIm5hdGlvbmFsIjowLjZ9fQ%3D%3D";
+      if (open) {
+        const pl = wxPlace();
+        const cfg = { agenda:{id:null,center:[pl.lon,pl.lat],location:null,zoom:9}, animating:false, base:"standard", artcc:false, county:false, cwa:false, countyStation:false, rfc:false, state:false, menu:true, shortFusedOnly:true, opacity:{alerts:0.8,local:0.6,localStations:0.8,rfc:0.6,state:0.8} };
+        frame.src = "https://radar.weather.gov/?settings=v1_" + encodeURIComponent(JSON.stringify(cfg));
+      }
     });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && $("wxExpand").classList.contains("open")) closeWxExpand();
+      else if ((e.key === "Enter" || e.key === " ") && e.target.id === "homeWeather") { e.preventDefault(); openWxExpand(); }
+    });
+    // Settings: weather ZIP code. Geocode via zippopotam.us (CORS-open),
+    // persist ZIP + resolved place so weather loads without re-geocoding.
+    async function saveWxZip() {
+      const inp = $("wxZipInput"), hint = $("wxZipHint");
+      const zip = (inp.value || "").trim();
+      if (!/^\d{5}$/.test(zip)) { hint.textContent = "Enter a 5-digit ZIP code."; return; }
+      hint.textContent = "Looking up " + zip + "…";
+      try {
+        const r = await fetch("https://api.zippopotam.us/us/" + zip);
+        if (!r.ok) throw new Error("zip not found");
+        const d = await r.json();
+        const pl0 = d.places && d.places[0];
+        if (!pl0) throw new Error("zip not found");
+        settings.weatherZip = zip;
+        settings.weatherPlace = { name: pl0["place name"] + (pl0["state abbreviation"] ? ", " + pl0["state abbreviation"] : ""), lat: Number(pl0.latitude), lon: Number(pl0.longitude) };
+        saveSettings();
+        hint.textContent = "Weather location: " + settings.weatherPlace.name + " (" + zip + ").";
+        wxLoaded = false; wxData = null;
+        $("wxRadarWrap").style.display = "none"; document.body.classList.remove("radar-open");
+        loadWeather(true);
+      } catch { hint.textContent = "Couldn't find ZIP " + zip + " — keeping " + (settings.weatherZip || "64110") + "."; }
+    }
+    if ($("wxZipSave")) $("wxZipSave").addEventListener("click", saveWxZip);
+    if ($("wxZipInput")) $("wxZipInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveWxZip(); } });
     // Hidden survival kit: theme code Ember → Lagoon → Ember → Forest → Noir
     const SURVIVAL_CODE = ["ember","lagoon","ember","forest","noir"];
     let codeTrail = [];
@@ -5203,9 +5336,39 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       ["#c084fc","#ecd9ff","#3b1663"], ["#2dd4ee","#c8f6fd","#0b3d47"],
       ["#f471b5","#ffd3e8","#571638"], ["#d8dee9","#ffffff","#3d4451"]
     ];
+    // v154: backdrop runs ONLY while actually seen — visible Home tab,
+    // app foregrounded, nothing covering it (player sheet, fullscreen,
+    // weather expand, settings drawer, audiobook detail). Otherwise it
+    // pauses in place (video stays loaded for instant resume, no
+    // unload/re-buffer) and resumes on return to visible Home.
     function saverActive() {
       return settings.screensaver && settings.screensaver !== "off" && !document.hidden &&
-        !$("modalBackdrop").classList.contains("open") && !$("forceFs").classList.contains("open");
+        currentTab === "home" &&
+        !$("modalBackdrop").classList.contains("open") && !$("forceFs").classList.contains("open") &&
+        !($("wxExpand") && $("wxExpand").classList.contains("open")) &&
+        !($("settingsDrawer") && $("settingsDrawer").classList.contains("open")) &&
+        !($("audiobookDetail") && $("audiobookDetail").classList.contains("open"));
+    }
+    function saverEffectiveMode() {
+      return settings.screensaver === "swap" ? saverSwapCurrent : settings.screensaver;
+    }
+    // Swap timer counts only visible-Home time: covering/hiding pauses
+    // it with remaining time preserved (same gate as the video itself).
+    function manageSaverSwap() {
+      const want = settings.screensaver === "swap" && saverActive();
+      if (want && !saverSwapTimer) {
+        saverSwapDeadline = Date.now() + saverSwapRemaining;
+        saverSwapTimer = setTimeout(() => {
+          saverSwapTimer = 0; saverSwapRemaining = 60000;
+          saverSwapCurrent = saverSwapCurrent === "pipes" ? "starfield-video" : "pipes";
+          saverVideoMode = "";
+          document.documentElement.dataset.screensaver = saverEffectiveMode();
+          syncSaverVideo();
+        }, saverSwapRemaining);
+      } else if (!want && saverSwapTimer) {
+        clearTimeout(saverSwapTimer); saverSwapTimer = 0;
+        saverSwapRemaining = Math.max(1000, saverSwapDeadline - Date.now());
+      }
     }
     function saverCanvas() {
       const cv = $("starfield"), W = window.innerWidth, H = window.innerHeight;
@@ -5357,26 +5520,42 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     }
     // Real recordings: Pipes = Archive.org 720p h264 MP4; Starfield/Flying
     // = genuine Windows 3.1 screensaver recordings on YouTube via DASH.
+    // Pipes scene resets detected by frame analysis of the 600s Archive
+    // recording (screen clears to black, fresh pipe set grows): ~23
+    // resets; these 15 well-spaced starts (+1s in, pipe just appearing).
+    const PIPES_STARTS = [1, 55, 87.5, 150, 177, 218.5, 245.5, 291, 337, 387.5, 434.5, 459, 488.5, 540.5, 568];
     const SAVER_VIDEOS = {
       pipes: { url: "https://archive.org/download/3d-pipes/3D%20Pipes.mp4" },
       "starfield-video": { yt: "mvDveDf0Wbk" },
       flying: { yt: "_P00jYB81ZQ" }
     };
     let saverDash = null, saverVideoMode = "";
-    function isSaverVideo() { return !!SAVER_VIDEOS[settings.screensaver]; }
+    function isSaverVideo() { return !!SAVER_VIDEOS[saverEffectiveMode()]; }
     async function syncSaverVideo() {
       const v = $("saverVideo"); if (!v) return;
-      const mode = settings.screensaver, spec = SAVER_VIDEOS[mode];
+      manageSaverSwap();
+      const mode = saverEffectiveMode(), spec = SAVER_VIDEOS[mode];
       const want = !!spec && saverActive();
-      if (spec && saverVideoMode !== mode) {
+      // Only load/init while visible; when covered we just pause below
+      // and keep the loaded video for instant resume (no unload).
+      if (spec && saverVideoMode !== mode && want) {
         saverVideoMode = mode;
         if (saverDash) { try { saverDash.reset(); } catch (e) {} saverDash = null; }
         v.removeAttribute("src"); v.srcObject = null; v.load();
-        if (spec.url) { v.preload = "metadata"; v.src = spec.url; }
+        if (spec.url) {
+          v.preload = "metadata"; v.src = spec.url;
+          // Random fresh pipe set each load/swap, never the same twice.
+          let pick = Math.floor(Math.random() * PIPES_STARTS.length);
+          if (pick === lastPipesPick) pick = (pick + 1) % PIPES_STARTS.length;
+          lastPipesPick = pick;
+          const startAt = PIPES_STARTS[pick];
+          v.addEventListener("loadedmetadata", () => { try { v.currentTime = startAt; } catch (e) {} }, { once: true });
+        }
         else if (typeof loadDashLib === "function") {
           try {
             await loadDashLib();
             if (saverVideoMode !== mode) return;
+            if (!saverActive()) { saverVideoMode = ""; return; } // covered meanwhile: do not load
             saverDash = dashjs.MediaPlayer().create();
             saverDash.updateSettings({ streaming: { abr: { maxBitrate: { video: 800000 }, initialBitrate: { video: 400 } }, buffer: { initialBufferLevel: 4, bufferToKeep: 12 } }, debug: { logLevel: dashjs.Debug.LOG_LEVEL_NONE } });
             saverDash.initialize(v, "https://yt.chocolatemoo53.com/api/manifest/dash/id/" + spec.yt + "?local=true", false);
@@ -5407,6 +5586,8 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     document.addEventListener("visibilitychange", () => { document.body.classList.toggle("anim-paused", document.hidden); syncStarfield(); });
     new MutationObserver(() => syncSaverVideo()).observe($("modalBackdrop"), { attributes: true, attributeFilter: ["class"] });
     new MutationObserver(() => syncSaverVideo()).observe($("forceFs"), { attributes: true, attributeFilter: ["class"] });
+    if ($("wxExpand")) new MutationObserver(() => syncSaverVideo()).observe($("wxExpand"), { attributes: true, attributeFilter: ["class"] });
+    if ($("settingsDrawer")) new MutationObserver(() => syncSaverVideo()).observe($("settingsDrawer"), { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("resize", syncStarfield);
 
     // ---------- Events ----------
@@ -5435,7 +5616,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     $("settingsBackdrop").addEventListener("click", closeSettings);
     $("fontRange").addEventListener("input", (e) => { settings.fontScale = Number(e.target.value) / 100; applySettings(); saveSettings(); });
     document.querySelectorAll(".swatch").forEach(b => b.addEventListener("click", () => { settings.accent = b.dataset.accent; if (b.dataset.accent === "starfield") settings.screensaver = "starfield"; applySettings(); saveSettings(); }));
-    $("screensaverSelect").addEventListener("change", (e) => { settings.screensaver = e.target.value; saverMode = ""; applySettings(); saveSettings(); });
+    $("screensaverSelect").addEventListener("change", (e) => { settings.screensaver = e.target.value; saverMode = ""; saverSwapCurrent = "starfield-video"; saverSwapRemaining = 60000; if (saverSwapTimer) { clearTimeout(saverSwapTimer); saverSwapTimer = 0; } saverVideoMode = ""; applySettings(); saveSettings(); });
     $("autoNextToggle").addEventListener("change", (e) => { settings.autoNext = e.target.checked; saveSettings(); if (settings.autoNext) prepareNext(); });
     $("fullscreenLockToggle").addEventListener("change", (e) => { settings.fullscreenLock = e.target.checked; saveSettings(); if (settings.fullscreenLock) lockFullscreen(); });
     $("tiktokToggle").addEventListener("change", (e) => { settings.tiktokSwipe = e.target.checked; saveSettings(); });
@@ -5846,6 +6027,8 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
     window.addEventListener("pageshow", () => resumeAfterInterruption("pageshow"));
     window.addEventListener("focus", () => resumeAfterInterruption("focus"));
     window.addEventListener("online", () => resumeAfterInterruption("online"));
+    document.addEventListener("focusin", () => resumeAfterInterruption("focusin"));
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", () => resumeAfterInterruption("viewport"));
     window.addEventListener("pagehide", () => { const m = currentMedia(); if (m) savePos(m); });
 
     // ---------- Offline support ----------
@@ -5872,14 +6055,24 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
       settings.appearance = { ...(settings.appearance && typeof settings.appearance === "object" ? settings.appearance : {}), tileSize: 118 };
       saveSettings();
     }
+    // v154 defaults migration (once): Starfield Real ⇄ Pipes swap backdrop.
+    // Later user changes persist; flag prevents re-applying.
+    function migrateDefaultsV154() {
+      if (settings.defaultsV154) return;
+      settings.defaultsV154 = true;
+      settings.screensaver = "swap";
+      settings.starfield = true;
+      if (!settings.weatherZip) settings.weatherZip = "64110";
+      saveSettings();
+    }
     settings = { ...settings, ...loadJSON(SETTINGS_KEY, {}), aspect: "original" };
-    migrateDefaultsV147();
+    migrateDefaultsV147(); migrateDefaultsV154();
     applySettings(); setupMediaSessionHandlers(); updateBookmarkCount(); renderRadioChips(); switchTab("home");
     dbReady = openDB().then(async () => {
       await restoreFromKv();
       if (localStorage.getItem(PODS_KEY) === null) saveJSON(PODS_KEY, DEFAULT_PODS); // seed once
       settings = { ...settings, ...loadJSON(SETTINGS_KEY, {}), aspect: "original" };
-      migrateDefaultsV147();
+      migrateDefaultsV147(); migrateDefaultsV154();
       applySettings(); updateBookmarkCount(); updateStorageStats(); if (currentTab === "podcasts") renderPodSubs();
     });
     dbReady.catch(console.error);

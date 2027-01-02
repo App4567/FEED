@@ -529,6 +529,7 @@
     .radio-actions { display: flex; gap: 0.35rem; flex: none; }
     .radio-cat-wrap { margin: 0.7rem 0.8rem 0; padding: 0.7rem 0.8rem 0.8rem; background: var(--surface); border: 2px solid var(--accent); border-radius: 18px; }
     .radio-cat-label { display: block; font-size: 0.85rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); margin: 0 0 0.45rem; }
+    .radio-section-label { margin: 0.9rem 0.2rem 0.35rem; font-size: 0.78rem; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
     #radioGenreSelect { display: block; width: 100%; min-height: 60px; font-size: 1.15rem; font-weight: 800; color: var(--text); background: var(--surface-hover, rgba(255,255,255,0.12)); border: 1px solid var(--border); border-radius: 14px; padding: 0.7rem 2.6rem 0.7rem 0.9rem; -webkit-appearance: menulist; appearance: auto; }
     .radio-shuffle-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.55rem; }
     /* Shuffle + Favorite are radio-station only: never podcast/audiobook/YouTube. */
@@ -1704,7 +1705,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v177</div>
+  <div id="versionCorner" aria-hidden="true">v178</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1824,7 +1825,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v177</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v178</div>
   </aside>
 
   <!-- Player -->
@@ -5208,6 +5209,19 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     // lists it as "KQRC 98.9 The Rock!" so searching "989" missed it; pin it
     // into Favorites + Rock and make it findable by alias. Audacy HLS stream
     // (plays natively on iPhone).
+    // v178: hand-picked stations for the genres that were getting watered-down
+    // directory results. Resolved live from Radio Browser so stream URLs stay current.
+    // They stay pinned at the top of that category, under a Curated heading.
+    const CURATED_RADIO = {
+      newsstations: ["598c4d0e-6b06-43fb-bff4-717c591213a9","db96f588-dddc-4f05-8c4c-169de1ba33b7","22cf6ca2-cb22-46e3-bc75-ae0f8edc4e4b","8e32c763-b926-4e57-9b8f-d60f1c5b48e3","ac233e42-27af-4c7a-a067-ed54da3808c7","22eb42bb-ced7-4556-b902-e789d4411ff3","157cbc8c-ea27-40bb-8f1b-53fbc5519ee2","510aeeac-e7a0-41c2-aea2-e572e811ffe7","d74c4cd0-5e3a-4ee4-b298-e681347db9f6","0b2c57db-885d-46d8-bbee-0651449759f1","5309e332-c0eb-4ff1-82bd-f064f6b0b2e3","e74ee3ed-a0cd-4211-bcb5-06c7b528e5cf","854aa749-fc0c-459c-b733-8cd235b5f969","da3527f7-b71e-49e0-a9d5-57102350ffc5","771964e5-3e72-11e8-b74d-52543be04c81","2748845d-79fa-414e-a78f-a8fc2093ae20","a6bc8a3b-67bf-4042-9af8-f7bad29f0734","efd7c468-11a2-4bae-b7ae-3d93271e0e95","b18e21f1-e48c-4376-b17f-8cdbf20baca1","56032d64-d678-49e0-bb2b-457a96317dd9","bb29186f-cde7-4908-98f0-f9168e379e0a","11c28f97-0177-47d3-bf88-eb24b492c34f","f7517539-fc35-41d8-9394-a968bd897662","55022ba0-465f-47d8-91bc-709b208afa0c","dc2be82b-da8b-43f6-8bfe-809781270584","eb5c3a35-9aca-4a7d-93f1-2ded620ec36b","c09b844a-3a77-4a1a-a4b6-2859ccfad399","d543a293-74fe-473d-b958-69ec08b6b001","42db06ea-367e-4342-a90e-f671d4bf0a61","4a6ef7f9-0072-4e9b-ab9b-ff272b0ab908","d2897a78-336c-40f2-9102-fe38ea3d1b54","e46456c7-a497-47b9-87ec-76eeef29a254","29998653-f92f-4ab5-abf3-44c03e3b5a0a","4776668e-b2dc-45ab-bf4a-c72d892baaf4","b9ce6fd1-ac28-44df-821f-2567f0b2dd49","20a4b05b-aca0-43f9-82ca-32787f0efd8a","84b9e367-705d-4be3-a0c1-61c9ec48a449","a66f3f7e-a44b-4c7b-a840-2e7a41203726","7f058c26-9b7d-4bba-ace3-bad95ad80f30","2a581de9-1eed-4d54-9108-a7486953e3be","09eb32c0-5958-4797-92f2-1d8e8537c4e7","1653b791-7005-4e95-be20-4e7b626a4a20","281573ae-410a-480c-9963-b9e0e25efc6b","95c2beb2-7c97-435c-b2e8-0cafcbae1d37","395c7b09-6311-44d2-9593-61185e2c6b7a","02dd025e-d691-4310-bd2f-cf16007bdefb","0340763e-26ad-4d2c-8cde-8df14c72d6c6","f510f28f-ee9f-4462-858b-bcf10f1f734f","a6d3e86c-0d17-4dd5-a587-5b30f31fd837","ab6a33e5-e8b5-4cf4-bfb7-ec0ae779cb7c"],
+      top40: ["c11a1301-4450-4d3c-b258-e530cc8c1fad","4ad5bdc7-01e5-47c9-a1f9-751671b4707e","038bfc04-cebb-4fc7-ac13-823b83c8a9d9","0f1a8621-d35a-4073-83d3-7ee14207a9a9","ffa61df7-f408-48a5-b4fb-ca07e8ec3c1a","e3be401b-96d2-42b2-bbcd-a5d9591941b7","7b033584-f33e-4e1b-a98e-d2b076ba992d","f697f5bb-cd83-45a9-82ac-0375609db07f","01a2cdd6-4af8-75db-9874-a164e76c57c8","a4d806b2-8d6a-4cd1-9000-3224e106a0bb","399a94bc-3892-4442-9b0f-ae797e21a438","b6fb4aa7-9e20-4b5d-b776-9aa9e39a2f53","2aad78f2-da43-4d3b-988b-b100d9a8f8b0","7c451d62-d147-4cc8-9a9a-08a82d2db488","36eba167-5c51-4421-98f0-d2cda24be928","b16ad874-7085-47b9-841c-a2fc551c1d65","77601de4-40ed-11ea-a9fa-52543be04c81","0c62b9d7-8de0-4693-9842-6bf9b50229d3","c0357737-c4b3-4237-b8e9-1b14db02c157","82944839-7de9-446e-9521-cf10bffc98f7","d0a1da9f-46b3-11e9-aa55-52543be04c81","9cd72f5e-5395-4c61-a9a3-923a70cbffcb","c318d02e-53f1-43a3-84ed-fa6bf0e8c637","2e1c8d8a-605a-4b18-bfe2-751a3648713d","2fa6da4e-e494-4a5f-a29a-bf94bd77c864","8f9c58ba-8526-4bdd-b145-02fabe40e635","c3c0f448-340b-4b0b-bd04-27a31d79705b","9a05abfa-5013-4a9b-aa21-befce068cbcf","15b42711-23da-41f7-a42c-9d11d03335e3","ea5d9964-6b60-4f75-a95d-2bc5217d245b","01042cd5-5fa0-4667-a023-283cb8aafc92","4f5d2b6c-6664-49e4-8e83-793d69adb3bc","87b30b2a-3c14-4e15-9fbb-0660dd99d7cc","9612358a-0601-11e8-ae97-52543be04c81","9638a79d-0601-11e8-ae97-52543be04c81","9620898c-0601-11e8-ae97-52543be04c81","96376e0b-0601-11e8-ae97-52543be04c81"],
+      rock: ["57d48e96-22e5-48c7-a79d-8fc2a8ce2f43","01a2cdd4-24cf-7641-bd95-a5eca436542f","ecc10b7d-8765-49a6-a4a9-4d0d01fa1243","0cd363a2-d26f-4957-bc69-9b1f85b5f173","b0beb204-f825-41ec-b7ce-79d753e0d292","20470bb6-4bc6-466a-ab3e-8b8cfc7214f4","3b1f8306-0dfb-44e9-b6a7-4ec3ed73c2d8","fad9a97c-3439-48de-ac0e-1fb6a3ba04f9","01a2cdd5-e992-76a4-b648-19585b03798c","911a8bbe-af9e-4016-91ac-3e590403d5ab","013fc655-1804-4a3a-a3c9-5abc2c8826b7","5a909a72-d36c-4e92-af5e-eba8b341a33e","bc9ac88d-9af6-4564-9cb4-57edf4d36865","91828462-6d40-4ca4-b71a-a0d3246e65a3","700f82f3-c713-4905-8ed3-f5184c254c9d","dec031e0-4419-45d2-9f3e-76e91d876c40","fc057e27-07f1-4556-bd31-bceb31d5eabd","6c747331-3129-4e21-b620-3153f1a360e3","337a2676-a78a-4bcd-a869-0c4ff4cfc349","e877dcfd-8e91-4470-8cc2-af5d2420ae4b","723e042f-3c2f-4562-b8fa-3f9a8d31cf3e","960d5190-0601-11e8-ae97-52543be04c81","ef49860f-d6a8-4308-9ed0-0297a1765582","7ed29a17-550c-4fdd-8cef-2aa0de9a6d4a","e5b81ad3-bb7d-41a5-a3d3-0f715434778e","77a22dfc-3aa9-4f52-b69e-093e8a4f5a09","b8927613-63dd-47e9-9be7-8225af2aa0d6","ba884e95-3294-485c-b2ab-da3c501110b7","04cd6365-5e49-4dc6-b2bc-05a71891f628","54e87202-00b9-464a-9b5c-608a24eab239","2284580b-c09e-4b66-9b1a-f9e85293b28a","4c194e3d-39de-461b-8f0e-175706367db9","83bb028f-9cd6-489d-a9e0-6dc0821a071b","962af33f-0601-11e8-ae97-52543be04c81","a1740fff-dbc9-4efa-b0cb-1fb51e38d3de","9627e24c-0601-11e8-ae97-52543be04c81","9637d635-0601-11e8-ae97-52543be04c81","6b965295-8555-439e-a769-53ef8f1500b2"],
+      oldies: ["0a1e0bb0-dc37-11e9-a8ba-52543be04c81","c4077677-dc2f-11e9-a8ba-52543be04c81","52bb00fe-dc31-11e9-a8ba-52543be04c81","702a65d7-3fec-405d-b224-b6c47b87c407","c6c204d3-3ffd-4e85-b0f9-29bf6de7ddf4","141e0cdb-5e31-40ad-955d-2c2c006c30b8","cbab1752-c877-4796-a391-1a48f556f6b0","691d0dd3-c50a-479e-87b0-d0347f6413fc","5ed77642-9f68-484a-8bbc-af00a4acc629","172d8c95-fecd-40b7-af6f-9cdf4e8829e4","80a0af27-afc4-4af3-b909-6be888941021","d1a54d2e-623e-4970-ab11-35f7b56c5ec3","49ad5236-61ab-4c07-b4b6-a8da11bffe83","34135e58-c4b4-4aaa-89b3-c42254ba7307","c575ba8f-c03c-427d-97fd-75d8c8d12df8","bd63c427-e716-4272-aead-de709c42d736","961e37ee-0601-11e8-ae97-52543be04c81","9614b5e5-0601-11e8-ae97-52543be04c81","96568036-4928-44ba-a54e-c4db0b5463f2","504b8f37-25b7-4fc2-b2ec-c15a16c8e897","439fafd7-b35b-4a6c-b22f-d9e4fbd9dfd4","269750a8-2bda-4769-b2ce-0e4f681af414","cc4db2ec-d28d-4cd7-a49b-f087094fa4e6","9627dc36-0601-11e8-ae97-52543be04c81","960ddb70-0601-11e8-ae97-52543be04c81","961fa34a-0601-11e8-ae97-52543be04c81","961df1e3-0601-11e8-ae97-52543be04c81","9638a109-0601-11e8-ae97-52543be04c81","9638a251-0601-11e8-ae97-52543be04c81","96191d31-0601-11e8-ae97-52543be04c81","c73f143e-3306-4eb7-8d9d-5d59aec4c82b","c9b65784-d744-4ab9-b3b6-1a36bba493f2","6ce8da92-859f-4f96-a5e4-503c1ddfbfbf"],
+      alternative: ["dd02972f-8d91-449d-8d64-bd636a4a9ed0","a766bfe4-e0e1-48b1-846d-270d7973e500","786d2939-00eb-479d-b3f0-f0f7673ea7e0","d549e6a6-ca3d-4c4e-b853-15a9237d5f42","a2eaae1f-2471-49ef-9e9c-0fc303f5c4b7","dedd26db-3215-4de4-8941-64d473ebaa5e","960dd7a5-0601-11e8-ae97-52543be04c81","18972386-6d5e-47d0-8524-665f0b5cf90c","80e56153-1af2-43eb-8352-424524f804ed","121379c2-2353-456c-8d2d-fd3aa5655c5d","4c194e3d-39de-461b-8f0e-175706367db9","9ce2440f-b279-4081-8226-f3ddddc80ea7","d1607c3b-ae1c-475e-91a4-1567f5af09e3","6e96bc6f-597e-4745-a97a-0755c6ed34f2","01a2cdaa-d3bf-75ad-8a6e-9fa346c72537","c7ea76ee-cc78-476d-9bae-9e3b687874a7","694bc694-cd35-4224-b622-630b735af327","b1ecb28b-babf-4471-a201-a4dc4e0eb4bf","a256200d-2ec4-11e9-8f31-52543be04c81","4af97ba5-4546-4132-a94a-ebca09214cfb","b78463a5-5bcc-4b6b-8f32-ec475a2c08c0","02027d81-1aa7-4f8c-999b-f2c2a96c3288","96394224-0601-11e8-ae97-52543be04c81","960e0117-0601-11e8-ae97-52543be04c81","d420bcf1-bb4c-11e9-acb2-52543be04c81","e79ebf04-065c-4ecb-a5d8-2da4c019b00f","3c6dff1d-c35d-11e8-aaf2-52543be04c81","0a40a0bf-761d-40cf-873e-71398ca05f55","9638ad44-0601-11e8-ae97-52543be04c81","9638a4fb-0601-11e8-ae97-52543be04c81","9638ae9f-0601-11e8-ae97-52543be04c81","f3046015-246d-4175-ad7f-718a0cc8a393","cb0425a3-aaef-4f59-8d4d-3a96c3de3d92","c43b9915-61cc-4778-a289-309bf6e0310e"],
+      blues: ["9ceb61e8-5101-11e9-a4d7-52543be04c81","46fd21d1-1865-4e56-af9d-ce2296f33218","961e719c-0601-11e8-ae97-52543be04c81","6f3f2d9c-ea04-4490-86df-a68b64170e3d","a2b92b15-ce28-4007-a756-b431abeb1059","ac80d266-8184-48bd-b227-4cff08c72886","3f80556f-4d01-410c-96f5-809d17141b92","d3fcd935-42d2-4242-b901-d907a662ca60","7e6c707f-70a5-497d-b679-d2a9513223b0","5d64b66c-431c-4c93-ab29-b5690e674271","2ff78623-db41-425d-bfeb-480f723433a3","3487079b-91b1-4fb8-b315-c4150e705b7a","9e491ce4-87e0-4c49-b804-df5d6bd1f189","dabe24ef-69ed-4613-9ad6-41f322fdb91d","6e7ee4b0-cabb-48ec-ba8b-0aca26ff9961","bc93bbd2-c582-4c05-a156-c5ab29f44034","960dd7a5-0601-11e8-ae97-52543be04c81","1d730b8a-49e2-403d-870c-07b1e27be7fd","ce64b81a-e023-427e-a20f-22c713d04be2","3bd46a05-e589-4263-8eb9-680e45400947","f09eef4e-bcca-416b-9280-f69e6280fd02","e54ee752-d84d-4a38-b35d-dc035fbded20","7fad4733-280c-4ed7-b92a-5558fee04f42","ac24bfd7-518e-4f27-a17a-034d36286efb","13d86ff8-058f-44e6-ba21-ccd065fb5dca","7558dca9-dbd0-43b0-bd6c-e5a909066160","96a44187-8d0d-4044-b7ae-349dab4264be","4d4286f4-d818-4f06-82e0-7eecf834de1a","074f6537-b3c4-11e9-acb2-52543be04c81","7e96f2c6-4012-4a70-bc2b-b27c95541bbb","d7c359ff-97c7-480c-b1c2-70641ad3d2ea","d84f33bc-61d5-4b9f-9f5e-3a2b0d13fcd2","9872dc1a-363b-4675-817a-afc30ecc4183","0eadb0d2-210a-473c-b689-8c43eec90011","1b052a9b-a642-4b14-8a5d-f9f2b4d3a175","2cc1fd64-7297-4fe2-a669-514dd900d1cb","42f6a1c2-b75f-4b11-8fa9-b9a52350b4dd"],
+      electronic: ["828dd71a-f952-11e8-a97a-52543be04c81","5b59ea80-6ce9-11e8-b15b-52543be04c81","3cbbd896-6419-11e9-a622-52543be04c81","f4dee6f0-22a3-11ea-aa0c-52543be04c81","960eb232-0601-11e8-ae97-52543be04c81","9614e0a1-0601-11e8-ae97-52543be04c81","7ce0842a-0414-4d3e-8c16-e39030c4bfb8","83accca7-b878-419d-a506-3d21ef2f250f","e674f88d-c73f-45b8-a7d5-e08a821e1cf8","a4192629-2918-4416-b614-9e4d49a1f9be","6058ff93-ee55-407e-9221-c6ad07fd2531","960ed525-0601-11e8-ae97-52543be04c81","ea32c74b-854c-457e-8cce-4e6a2fbe1b3a","4bf2c65a-4daf-43b8-b401-7fc1b56173fb","b8634a5a-6a46-432c-bc01-f1e3a3c4b2bf","7bc388f0-81b4-4b22-a7b3-995a9d27d20d","bee4aa5e-e55c-499d-9bbd-75ad1b9c76b9","c9d3a63c-7d78-4aeb-a13d-821e3bba5674","18c00307-97f7-45bc-808b-af300f53c934","c58c0009-ad0d-4ed5-a208-a8e797885a75","8c78482a-17db-4057-a7c7-8fa14b3c3ce9","b55bdebb-54b5-4fdf-9078-d750612fcda1","5886456b-6ed3-40c8-a2c4-4167793d225b","a3dbc189-d23e-4308-803f-5aad26432b8c","a6fd3769-b4e6-4fb7-9230-0c2d5f25bd9e","af6f51b1-0ca9-11ea-a87e-52543be04c81","fa76f16f-dc31-11e9-a8ba-52543be04c81","88fc2aa1-8140-4a32-9784-6bfd84388419","0e6a676d-cd09-4f93-a079-4a5eeb9da3b8","960d3f6f-0601-11e8-ae97-52543be04c81","a807ecc5-8410-4704-bac4-aed64ba76742","1e5d470b-7605-4d36-9734-4d34f9f2ebab","9638bbf8-0601-11e8-ae97-52543be04c81","9624b94d-0601-11e8-ae97-52543be04c81","9638a655-0601-11e8-ae97-52543be04c81","18f8ef62-51fa-4975-93b5-77446dba54a1","962cc6df-0601-11e8-ae97-52543be04c81"],
+      sports: ["9f5d0645-ae1e-4e9f-9b2f-91fa63d5b1fa","22cf6ca2-cb22-46e3-bc75-ae0f8edc4e4b","9d066024-c6c6-4dbb-a8ec-8de783470878","8c137563-0b79-4dd0-b968-311885c70db4","cab8f223-612b-4c02-974f-292016cbf420","e7a2b928-e366-4ec2-8198-7f9235b87b48","67c091af-000c-45ca-93f1-163c62659d29","1a03b739-4c4d-45cf-a65a-617240d6f25d","0c50911c-ccd4-4eea-ae34-34adeaca2162","67cf514b-0881-4338-8262-9a046c401a27","66e270ad-89de-4aa4-bb6f-9664b41a965e","e92c18cc-3038-4008-b199-0478a364cbe3","acbdc661-68aa-11e9-af37-52543be04c81","08f5ceb0-9f2d-4804-b8e8-1286b67983d6","a93e7e66-836e-4077-bb4d-dc1124e68506","601908c5-9b7e-420c-9319-aeada3cc8ef2","4f68f27a-e212-4acf-9113-2e4e1b4640ea","ac4aafca-0ee9-4c44-8d71-d22395a0ffcb","a935bf0f-268b-456b-834b-45115fdc149f","2ee3e3a3-4985-4d0e-9a34-05b0f4768e6d","75466057-593d-4e15-9074-1835de5a2488","83cafc67-c6ac-47f3-b580-e51b568ebd6d","a0c2dbda-7615-4229-9b3f-59f75a47eede","33ad7aee-4b7e-4f81-9367-caeb5bbc99fc","24fac8b5-57c7-41c4-85c1-60a8d0d5b3a6","6cdde1c1-fce3-4421-aeea-20cf0d4d000b","e3740a99-2ce3-413f-b6d4-074620d4243b","e48dea04-f7af-44c2-a99f-88db681e5572","b4c3a796-7d86-4e14-97f0-b0e8617c6135","3dddb4e9-7320-42f8-b36f-421f04f32a6b","4f374a14-c46b-428e-967d-f9958f96333b","70d83f8f-1842-4f18-896b-bc9c8d23467b","bf29a6a3-f1b0-4bf7-8ee9-0af3ff9fd500","5d095e0f-f078-4d1d-972e-646e73946ced","8d0d60d4-2b35-4940-b7f3-f492d9ac658a","d51057b3-d417-45aa-8850-7777fa4b1e84","1254e6fe-9ad4-4e2c-8e02-347c4b9d8218","01a2cdac-4654-7438-9f90-a29e9392b8da","f2864a8c-fdb9-42bb-8c83-5cba8793209b"],
+    };
     const PINNED_STATIONS = [{
       uuid: "57d48e96-22e5-48c7-a79d-8fc2a8ce2f43",
       name: "98.9 The Rock! — Kansas City (KQRC)",
@@ -5222,6 +5236,22 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       const seen = new Set(list.map(x => x.uuid));
       return [...PINNED_STATIONS.filter(x => !seen.has(x.uuid)), ...list];
     };
+    async function loadCuratedStations(ids) {
+      if (!ids || !ids.length) return [];
+      const chunks = [];
+      for (let i = 0; i < ids.length; i += 40) chunks.push(ids.slice(i, i + 40));
+      const lists = await Promise.all(chunks.map(c =>
+        radioFetch(`stations/byuuid?uuids=${encodeURIComponent(c.join(","))}`).catch(() => [])));
+      const byId = new Map();
+      for (const st of playableStations(lists.flat())) byId.set(st.uuid, st);
+      for (const pin of PINNED_STATIONS) {
+        if (ids.includes(pin.uuid) && !byId.has(pin.uuid)) byId.set(pin.uuid, { ...pin });
+      }
+      return ids.map((uuid, i) => {
+        const st = byId.get(uuid);
+        return st ? { ...st, curated: true, curatedRank: i } : null;
+      }).filter(Boolean);
+    }
     const isRadioFav = (uuid) => getRadioStore().favs.some(x => x.uuid === uuid);
     function toggleRadioFav(st) {
       const store = getRadioStore();
@@ -5363,13 +5393,21 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
           found = playableStations(lists.flat()).sort((a, b) => b.clicks - a.clicks).slice(0, 150);
         }
         if (id === "rock" || id === "classicrock") found = withPinned(found);
+        let curated = [];
+        if (!append && CURATED_RADIO[id]) curated = await loadCuratedStations(CURATED_RADIO[id]);
         if (token !== radioLoadToken) return; // a newer genre/search superseded this load
-        const have = new Set(radioStations.map(x => x.uuid));
-        radioStations = [...radioStations, ...found.filter(x => !have.has(x.uuid))];
+        const curatedIds = new Set(curated.map(s => s.uuid));
+        found = found.filter(x => !curatedIds.has(x.uuid));
+        const base = append ? radioStations : [];
+        const have = new Set(base.map(x => x.uuid));
+        radioStations = [...base, ...curated, ...found.filter(x => !have.has(x.uuid))];
         radioOffset += 100;
         const more = genre.names || (genre.tags && genre.tags.length > 1) ? false : found.length >= 90;
         radioCache[id] = { t: Date.now(), stations: radioStations, offset: radioOffset, more };
-        $("radioStatus").textContent = `${genre.label} • ${radioStations.length} stations${more ? " (more below)" : ""}`;
+        const nCur = radioStations.filter(s => s.curated).length;
+        $("radioStatus").textContent = nCur
+          ? `${genre.label} • ${nCur} curated • ${radioStations.length} stations${more ? " (more below)" : ""}`
+          : `${genre.label} • ${radioStations.length} stations${more ? " (more below)" : ""}`;
         $("radioMore").style.display = more ? "" : "none";
         renderRadioStations();
       } catch (e) {
@@ -5436,11 +5474,19 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     }
 
     function sortedRadioStations() {
-      const mode = $("radioSort").value, list = [...radioStations];
-      if (mode === "name") list.sort((a, b) => natural(a.name, b.name));
-      else if (mode === "bitrate") list.sort((a, b) => (b.bitrate - a.bitrate) || (b.clicks - a.clicks));
-      else if (radioGenre !== "favs" && radioGenre !== "recent" && !radioQuery) list.sort((a, b) => b.clicks - a.clicks);
-      return list;
+      const mode = $("radioSort").value;
+      const curated = radioStations.filter(s => s.curated).sort((a, b) => (a.curatedRank || 0) - (b.curatedRank || 0));
+      const rest = radioStations.filter(s => !s.curated);
+      if (mode === "name") rest.sort((a, b) => natural(a.name, b.name));
+      else if (mode === "bitrate") rest.sort((a, b) => (b.bitrate - a.bitrate) || (b.clicks - a.clicks));
+      else if (radioGenre !== "favs" && radioGenre !== "recent" && !radioQuery) rest.sort((a, b) => b.clicks - a.clicks);
+      return [...curated, ...rest];
+    }
+    function radioSectionLabel(text) {
+      const d = document.createElement("div");
+      d.className = "radio-section-label";
+      d.textContent = text;
+      return d;
     }
     function renderRadioStations() {
       const box = $("radioResults"); if (!box) return;
@@ -5453,13 +5499,16 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       }
       const m = currentMedia(), nowUrl = m && activeItem && activeItem._radio ? m.getAttribute("src") : "";
       const frag = document.createDocumentFragment();
+      let sawCurated = false, sawRest = false;
       list.forEach((st, i) => {
+        if (st.curated && !sawCurated) { sawCurated = true; frag.appendChild(radioSectionLabel("Curated")); }
+        if (!st.curated && sawCurated && !sawRest) { sawRest = true; frag.appendChild(radioSectionLabel("More stations")); }
         const row = document.createElement("div");
         row.className = "row radio-row" + (nowUrl && nowUrl === st.url ? " now-playing" : "");
         const logo = st.favicon
           ? `<img class="radio-logo" src="${escapeHtml(st.favicon)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="">`
           : `<div class="radio-logo-fallback"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M6 10a6 6 0 0 1 12 0"/><path d="m15 10 5-6"/><circle cx="20" cy="4" r="0.6" fill="currentColor"/><circle cx="8.5" cy="15" r="2.4"/><path d="M14 13.5h4M14 17h4"/></svg></div>`;
-        const sub = [radioGenreLine(st), st.country].filter(Boolean).join(" • ");
+        const sub = [st.curated ? "Curated" : "", radioGenreLine(st), st.country].filter(Boolean).join(" • ");
         const meta = [[st.codec, st.bitrate ? st.bitrate + " kbps" : ""].filter(Boolean).join(" "),
           st.clicks ? `▶ ${st.clicks.toLocaleString()}` : "", nowUrl === st.url ? "● ON AIR" : ""].filter(Boolean).join(" • ");
         row.innerHTML = `${logo}<div class="row-main"><div class="row-title"></div><div class="row-sub"></div><div class="row-snip"></div></div>

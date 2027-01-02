@@ -726,6 +726,17 @@
 #vidControls{display:none}
 .modal.is-video #vidControls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 #vidFwd{grid-column:2}
+#playerMenu{display:none;position:absolute;top:calc(100% + 6px);right:8px;z-index:60;background:#1c1c1e;border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:10px;box-shadow:0 18px 50px rgba(0,0,0,.7);min-width:220px}
+#playerMenu.open{display:block}
+#playerMenu .player-menu-items{display:grid;gap:8px}
+#playerMenu button,#playerMenu a.btn{min-height:48px;width:100%;justify-content:center;text-align:center}
+.modal.is-video{height:calc(100dvh - env(safe-area-inset-top) - .6rem);display:flex;flex-direction:column}
+.modal.is-video .walkman{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.modal.is-video .wm-window{flex:1;min-height:0;display:flex;align-items:center}
+.modal.is-video #playerStage{width:100%;max-height:100%}
+.modal.is-video .stage{max-height:100%}
+.modal.is-video .modal-content{flex:none;padding:.4rem .9rem calc(env(safe-area-inset-bottom) + .6rem)}
+.modal.is-video{overflow:hidden}
 #loopBtn{display:none !important}
 .modal:not(.is-video) #vidControls{display:block}
 .modal:not(.is-video) #vidControls button{display:none}
@@ -1693,7 +1704,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v176</div>
+  <div id="versionCorner" aria-hidden="true">v177</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1813,7 +1824,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v176</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v177</div>
   </aside>
 
   <!-- Player -->
@@ -1835,6 +1846,16 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
           <div id="modalTitle" class="modal-title">Loading...</div>
           <div id="modalMeta" class="hint"></div>
           <div id="radioSwipeHint" aria-hidden="true">‹ swipe player: stations ›</div>
+        </div>
+        <button id="playerMenuBtn" class="sheet-close" type="button" aria-label="Download and embed options" aria-haspopup="true">⋯</button>
+        <div id="playerMenu" role="menu">
+        <div class="file-controls player-menu-items">
+          <button id="saveOfflineBtn" class="success online-only" type="button">Save Offline</button>
+          <button id="saveAllBtn" class="success online-only" type="button" style="display:none;">Save ALL</button>
+          <a id="zipLink" class="btn secondary online-only no-pod" href="#" target="_blank" rel="noopener" style="display:none;">ZIP (all)</a>
+          <button id="toggleEmbedBtn" class="secondary online-only no-pod" type="button">IA Embed</button>
+          <a id="downloadLink" class="btn secondary online-only" href="#" target="_blank" rel="noopener">Download</a>
+        </div>
         </div>
         <button id="closeModal" class="sheet-close" type="button" aria-label="Minimise player (or swipe down)">▾</button>
       </div>
@@ -1871,13 +1892,6 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         </div>
         <div class="primary-actions">
           <button id="minimizeBtn" style="display:none;" class="secondary" type="button">▾ Keep playing</button>
-        </div>
-        <div class="file-controls">
-          <button id="saveOfflineBtn" class="success online-only" type="button">Save Offline</button>
-          <button id="saveAllBtn" class="success online-only" type="button" style="display:none;">Save ALL</button>
-          <a id="zipLink" class="btn secondary online-only no-pod" href="#" target="_blank" rel="noopener" style="display:none;">ZIP (all)</a>
-          <button id="toggleEmbedBtn" class="secondary online-only no-pod" type="button">IA Embed</button>
-          <a id="downloadLink" class="btn secondary online-only" href="#" target="_blank" rel="noopener">Download</a>
         </div>
       </div>
 
@@ -6207,6 +6221,9 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     $("exitCollectionBtn").addEventListener("click", goBackCollection);
     $("bookmarkSort").addEventListener("change", renderBookmarks);
     $("offlineSort").addEventListener("change", renderOfflineLibrary);
+    $("playerMenuBtn").addEventListener("click", (e) => { e.stopPropagation(); $("playerMenu").classList.toggle("open"); });
+    $("playerMenu").addEventListener("click", (e) => { if (e.target.closest("button,a")) $("playerMenu").classList.remove("open"); });
+    document.addEventListener("click", (e) => { if (!e.target.closest("#playerMenu,#playerMenuBtn")) $("playerMenu").classList.remove("open"); });
     $("defaultRepos").addEventListener("change", (e) => { const id = e.target.value; if (!id) return; const title = e.target.options[e.target.selectedIndex].textContent; e.target.value = ""; $("mediatype").value = "movies"; $("showCollections").checked = false; switchTab("search"); enterCollection(id, title); });
     $("bookmarkActiveColBtn").addEventListener("click", () => { if (!activeCollection) return; toggleBookmark({ kind: "collection", identifier: activeCollection.id, title: activeCollection.title, mediatype: "collection" }); syncActiveBookmarkButtons(); });
     $("bookmarkItemBtn").addEventListener("click", () => { if (!activeItem || activeItem._pod) return; toggleBookmark({ kind: "item", identifier: activeItem.identifier, title: titleOf(activeItem), year: activeItem.year || "", mediatype: activeItem.mediatype || "movies" }); syncActiveBookmarkButtons(); });

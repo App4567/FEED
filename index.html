@@ -1257,6 +1257,7 @@ html[data-accent="starfield"] .modal:not(.is-video){--player-surface:#0a0e1c;--p
    this stylesheet; these rules cover the body-attribute cases
    (search bar, scroll-home, home columns) at html level too. */
 body[data-tab="home"] #searchControls{display:none}
+body.filters-hidden #searchControls{display:none !important}
 html[data-scroll-home="off"] .home-below{display:none !important}
 html[data-scroll-home="off"] body[data-tab="home"] #app{overflow:hidden}
 html[data-scroll-home="on"] body[data-tab="home"] #homeView{height:auto;min-height:100%}
@@ -1458,8 +1459,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         <div class="status-bar"><span id="statusText">Ready to search Archive.org</span><span id="pageInfo"></span></div>
         <div id="results" class="grid m"></div>
         <div class="pagination" id="pagination" style="display:none;">
-          <button id="prevBtn" class="secondary" type="button">← Prev</button>
-          <button id="nextBtn" class="secondary" type="button">Next →</button>
+          <button id="nextBtn" class="secondary" type="button">Load more</button>
         </div>
       </section>
 
@@ -1685,7 +1685,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v174</div>
+  <div id="versionCorner" aria-hidden="true">v175</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1805,7 +1805,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v174</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v175</div>
   </aside>
 
   <!-- Player -->
@@ -1916,7 +1916,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         </div>
       </div>
   <script>
-    const ROWS = 24;
+    const ROWS = 100;
     const HTML5_VIDEO_EXTS = [".mp4", ".webm", ".ogv", ".m4v", ".mov"];
     const HTML5_AUDIO_EXTS = [".mp3", ".m4a", ".ogg", ".opus", ".wav", ".flac", ".aac"];
     const LEGACY_VIDEO_EXTS = [".avi", ".mpg", ".mpeg", ".wmv", ".flv", ".mkv", ".divx"];
@@ -2392,7 +2392,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     }, { passive: true });
 
     // ---------- Search ----------
-    async function runSearch(page = 1) {
+    async function runSearch(page = 1, append = false) {
       currentPage = page;
       const rawQuery = $("query").value.trim(), mediatype = $("mediatype").value, sort = $("sort").value;
       const yearFrom = $("yearFrom").value.trim(), yearTo = $("yearTo").value.trim();
@@ -2407,7 +2407,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       ["identifier", "title", "year", "creator", "mediatype", "downloads", "publicdate", "collection"].forEach(f => params.append("fl[]", f));
       if (sort !== "relevance") params.append("sort[]", sort); else if (!escQ) params.append("sort[]", "downloads desc");
       $("statusText").textContent = showCollections ? "Loading collections..." : activeCollection ? `Browsing ${activeCollection.title}...` : "Searching Archive.org...";
-      $("results").innerHTML = ""; $("pagination").style.display = "none";
+      if (!append) $("results").innerHTML = ""; $("pagination").style.display = "none";
       try {
         const res = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`);
         const data = await res.json(); let docs = data.response?.docs || []; firstLoad = false;
@@ -2424,11 +2424,11 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         totalFound = data.response?.numFound || 0;
         $("statusText").textContent = `Found ${totalFound.toLocaleString()} ${showCollections ? "collections" : "results"}`;
         const totalPages = Math.max(1, Math.ceil(Math.min(totalFound, 10000) / ROWS));
-        $("pageInfo").textContent = totalFound ? `Page ${currentPage}/${totalPages}` : "";
-        if (!docs.length) { $("results").innerHTML = `<div class="empty-state">No matches. Try broader keywords or clear the year filters.</div>`; return; }
+        $("pageInfo").textContent = totalFound ? `Showing ${Math.min(currentPage * ROWS, totalFound).toLocaleString()} of ${totalFound.toLocaleString()}` : "";
+        if (!docs.length) { if (!append) $("results").innerHTML = `<div class="empty-state">No matches. Try broader keywords or clear the year filters.</div>`; return; }
         renderResults(docs);
-        $("pagination").style.display = totalFound > ROWS ? "flex" : "none";
-        $("prevBtn").disabled = currentPage <= 1; $("nextBtn").disabled = currentPage >= totalPages;
+        $("pagination").style.display = currentPage < totalPages ? "flex" : "none";
+        $("nextBtn").disabled = currentPage >= totalPages; $("nextBtn").textContent = "Load more";
       } catch (err) {
         console.error(err);
         if (currentTab === "search" && (firstLoad || !navigator.onLine)) {
@@ -6169,6 +6169,11 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       scroller.addEventListener("scroll", sync, { passive: true });
       sync();
     })();
+    (() => { const scroller = $("app"); let hidden = false;
+      scroller.addEventListener("scroll", () => { const y = scroller.scrollTop || 0;
+        const next = hidden ? y > 20 : y > 80;
+        if (next !== hidden) { hidden = next; document.body.classList.toggle("filters-hidden", hidden); }
+      }, { passive: true }); })();
     $("settingsClose").addEventListener("click", closeSettings);
     $("settingsBackdrop").addEventListener("click", closeSettings);
     $("fontRange").addEventListener("input", (e) => { settings.fontScale = Number(e.target.value) / 100; applySettings(); saveSettings(); });
@@ -6205,8 +6210,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     $("mediatype").addEventListener("change", () => runSearch(1));
     $("sort").addEventListener("change", () => runSearch(1));
     $("showCollections").addEventListener("change", () => runSearch(1));
-    $("prevBtn").addEventListener("click", () => runSearch(currentPage - 1));
-    $("nextBtn").addEventListener("click", () => runSearch(currentPage + 1));
+    $("nextBtn").addEventListener("click", () => { $("nextBtn").disabled = true; $("nextBtn").textContent = "Loading…"; runSearch(currentPage + 1, true); });
 
     $("closeModal").addEventListener("click", () => closeModal());
     // Swipe down from anywhere in the player sheet to minimise it; audio

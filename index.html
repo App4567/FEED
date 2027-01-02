@@ -724,8 +724,16 @@
 #vidTimeRow{display:none}
 .modal.is-video #vidTimeRow{display:flex;justify-content:space-between;color:#aaa;font-family:ui-monospace,monospace;padding:0 2px}
 #vidControls{display:none}
-.modal.is-video #vidControls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-#vidControls button{min-height:62px;border:1px solid rgba(255,255,255,.10);border-radius:18px;background:rgba(255,255,255,.06);color:#fff;font:inherit;font-weight:700;font-size:1rem;padding:.7rem 1rem;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.modal.is-video #vidControls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#vidFwd{grid-column:2}
+#loopBtn{display:none !important}
+.modal:not(.is-video) #vidControls{display:block}
+.modal:not(.is-video) #vidControls button{display:none}
+.modal:not(.is-video) #vidControls #bookmarkItemBtn{display:block;width:100%}
+.modal.is-video .primary-actions,.modal.is-video .file-controls{gap:.35rem;margin-top:.45rem}
+.modal.is-video .file-controls select{flex:1 1 100%;min-height:44px}
+.modal.is-video .primary-actions button,.modal.is-video .file-controls button,.modal.is-video .file-controls a.btn{min-height:44px;padding:.45rem .8rem;font-size:.92rem}
+#vidControls button{min-height:54px;border:1px solid rgba(255,255,255,.10);border-radius:18px;background:rgba(255,255,255,.06);color:#fff;font:inherit;font-weight:700;font-size:1rem;padding:.7rem 1rem;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #vidControls button:active{opacity:.75}
 #vidChUp,#vidChDown{display:none}
 .modal.is-live-tv #vidBack,.modal.is-live-tv #vidFwd{display:none}
@@ -734,7 +742,7 @@
 .modal.is-live-tv #vidSpeed{display:none}
 .modal.is-live-tv #vidAspect{display:none}
 .modal.is-live-tv #vidFs{grid-column:2}
-#vidPlay{grid-column:1/-1;background:#ff3b30 !important;font-size:1.3rem;min-height:72px}
+#vidPlay{grid-column:1/-1;background:#ff3b30 !important;font-size:1.3rem;min-height:64px}
 #vidControls button:disabled{opacity:.4;cursor:default}
 #lcdScrub:disabled{opacity:.35}
 .modal.is-video .wm-buttons{display:none}
@@ -1685,7 +1693,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v175</div>
+  <div id="versionCorner" aria-hidden="true">v176</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1805,7 +1813,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v175</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v176</div>
   </aside>
 
   <!-- Player -->
@@ -1839,6 +1847,9 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
         <input id="lcdScrub" type="range" min="0" max="1000" value="0" aria-label="Scrub" /></div>
         <div id="audioTimeRow" aria-label="Elapsed and remaining time"><span id="audioElapsed">0:00</span><span id="audioRemain">-0:00 / 0:00</span></div>
         <div id="vidTimeRow"><span id="vidCur">0:00</span><span id="vidDur">0:00</span></div>
+        <div class="file-controls">
+          <select id="fileSelect" aria-label="Select track / file"></select>
+        </div>
         <div id="vidControls">
           <button id="vidPlay" type="button">▶ Play</button>
           <button id="vidMode" type="button" style="display:none;">🎧 Listen</button>
@@ -1847,6 +1858,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
           <button id="vidSpeed" type="button">⏩ 1×</button>
           <button id="vidBack" type="button">⏪ 15s</button>
           <button id="vidChUp" type="button" aria-label="Channel up">▲ Channel Up</button>
+          <button id="bookmarkItemBtn" class="bookmark-btn no-pod" type="button">☆ Bookmark</button>
           <button id="vidFwd" type="button">15s ⏩</button>
           <button id="vidChDown" type="button" aria-label="Channel down">▼ Channel Down</button>
         </div>
@@ -1856,6 +1868,16 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
           <button class="wm-btn play" id="wmPlay" type="button" aria-label="Play / pause"><svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4" fill="currentColor"/></svg><svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></svg><span class="wm-label" id="wmPlayLabel">Play</span></button>
           <button class="wm-btn" id="wmFf" type="button" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span class="wm-label">+15s</span></button>
           <button class="wm-btn" id="wmNext" type="button" aria-label="Next track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none"/><line x1="19" y1="5" x2="19" y2="19"/></svg><span class="wm-label">Next</span></button>
+        </div>
+        <div class="primary-actions">
+          <button id="minimizeBtn" style="display:none;" class="secondary" type="button">▾ Keep playing</button>
+        </div>
+        <div class="file-controls">
+          <button id="saveOfflineBtn" class="success online-only" type="button">Save Offline</button>
+          <button id="saveAllBtn" class="success online-only" type="button" style="display:none;">Save ALL</button>
+          <a id="zipLink" class="btn secondary online-only no-pod" href="#" target="_blank" rel="noopener" style="display:none;">ZIP (all)</a>
+          <button id="toggleEmbedBtn" class="secondary online-only no-pod" type="button">IA Embed</button>
+          <a id="downloadLink" class="btn secondary online-only" href="#" target="_blank" rel="noopener">Download</a>
         </div>
       </div>
 
@@ -1876,18 +1898,6 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
           <button id="vizBtn" style="display:none;" class="secondary small" type="button">📊 Visualizer</button>
         </div>
         <div id="playerInfo"></div>
-        <div class="primary-actions">
-          <button id="minimizeBtn" style="display:none;" class="secondary" type="button">▾ Keep playing</button>
-          <button id="bookmarkItemBtn" class="bookmark-btn no-pod" type="button">☆ Bookmark</button>
-        </div>
-        <div class="file-controls">
-          <select id="fileSelect" aria-label="Select track / file"></select>
-          <button id="saveOfflineBtn" class="success online-only" type="button">Save Offline</button>
-          <button id="saveAllBtn" class="success online-only" type="button" style="display:none;">Save ALL</button>
-          <a id="zipLink" class="btn secondary online-only no-pod" href="#" target="_blank" rel="noopener" style="display:none;">ZIP (all)</a>
-          <button id="toggleEmbedBtn" class="secondary online-only no-pod" type="button">IA Embed</button>
-          <a id="downloadLink" class="btn secondary online-only" href="#" target="_blank" rel="noopener">Download</a>
-        </div>
         <div id="saveProgressWrap" class="progress-wrap">
           <div class="hint" id="saveProgressText">Downloading...</div>
           <div class="progress-bar-bg"><div id="saveProgressFill" class="progress-bar-fill"></div></div>

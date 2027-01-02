@@ -1289,6 +1289,59 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
             <option value="software">Software / Games</option>
             <option value="image">Images</option>
           </select>
+          <select id="defaultRepos" aria-label="Default repositories">
+            <option value="" selected>⭐ Default repositories</option>
+            <option value="feature_films">Feature Films</option>
+            <option value="moviesandfilms">Movies</option>
+            <option value="opensource_movies">Community Video</option>
+            <option value="additional_collections_video">Additional Video</option>
+            <option value="SciFi_Horror">Sci-Fi / Horror</option>
+            <option value="Film_Noir">Film Noir</option>
+            <option value="Comedy_Films">Comedy Films</option>
+            <option value="silent_films">Silent Films</option>
+            <option value="short_films">Short Films</option>
+            <option value="vhsvault">VHS Vault</option>
+            <option value="vhsmovies">VHS Movies & TV</option>
+            <option value="vhstvshows">TV Show VHS</option>
+            <option value="classic_tv">Classic TV</option>
+            <option value="classic_tv_1950s">1950s Classic TV</option>
+            <option value="classic_tv_1960s">1960s Classic TV</option>
+            <option value="classic_tv_1970s">1970s Classic TV</option>
+            <option value="classic_tv_1980s">1980s Classic TV</option>
+            <option value="classic_tv_1990s">1990s Classic TV</option>
+            <option value="television">Television</option>
+            <option value="televisionmovies">Television Movies</option>
+            <option value="tvprograms">Television Programs</option>
+            <option value="gameshows">Game Shows</option>
+            <option value="animationandcartoons">Animation & Cartoons</option>
+            <option value="more_animation">Animation Shorts</option>
+            <option value="anime">Anime</option>
+            <option value="vhskids">Kid's Shows on VHS</option>
+            <option value="childrenstelevision">Children's TV</option>
+            <option value="film_scifi">Science Fiction Films</option>
+            <option value="saturdayfrights">Saturday Frights</option>
+            <option value="slaughterfilm">Slaughter Film</option>
+            <option value="landofthecreeps">Land of the Creeps</option>
+            <option value="TheVideoCellarCollection">Video Cellar</option>
+            <option value="feature_films_picfixer">Picfixer Feature Films</option>
+            <option value="colorized-movies">Colorized Movies</option>
+            <option value="folksoundomy_movies_y2k">Movies After Y2K</option>
+            <option value="feature_films_unsorted">Misc Feature Films</option>
+            <option value="silenthalloffame">Silent Hall of Fame</option>
+            <option value="georgesmelies">Georges Méliès</option>
+            <option value="german_cinema">German Cinema</option>
+            <option value="mid-century-german-film">Mid-Century German Film</option>
+            <option value="KINOfilm">Kino French Films</option>
+            <option value="obscurestoragecinema">Obscure Cinema</option>
+            <option value="movie_trailers">Movie Trailers</option>
+            <option value="artsandmusicvideos">Arts & Music</option>
+            <option value="musictelevision">Music Television</option>
+            <option value="miscellaneous-japanese-tv">Japanese TV</option>
+            <option value="sportstelevision">Sports TV</option>
+            <option value="classic_tv_commercials">Classic TV Commercials</option>
+            <option value="marionstokesvideo">Marion Stokes Video</option>
+            <option value="prelinger">Prelinger Archives</option>
+          </select>
           <select id="sort" aria-label="Sort by">
             <option value="relevance">Best Match</option>
             <option value="downloads desc" selected>Most Viewed</option>
@@ -1632,7 +1685,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     } catch (e) {}
   </script>
   <button id="homeFab" type="button" aria-label="Home" title="Home — or swipe right">🏠</button>
-  <div id="versionCorner" aria-hidden="true">v173</div>
+  <div id="versionCorner" aria-hidden="true">v174</div>
 
   <!-- Weather expand: 10-day forecast over Home (v154) -->
   <div id="wxExpand" role="dialog" aria-modal="true" aria-label="10-day weather forecast">
@@ -1752,7 +1805,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
       <div class="hint">Goes fullscreen on your first tap and stops double-tap zoom. On iPhone, also use Share → Add to Home Screen for true fullscreen.</div>
     </div>
     <button id="settingsFullscreenBtn" class="wide" type="button">⛶ Enter / exit fullscreen</button>
-    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v173</div>
+    <div class="hint" id="appVersion" style="text-align:center;padding:0.6rem 0;">Feed v174</div>
   </aside>
 
   <!-- Player -->
@@ -6139,6 +6192,7 @@ html[data-home-cols="3"] .home-actions{grid-template-columns:repeat(3,1fr)}
     $("exitCollectionBtn").addEventListener("click", goBackCollection);
     $("bookmarkSort").addEventListener("change", renderBookmarks);
     $("offlineSort").addEventListener("change", renderOfflineLibrary);
+    $("defaultRepos").addEventListener("change", (e) => { const id = e.target.value; if (!id) return; const title = e.target.options[e.target.selectedIndex].textContent; e.target.value = ""; $("mediatype").value = "movies"; $("showCollections").checked = false; switchTab("search"); enterCollection(id, title); });
     $("bookmarkActiveColBtn").addEventListener("click", () => { if (!activeCollection) return; toggleBookmark({ kind: "collection", identifier: activeCollection.id, title: activeCollection.title, mediatype: "collection" }); syncActiveBookmarkButtons(); });
     $("bookmarkItemBtn").addEventListener("click", () => { if (!activeItem || activeItem._pod) return; toggleBookmark({ kind: "item", identifier: activeItem.identifier, title: titleOf(activeItem), year: activeItem.year || "", mediatype: activeItem.mediatype || "movies" }); syncActiveBookmarkButtons(); });
     $("fullscreenBtn").addEventListener("click", goFullscreen);
